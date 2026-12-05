@@ -1,0 +1,54 @@
+Input and output
+================
+
+Files: ``#include <variate/data/io.hpp>``. The CSV and Parquet functions need Apache Arrow
+and Parquet at link time. To read or write a whole table as a ``DataFrame``, see
+``DataFrame::read_csv``, ``DataFrame::read_parquet``, ``DataFrame::save_csv`` and
+``DataFrame::save_parquet``.
+
+Binary serialization
+--------------------
+
+variate's native binary format: any ``var``, written and read back exactly. A stream starts
+with the magic bytes ``IVAR`` and a version byte; multi-byte numbers use the native byte order.
+
+.. doxygenfunction:: variate::serialize
+
+.. doxygenfunction:: variate::deserialize
+
+.. doxygenfunction:: variate::save
+
+.. doxygenfunction:: variate::load
+
+CSV and Parquet
+---------------
+
+``load_csv`` and ``load_parquet`` return a map with a ``"columns"`` vector (the names, in load order)
+and a ``"data"`` tensor of shape ``{ncols, nrows}``; ``io_data``, ``io_columns`` and ``io_column``
+read it. The ``*_columns`` variants work with one 1-D tensor per column. Every IO error, including
+the binary ``serialize``/``deserialize`` format, is a ``StringException``.
+
+.. doxygenfunction:: variate::load_csv
+
+.. doxygenfunction:: variate::load_parquet
+
+.. doxygenfunction:: variate::save_csv
+
+.. doxygenfunction:: variate::save_parquet
+
+.. doxygenfunction:: variate::load_csv_columns
+
+.. doxygenfunction:: variate::load_parquet_columns
+
+.. doxygenfunction:: variate::save_csv_columns
+
+.. doxygenfunction:: variate::save_parquet_columns
+
+Reading a loaded table
+----------------------
+
+.. doxygenfunction:: variate::io_data
+
+.. doxygenfunction:: variate::io_columns
+
+.. doxygenfunction:: variate::io_column

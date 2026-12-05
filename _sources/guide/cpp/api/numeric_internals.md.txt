@@ -1,0 +1,1486 @@
+# Numeric Performance Internals
+
+This page documents the machinery behind `var`'s numeric fast paths: the
+typed scratch buffers that back element-wise/reduction operations, the
+explicit SIMD kernels for specific operation families, and the cost-aware
+OpenMP gate that decides when parallelizing is actually worthwhile. It's
+written for someone who wants to understand or extend these fast paths —
+not the ordinary `var`/`Tensor` user, who never calls into this layer
+directly.
+
+Headers: `compact_tile_reduce.hpp`, `math_simd.hpp`/`.cpp`,
+`relational_simd.hpp`/`.cpp`, `search_simd.hpp`/`.cpp`, `sort_simd.hpp`/
+`.cpp`, `stats_simd.hpp`/`.cpp`, `common_simd.hpp`,
+`math_simd_accelerate.hpp`/`.cpp`, `exact_integer_reduce.hpp`,
+`compensated_sum.hpp`, `forward_decl.hpp`.
+
+Everything on this page that is not public API lives in the layer's internal
+namespace: the `compact_tile_reduce.hpp` kernels and `broadcast.hpp`'s fast
+paths in `variate::core_detail`, the Accelerate kernels in
+`variate::simd_detail` (see the internal-marking rule in the conventions).
+
+## The general idea: typed scratch buffers bypass `var`'s dynamic dispatch
+
+`var` is a dynamic variant (`std::variant`-backed) — every arithmetic op on
+a `var` element goes through a runtime type dispatch (a switch on the
+alternative; see [Variant dispatch](#variant-dispatch-switch-not-stdvisit)
+below). That's fine for scalar code, but for a tensor of a million doubles,
+paying a per-element dispatch cost 1M times is real overhead compared to a
+plain `double*` loop.
+
+`compact_tile_reduce.hpp` provides the plumbing to bypass that dispatch when
+it's safe to: extract a numeric tensor's data into a small, contiguous
+`double` **tile** (default `SCRATCH_TILE = 4096` doubles, 32 KiB — sized to
+stay L1/L2 resident), run a tight typed-numeric kernel over the tile, and
+fold the tile's result into a running accumulator. Two extraction paths
+exist:
+
+- `tiled_reduce` — extracts from a `const var*` range via
+  `DoubleExtract`/`DoubleExtractFillNull` (a single `get_value_as<double>()`
+  per element, or fill-with-identity when the element is missing — `none`
+  or NaN, `var::is_missing()` — on a skip_null path). Works on any numeric `var` range, boxed or not.
+- `tiled_reduce_typed` / the `compact_*` family — extracts straight from a
+  **compact** tensor's already-typed storage buffer (`Tensor<var>` gained a
+  homogeneous typed backing store as part of the compact-storage work; see
+  `tensor.hpp`'s `CompactNumericStore`). A compact tensor is homogeneous,
+  all-finite, and null-free by construction, so `is_compact_numeric()` gates a
+  cast-only widening loop with none of the `is_all_finite`/dtype prescans
+  the generic path needs. Every `compact_*` helper returns `false` when the
+  tensor isn't compact, and the caller falls back to the classic `var*`
+  path — semantics are always preserved, only the speed differs. A tensor
+  holding nulls or NaN/±inf is tagged compact-with-missing (same
+  `CompactNumericStore`, a full-size null mask; NaN/±inf sit raw in a
+  float/double buffer, or as `special_class` bytes beside an int/bool one;
+  `is_compact_numeric_with_missing()`), which `is_compact_numeric()` correctly
+  reports `false` for. Its visitor receives `(buf, const MissingView&)`
+  (`null_at(i)`/`special_at(i)`); `compact_missing_at`/`compact_class_at`
+  classify one position.
+- `tiled_reduce_typed_masked` / `tiled_reduce_parallel_typed_masked` — the
+  nullable-compact counterpart of `tiled_reduce_typed`: same widening cast
+  loop, but a missing position (null, a raw NaN, or an int/bool NaN class)
+  fills the reduction's identity (0 for
+  sum, 1 for prod, `NaN` for `std`'s Welford accumulation, which
+  `welford_tile_skipnan` already knows to skip) instead of `static_cast`ing
+  the buffer value there, while an int/bool ±inf class reads ±inf — the
+  typed-buffer mirror of the `var*` path's `DoubleExtractFillNull`. Signature:
+  `(data, mask, special_class, offset, n, acc, kernel, fill[, tile_size])`,
+  `special_class` nullptr when the buffer has none.
+  `resolve_numeric_view`/`resolve_numeric_view_typed`
+  (below) only route to this branch under `skip_null=true` and when the tensor
+  isn't all-missing; `skip_null=false` and the all-missing case both decline it and
+  fall through to the generic `var*` path exactly as the null-free compact
+  case already did before this branch existed. `sum()`/`prod()`/`mean()`/
+  `std()` (math.cpp/stats.cpp) are wired to it; `min()`/`max()`/`argmin()`/
+  `argmax()` are not (no dtype-generic "identity" exists for an extreme-pick
+  the way there's a 0/1 for sum/prod): they run their own typed fold over
+  the buffer, classifying each element with `compact_class_at` and applying
+  the one extreme-update rule of the `var` path (`ext_replaces` in
+  stats.cpp: skip missing under `skip_null`, `±inf` as values, a `NaN` wins
+  and sticks under `skip_null=false`). `var::parallelReduce` delegates to
+  `Tensor::parallelReduce(init, combine, merge)`, which boxes every compact
+  kind element by element (`visit_compact_boxed`; null → `var()`) instead of
+  running it through this tile machinery, for callers that need a
+  boxed-`var` fold rather than a double accumulator. Its parallel form folds
+  fixed blocks of `PARALLEL_REDUCE_BLOCK` (1024) elements and merges them in
+  block order (`core_detail::blocked_reduce_into`, `parallel.hpp`), as does
+  `TensorView::parallelReduce` and `var::parallelReduce` over a vector's
+  top-level elements, so a `var` fold is the same at any thread count too.
+
+Both extraction paths feed the same kernel/combine contract: `kernel(Acc&,
+const double* tile, size_t m)` folds one tile into an accumulator, and
+`combine(Acc, Acc) -> Acc` (associative) merges partials in the `_parallel`
+variants — `tiled_reduce_parallel`/`_typed` split `[0,n)` into
+`tile_size`-wide blocks (fixed by `n` and `tile_size`, NOT by thread count)
+and fold the block partials via `combine` in an order fixed by `n` (ascending;
+`-fassociative-math` may regroup a fold of plain adds into SIMD lanes, the same
+way every time), so the result is identical across thread counts/`OMP_NUM_THREADS` — unlike
+splitting into one chunk per thread, whose boundaries (and therefore the FP
+summation order) shift with the machine's core count. `simd_sum_f64`/
+`simd_prod_f64`/`simd_std_f64` (below) use the same fixed-block shape through
+`core_detail::blocked_reduce_into` with their `kReductionBlock` width. None of this makes AVX2 and
+non-AVX2 builds bit-identical to each other (the per-block kernel itself
+still differs) — only thread-count-independent within a given build. This is
+what lets a single
+kernel — e.g. the Welford mean/variance fold (`WelfordState`,
+`welford_tile`/`welford_tile_skipnan`, merged via `welford_merge`'s Chan
+pairwise formula) — serve both the scalar-`var` reduction path and the
+compact-tensor path, sequential or parallel, with one implementation.
+
+The same shape over an index range, for sums that are not a tile fold of one
+buffer: `blocked_reduce(n, parallel, identity, body, combine)` calls
+`body(lo, hi) -> Acc` on the fixed `kFuseTileWidth`-wide blocks of `[0, n)`
+and combines the partials in an order fixed by `n` (`blocked_sum` is its
+`double`-by-`+` form; both wrap `core_detail::blocked_reduce_into` in
+[`parallel.hpp`](utilities.md#parallelhpp), the engine the SIMD reductions
+share). The blocks and that order depend only on `n`, so the result is the
+same bits with `parallel` on or off and at any thread count, which an
+OpenMP `reduction(+:...)` (it regroups the sum per thread) is not.
+`for_each_paired_reduce` (every `LossFunction::loss` but softmax's),
+`SoftmaxLoss::loss`, `ConstrainedObjective`'s cross-entropy mean and the
+F-beta loss's soft counts and threshold gradient, and the precision- and
+recall-constrained losses' constraint and threshold-gradient sums all sum through it, since
+those values decide early stopping and the constraint updates.
+
+### Gating helpers
+
+Several small predicates decide whether a fast path is even legal for the
+data at hand, so the caller can fall back cleanly otherwise:
+
+- **`is_all_finite(data, n)`** — true iff every element is a finite numeric
+  scalar (bool/int-family/float/double), i.e. safe for
+  `get_value_as<double>()` with no null/inf/string/collection involved.
+- **`is_all_finite_or_null(data, n, nulls)`** — the skip_null counterpart:
+  also accepts missing values (`none` and NaN, counted in `nulls`), still
+  rejects ±inf/string/
+  collections, since those are real non-null values the `var`-native path
+  must still handle correctly.
+
+  Both count across threads above the typed parallel crossover
+  (`parallel_worthwhile(n)`), branch-free with no early exit, and keep the
+  serial early-exit loop below it; the answer and the null count are the
+  same either way. Serial, the gate cost more than the reduction it guards
+  at 18 threads.
+- **`is_trailing_axes_block(normalized_axes, nd)`** — true iff the given
+  (already axis-normalized) reduction axes are exactly the trailing block
+  `{nd-k, ..., nd-1}` in any order. In C-order flat storage that means the
+  reduction factors into contiguous outer runs of the trailing dims' flat
+  product — exactly the layout the tiled kernels stream linearly. This is
+  the single gate that lets an axis-reduction (e.g. `sum(axis=...)`) route
+  through the scratch tile machinery instead of the generic strided
+  `var`-native path; anything that isn't a trailing block falls back.
+- **`try_store_promoted(acc, dt, out)`** — maps a `double` accumulator
+  (from a sum/prod-style reduction) back onto the `var`-native result dtype
+  `dt` (obtained from `var::promoted_dtype`, so mixed-numeric tensors are
+  handled correctly): int-family promotes to `int64` past `INT` range,
+  `size_t`/`float`/`double` map directly. Returns `false` — caller falls
+  back to the `var`-native reduction — when the value isn't exactly
+  representable in the target (fractional, at or beyond `2^53` where the double
+  accumulator itself may be inexact, or negative for `size_t`).
+- `core_detail::is_exact_int_fold(codes, int_mag, n, is_sum)` (and its compact
+  form `is_exact_compact_int_fold(t, n, is_sum)`) decides, before any integer
+  `sum`/`prod`/`cumsum`/`diff` fast path trusts its double fold, that the fold
+  is the `var`-native one's exact answer: every partial sum below `2^53`
+  (`max|x| * n < 2^53`, which a check of the final value alone cannot see:
+  `[2^53, 1, -2^53]`), and no `size_t` mixed with a signed integer (whose
+  `var`-native result dtype depends on the order). Otherwise the path declines
+  to the `var`-native fold, which is exact on both storages.
+
+The elementwise fast paths (`broadcast.hpp`) have gates of the same kind in
+front of them: `classic_map_gate` (unary maps such as `exp`/`sqrt`/`abs` on a
+classic tensor), `all_codes_in` (compound ops, `x += y`) and
+`typed_operand_elements` (typed binary operands). Above the typed parallel
+crossover each counts across threads with no early exit, so the answer (and,
+for the map gate, the missing classes reported present and the null mask) is
+the serial loop's; `tests/c++/core/var/test_elementwise_gates.cpp` checks
+that. Serial, the map gate was 45-65% of a classic `exp`/`sqrt`/`abs` at 18
+threads. Two lessons are written into `classic_map_gate`, which is inlined
+into every map kernel:
+- it decides on the size alone (`n >= PARALLEL_MIN_WORK`) and leaves the
+  thread-count question, an opaque OpenMP runtime call, to the out-of-line
+  `classic_map_gate_parallel`;
+- its loops take the gate kind as a compile-time constant
+  (`with_constant_gate`). With `FastGate` as a runtime argument the loop ran
+  a switch per element unless the compiler happened to fold it, which the
+  surrounding code decides: once the parallel branch was added, a
+  one-thread classic `sqrt` spent 0.70 ns/elem in the gate instead of
+  0.44 (found with `sample`, after layout, inlining and the runtime call
+  had each been ruled out).
+
+### Other scratch-buffer utilities
+
+- `compact_promoted_dtype` — O(1) equivalent of `var::promoted_dtype` for a
+  compact tensor (reads the single stored dtype instead of scanning types).
+- `compact_min_max[_range]` / `scratch_argext` — the two min/max fast
+  paths that keep the result's storage dtype. `compact_min_max[_range]`
+  reduces a compact buffer in its native type. `scratch_argext` is the
+  contiguous `var` path: one pass finds the index of the extreme (first
+  occurrence), and min/max return the element there; it is deliberately a
+  `var` scan (not a scratch pass) because the result is the actual element,
+  not its numeric value.
+- `compact_argext[_range]` — the compact argmin/argmax. A scan that carries
+  the index through every element cannot vectorize, so each block is
+  `compact_argext_lanes`' two passes: the extreme by `compact_extreme_lanes`
+  (min's own kernel), then the first element equal to it, tested a 128-byte
+  chunk at a time. That is the strict scan's index (first occurrence; a NaN
+  never replaces, so a NaN at the block's start is the answer; equality takes
+  either zero, as the scan's tie rule does): 3.5x the one-pass scan at one
+  thread, level with compact min at 18 (`test_compact_argext_lanes.cpp`).
+- `parallel_sort_buffer` / `parallel_sort_buffer_impl` — parallel sort of
+  a typed buffer: one `std::sort` (or, for `double` with `std::less`/
+  `std::greater`, `simd_sort_f64`) per thread-owned chunk, then pairwise
+  `std::merge` rounds using merge-path co-ranking (`merge_co_rank`) to
+  split each merge itself across threads — this replaced an
+  `std::inplace_merge`-based version once chunk-sort got fast enough that
+  the merge phase dominated (measured: 4M doubles, ~10ms chunk sort vs. the
+  rest of a 77ms total in merging). A typed whole-tensor `argsort`
+  (`stable_index_sort` in `sort.cpp`) sorts `(key, index)` pairs through
+  `parallel_sort_buffer_impl`, the index breaking key ties, which gives
+  `std::stable_sort`'s permutation at any thread count (2M doubles, 8
+  threads: 205 -> 23 ms). The chunks follow the thread count, so
+  equal-comparing values with distinct bits (`-0.0` and `0.0`) could land in
+  any order; `order_signed_zeros` then puts the run of zeros in one order
+  (every `-0` before every `+0` ascending, reversed descending; the sign read
+  from the bits, the zeros only moved), so the sorted output is the same at
+  any thread count.
+- `DoubleTileFill` / `make_double_tile_fill(const var& v, size_t& n, fill)`
+  — a tile-based double extractor over EITHER a compact tensor's raw typed
+  buffer or a classic/contiguous-tensorview's boxed span
+  (`get_value_as<double>()`), unifying what used to be duplicated per-caller
+  (e.g. `stats.cpp`'s Pearson/Spearman `correlation_namespace` now aliases
+  this instead of hand-rolling it, `var::quantile_edges(q)`'s flat fast path calls
+  it directly; `var::median()`'s and `var::quantile(q)`'s flat fast paths no
+  longer do: they select the 1-2 order statistics they need with
+  `std::nth_element` on a native typed buffer, each boxed in its own dtype
+  (`typed_order_stats` in `stats.cpp`: a compact tensor, or a classic span of
+  one numeric dtype)). Widens everything to
+  `double` by design — only use
+  where losing per-element dtype identity is fine (numeric kernels, not
+  anything that has to hand back an original element).
+  Since `make_double_tile_fill` returns `false` (no forced fallback) on
+  `vector_type`/non-contiguous/non-finite input — a compact-with-missing
+  tensor included, since its callers mean "all finite" — most callers pair
+  it with their own fallback; three shapes of that fallback recur often
+  enough to be centralized alongside it: `materialize_double_tile_fill(v)` /
+  `make_any_double_tile_fill(v, n)` (1-D), `fill_doubles_via_iterator(v, n,
+  out)` (any shape, sequential-only, so it fills a buffer directly rather
+  than returning a `DoubleTileFill`), and `materialize_double_tile_fill_2d(v,
+  n_samples, n_classes)` / `make_any_double_tile_fill_2d` (row-major 2-D).
+  For a tensor of any storage kind all three fall back to
+  `make_tensor_double_tile_fill(t)`, which never promotes: a
+  compact-with-missing buffer is read typed (`NaN`/`±inf` as that double; a
+  null throws exactly what `get_value_as<double>()` throws on `none`), and
+  anything else through a `classic_read_span` copy held by the closure. Only
+  a non-tensor `v` still falls back to per-element `v[i]`, a
+  `const_flatten_iterator` walk, or coordinate indexing respectively, so
+  `for_each_tile` and `for_each_paired(_reduce)` don't promote either. These
+  replaced identical hand-rolled copies that had accumulated in `gbm.cpp`,
+  `loss.cpp`, and `stats.cpp`. (ml's `margin_doubles(v, holder)` in
+  `loss.hpp` is the margins counterpart: a compact `double` buffer, plain or
+  with `NaN`/`±inf` but no null, is returned as is, anything else is read
+  into `holder` with `get_value_as<double>()` semantics.)
+- `classic_read_span(const var::tensor_type& t, std::vector<var>& scratch)
+  -> const var*` — the type-preserving counterpart: if `t` is compact (any
+  kind), materializes a THROWAWAY copy into `scratch` boxing each element
+  exactly as promotion would (an `int8` buffer element becomes `var(int8_t)`,
+  not `var(double)`), leaving the original tensor compact; if classic,
+  returns `flattenData().data()` directly with no copy. Use whenever a
+  caller needs real `var` elements (e.g. an arbitrary user callback) without
+  promoting the source. Built on it: `classic_read_arg(const var& v, var&
+  holder)` returns `v`, or — for a compact tensor — a classic copy of the
+  same shape held in `holder` (for a read-only argument a reader would index
+  or iterate element by element); `mask_true_rows(const var& mask)` returns
+  the flat indices whose element is true (a compact `bool` buffer read
+  directly, anything else with `get_value_as<bool>()` semantics, throws
+  included), which `loc` and `Series`/`DataFrame::filter` then `take`.
+- Typed compact kernels (`TypedOperand` and the `int_*_fastpath` family in
+  `broadcast.hpp`) — integer-preserving ops (`+ - * %`, `abs`, negate, `**`)
+  on integer/bool operands (compact buffers, with or without missing values,
+  or classic elements of one integer dtype) run on the typed buffers. Each
+  element is computed exactly in 128-bit arithmetic; the result keeps the
+  wider operand dtype, and if any element overflows it, the WHOLE result is
+  widened to the smallest dtype that fits every element (int8 → int16 → int
+  → int64 → double). Missing positions (null, NaN/±inf classes) take the
+  answer the `var`-native op gives for that class. Float32 buffers have
+  typed `+ - *` paths (`FastGate::all_float`; an op struct opts in with
+  `static constexpr bool is_float_exact = true`): float ⊕ float, or a float
+  tensor with a float or integer scalar, computed in double and rounded to
+  `float` — exactly the `var`-native float op (53 ≥ 2·24 + 2 bits) — with a
+  float32 result.
+  A native number operand is a weak scalar (`var::weak_int(value, other)` /
+  `weak_uint` / `weak_float`, see core.md): an integer is boxed in the other
+  operand's dtype when that operand is a numeric scalar holding it exactly,
+  else in the smallest integer dtype — so an int8 buffer `+ 1` stays on the
+  int8 kernel. Mixed integer/floating operands read the integer by a raw
+  cast (`var::compare_as_double`; an `int64` past 2^53 rounds, no throw) for
+  `+ - * % **`; `/` reads its divisor losslessly.
+- Result storage: every typed fast path adopts its result buffer as compact
+  storage (`from_compact_numeric_buffer`, in `broadcast.hpp` through
+  `adopt_missing_result`; compact-with-missing when the result has nulls,
+  classes or raw `NaN`/`±inf` — tracked while writing, so the
+  `known_specials{b}` overloads skip their scan in release builds):
+  classic `double ⊕ double` element-wise results, broadcasts with a compact
+  operand (`broadcast_fastpaths` materializes the operand at the result
+  shape with `Tensor::broadcast_to`, a typed gather), `matmul`, and compound
+  ops on a `Tensor` self (`tensor_inplace_fastpath` moves the value result
+  into the same `Tensor` object). When no typed path applies, compact
+  operands are read through throwaway classic copies, never promoted.
+
+### Unified compact/contiguous dispatch: `resolve_numeric_view`
+
+`sum()`, `prod()`, `mean()`, `std()`, `min()`, `max()` (the FLAT, no-axes
+form) each used to re-derive "is this compact, is it contiguous, is it
+all-finite-or-null" independently. `NumericTensorView` /
+`resolve_numeric_view(v, skip_null)` / `resolve_numeric_view_typed(v,
+skip_null, promoted_dt)` centralize that single decision into one struct:
+
+```cpp
+struct NumericTensorView {
+    enum class Kind { none, compact, contiguous, nullable_compact };
+    Kind kind;
+    const var::tensor_type* compact_tensor;  // valid iff kind == compact or nullable_compact
+    size_t offset;                           // compact kinds: elements [offset, offset + n) of its buffer
+    var::tensor_type::CompactReadGuard read_lock;    // compact kinds: keeps the store readable until end_read()
+    const var* contiguous_data;              // valid iff kind == contiguous
+    size_t n;
+    size_t null_count;                       // missing (null + NaN): contiguous+skip_null, or nullable_compact
+    bool has_inf;                            // nullable_compact holds a ±inf value
+};
+```
+
+**Views of compact tensors read the typed buffer.** The compact kinds cover a
+non-empty C-contiguous view of a compact numeric tensor too
+(`compact_numeric_source`): `compact_tensor` is its parent and
+`[offset, offset + n)` the range it reads, so every kernel takes its `_range`
+form (`compact_tiled_reduce_range[_nullable]`, `compact_min_max_range`,
+`compact_argext_range` — an index relative to the range —,
+`compact_population_std_range`, `compact_missing_count_range`,
+`is_exact_compact_int_fold_range`) and the hand-SIMD paths read
+`compact_doubles()`. `x[r].sum()` then reduces the row's typed values instead
+of its boxed window, and gives what reducing the row's compact copy
+(`to_tensor()`) gives. A strided view keeps the classic read. The resolvers'
+callers gate their classic span with `classic_reduction_span(v, use_nullable,
+...)`, which declines such a view (one with missing values only when the caller
+takes `nullable_compact`). `min`/`max`/`argmin`/`argmax` of a view of a tensor
+with missing values keep the fused pass over its window, the fastest when it
+keeps its result; when it declines (a missing value without `skip_null`, a
+`±inf`, all missing), and for the whole compact-with-missing tensor, they scan
+the typed buffer range (`compact_missing_argext_range`, stats.cpp) under the
+tensor's read guard -- `argmin` of 1000 row views without `skip_null` went from
+35 to 0.95 ms. `is_type_compatible()` is O(1) for any view of a compact tensor,
+as for the tensor itself.
+
+`skewness`/`kurtosis` read the same range for every compact dtype, not only
+double, and for a tensor with missing values under `skip_null`: a typed sum for
+the mean, then the moments (`moment_tile`) over the buffer range, nulls filling
+0 and then the mean. A classic span takes `mean()`'s gated fused sum, then the
+moments: two passes, where it took three. 1000 int row views: 7.9 to 0.9 ms;
+1000 row views with missing values: 11.6 to 1.85 ms; a whole compact int
+tensor: 0.67 to 0.07 ms; a whole classic int tensor: 0.33 to 0.27 ms.
+
+**Typed reads vs a concurrent promotion.** A kernel reads the typed buffer by
+reference, and a promotion frees it. Every const visitor
+(`visit_compact_numeric[_with_missing]`, `visit_compact_string[_with_missing]`,
+`visit_compact_boxed`) and the resolver hold a `Tensor::CompactReadGuard`
+(`lock_compact_reads()`) while they read. The guard counts itself in the top
+16 bits of the tensor's tagged store word with one compare-and-swap (a
+user-space pointer fits in 48 bits, so it costs no bytes per tensor).
+
+A promotion never waits. It swaps the store out with one exchange, which also
+returns how many guards still hold it, and frees the store only when that
+count is 0. Otherwise the store's `LateReaders` count takes over, and the last
+guard released frees it. Since nothing blocks, no reader or promotion can
+deadlock: not an OpenMP worker reading while its parent thread holds a guard,
+and not a callback (`apply`, `parallelApply`) that promotes another tensor.
+
+While a thread holds a guard on a tensor, that tensor's typed accessors on the
+same thread read the guarded store (through a per-thread list of pins,
+`core_detail::compact_read_pins()`). So a reduction holding a guard keeps
+reading the same buffer if another thread promotes the tensor mid-way. Nested
+guards on one tensor only increase the pin's depth. The lock-free predicates
+(`is_compact_numeric()`, ...) keep reporting the live storage.
+
+A pointer kept past the guard (a tile-fill closure over the buffer, or a
+`TypedOperand`) keeps a guard of its own: `hold_compact_store()` gives one that
+any thread may release. Callers call `view.end_read()` before any fallback,
+which reads the live storage.
+
+**Classic spans: one fused pass.** For a classic tensor (or contiguous view)
+the flat `sum`/`prod`/`mean`/`std` no longer gate first and reduce second:
+both passes read the 32-byte `var` span, and at 18 threads each ran at
+memory bandwidth. `classic_contiguous_span(v, data, n)` picks out the span,
+and `fused_tiled_reduce_parallel` reduces it ONCE while its tile fill
+(`FusedExtract`) records what it saw in a `FusedGate`: the OR of the type
+codes (`sum`/`prod` derive their dtype from it with
+`core_detail::promoted_dtype_of_codes`, the same fold `promoted_dtype` uses), the null
+count under `skip_null`, any `int64`/`size_t` with no exact double, and the
+largest integer magnitude (`int_mag`). `mean`/`std` keep the result when
+`gate.is_numeric()`, after `gate.throw_if_lossy(data)`, which makes the strict
+read of that element and so throws exactly what the old path threw, and only
+when no string/inf would have sent the old path to the `var`-native route
+first. (Integer-only data with such an element never gets here: the exact
+integer kernel below takes it first; what still throws is an integer past 2^53
+mixed with a float.) `sum` hands a lossy element to that kernel too
+(`exact_integer_reduce`), `prod` to the exact `var`-native fold; both decline to
+the `var`-native fold when `is_exact_int_fold` refuses (partial sums past 2^53,
+a `size_t` with a signed integer), and an axis reduction types each cell by its
+own row's codes. Otherwise it falls
+through to the `var`-native path, as the gate would have. Tiles, blocks and
+combine order are `tiled_reduce_parallel`'s, so a kept result is
+bit-identical. `std` fuses its null-free Welford kernel; with nulls present
+(skip_null) it runs the skip-null kernel in a second pass, since that kernel
+rounds differently. `tests/c++/core/stats/test_fused_gate_reduce.cpp` pins
+the semantics.
+
+**Integers past 2^53: one exact kernel.** A double can't hold every `int64`
+or `size_t` beyond 2^53. Before, the double paths gave three answers: classic
+spans threw (`throw_if_lossy`); the compact typed and `var`-native paths
+returned min/max/sum exactly but a `std` that was mostly rounding noise. For
+example, 1000 values 2^53 + 1 + (i mod 7) have a population std of 1.9987;
+compact gave 4.655 and `var`-native 2.388.
+
+Now `min`, `max`, `argmin`, `argmax`, `sum`, `mean`, `std`, `variance`,
+`skewness` and `kurtosis`, flat and along axes, first call `core_detail::exact_integer_reduce`
+(`exact_integer_reduce.hpp`). It applies when every element is an integer
+(bool through `int64` / `size_t`, with none / NaN skipped under `skip_null`)
+and at least one has no exact double. It then reduces the integers as
+`__int128`:
+- **min / max:** the element itself, with its dtype.
+- **argmin / argmax:** its index in the cell.
+- **sum:** exact, as `int64` (or `size_t` when an element is one) if it
+  fits, otherwise the exact sum rounded once to double.
+- **mean:** the exact quotient (quotient plus remainder).
+- **std:** the population std of the deviations from an exact integer
+  pivot, the cell's first value. The shift is exact and leaves small doubles.
+- **skewness / kurtosis:** the population moments of the same deviations
+  (NaN for constant data, as 0 / 0). The composition they replace read
+  rounded values: 2^53 + 1 + (i mod 5) has skewness 0 and kurtosis 1.7, and
+  compact gave -5.09 and 13.6 while a classic span threw.
+
+Compact, classic, `var` vector and strided view all give the same result.
+Any other data declines at once, so its paths are unchanged: a double column
+on its first element, a compact buffer other than `int64` / `size_t` on its
+dtype alone. What the check costs depends on the storage:
+- **Classic spans:** nothing. The fused paths' `FusedGate` already records
+  a lossy element in its pass (`is_lossy`), so the kernel only runs when
+  the gate saw one. `skewness`/`kurtosis` take the same gated sum for their
+  mean.
+- **Compact `int64` / `size_t`:** one vectorized pass (an unsigned compare
+  OR-folded), for sum, mean and std only. Compact min, max, argmin and
+  argmax compare the integers natively and are exact as they stand. Its sum
+  is not: it rounds as it adds, about 13 digits. A contiguous view of one
+  bounds its own range (`is_exact_compact_int_fold_range`): `sum`/`prod`
+  decline to the exact fold, and `mean`, `std`, `skewness` and `kurtosis`
+  release the buffer (`NumericTensorView::release_if_inexact_fold`) and take
+  this kernel.
+- **`var` vectors and strided views:** a type scan, on paths that are
+  `var`-native anyway.
+
+`prod` keeps its paths. `tests/c++/core/stats/test_exact_integer_reduce.cpp`
+checks every op against an `__int128` reference on all four storages.
+
+The flat `min`/`max`/`argmin`/`argmax` of a classic span read it THREE times
+(`is_type_compatible()`, the `is_all_finite` gate, then `scratch_argext`);
+`fused_scratch_argext` is one pass through the same `FusedExtract`, with a
+skipped null reading as the identity (±inf), which never strictly wins. They
+try it before `is_type_compatible()`: a span of finite numbers (and nulls under
+skip_null) is always type-compatible, so a kept result could not have met that
+check's error; any other span takes the old path, the check first. Same blocks,
+strict compare and first-occurrence combine as `scratch_argext`, so a kept
+index is its index (1 and 18 threads: ~2.8x;
+`tests/c++/core/stats/test_fused_argext.cpp`). The resolvers below still serve
+compact inputs.
+
+Each of the six functions resolves the view ONCE, then branches on `kind`:
+`compact` routes through `compact_tiled_reduce`/`compact_population_std`/
+`compact_min_max`; `contiguous` (a classic tensor's `flattenData()`, or a
+tensorview whose `is_contiguous()` holds) is no longer reached by them: a
+classic span takes the fused one-pass paths above (`fused_tiled_reduce_parallel`,
+`fused_scratch_argext`) before the resolver runs. The trailing-axis forms
+(`sum(axes)`, `mean(axes)`, `std(axes)`, `min`/`max(axes)`,
+`argmin`/`argmax(axes)` on a classic tensor) run the same fused pass per row,
+the rows across threads when a row is too short to split itself
+(`for_each_row`), and merge the rows' gates (`merge_row_gates`) before keeping
+any cell; `mean`/`std` with nulls under skip_null then take the skip-null
+kernel's own pass, since it rounds differently. A LEADING block of axes on a
+classic tensor (`sum`/`prod`/`mean`/`min`/`max`/`argmin`/`argmax` along
+axis 0) had no fast path: the var-native axis walk ran ~20 ns/elem.
+`classic_leading_sweep` sweeps the `[red_count][out_count]` span row by row,
+each cell folding its elements in the var-native fold's order, over column
+blocks across threads. Only a span of plain doubles qualifies (nulls skipped
+and counted under skip_null): there the var-native fold's ops are those
+double ops and every cell's dtype is double, so the cells are the var-native
+cells; anything else, or a cell left empty, takes the var-native path. `std`
+along axes keeps the var-native two-pass formula (`(x - mean)^2` averaged),
+which a one-pass fold would not reproduce. `none` falls through unchanged to the original
+`parallelReduce`/`constFlattenIterator` `var`-native path. `nullable_compact`
+(numeric only, `skip_null=true` only — see the resolver code below) routes
+through `compact_tiled_reduce_nullable`, wired for `sum`/`prod`/`mean`/`std`;
+`min`/`max` don't take this branch (no dtype-generic extreme-pick
+identity — they run their own typed fold, see the section above). A
+dictionary string tensor (with or without nulls) resolves to `none` before
+any `flattenData()`. Only `sum`/`prod` need the `_typed`
+variant (they feed the promoted dtype to `try_store_promoted`);
+`std`/`mean`/`min`/`max` use the plain form, since `std`/`mean` always
+return a double and `min`/`max` recover the original element instead of
+recomputing one from a double accumulator.
+
+The `nullable_compact` branch is deliberately conservative: the resolver
+only takes it when `skip_null=true` AND the tensor isn't entirely missing
+(`compact_missing_count(t, has_inf) < t.count()` — one O(n) scan that
+counts null/NaN positions and reports whether any ±inf is present, the same
+cost the contiguous skip_null path already pays via `is_all_finite_or_null`).
+`sum`/`prod` accept ±inf (IEEE double accumulation; an int/bool ±inf class
+boxes the result as double); `std` declines the branch when `has_inf`.
+`skip_null=false` and the all-missing case both make the resolver decline
+(`Kind::none`) WITHOUT calling `flattenData()`, so the tensor stays compact:
+the caller's general `var`-native path then reads it through boxing helpers
+(`var::parallelReduce`, `classic_read_span`) or its own typed missing-aware
+scan (min/max/argmin/argmax), never by promoting it.
+
+This resolver is intentionally NOT axis-aware — it classifies a flat
+buffer's compactness/contiguity/nulls, nothing about per-cell layout. The
+axis-restricted forms (`sum(axes)` etc.) have their own, separate dispatch —
+see the next section.
+
+### Classic `is_sorted` / `is_sorted(axes)`: one stored dtype, in place
+
+A compact tensor answers `is_sorted` from its typed buffer. A classic one
+(a classic tensor, a contiguous tensorview, a plain vector) used to walk a
+flatten iterator calling `var::sort_less` on every adjacent pair (~11
+ns/elem). `typed_monotone<T>` (sort.cpp) runs the same `monotone` walk the
+compact paths use on the elements' native values when they all share the
+first element's stored numeric type (`bool` through `double`): for two such
+elements `sort_less` is their native `<` (`numeric_compare` reads
+same-dtype integers exactly; NaN and ±inf are their own type codes, never a
+stored double), so it compares the same pairs, in the same order, and stops
+at the same violation. An element of any other type (mixed dtypes, NaN,
+±inf, none, strings, a nested vector) flags the scan, which is discarded and
+the var walk runs from the start.
+
+`is_sorted(axes)` on a classic tensor checks each slab in place over the
+storage (a shared offset table for the sort axes, the slabs in the
+cross-axis iterator's order) instead of building a view per slab; the first
+slab that declines sends the whole check to the per-slab view loop, which
+reaches it with the same answers and no exception (every earlier slab held
+one numeric dtype). 2M elements, one thread, ns/elem: flat double 10.7 ->
+0.42, flat int64 10.8 -> 0.41; 2000x1000 axis 1 12.0 -> 0.49, axis 0 (each
+column strides a row of 32-byte vars) 14.3 -> 1.97. Serial: a parallel scan
+was 3x faster at 6-12 threads but slower than serial at all 18 cores and
+would lose the early exit. Test `test_is_sorted_classic`.
+
+### Arbitrary-axis compact reduction: `compact_axis_reduce`
+
+**Why this exists — a second, indirect promotion source.**
+`Tensor<var>::operator[]`/`flattenData()` promoting a compact tensor is the
+well-known case, but a *mutable* `TensorView<T>` constructor (tensor.hpp) ALSO
+calls `parent_tensor->flattenData()[base_offset]` — so a mutable `view()` of a
+compact tensor promotes it, because a `var*`-typed view can't address a raw
+typed compact buffer without boxing. A *const* view instead boxes only the
+range it reads into a window it shares with its copies (`TensorView::Window`),
+leaving the tensor compact; when the tensor is promoted later, every window
+view re-seats onto the classic storage and aliases it from then on.
+
+The window is lazy: a const view of a compact tensor stores its base offset
+(`get_base_offset()`, with the const flag in its top bit, so `sizeof` stays 56)
+and boxes nothing until its first element read (`TensorView::_data()`). A view
+that is only reduced through the typed buffer never builds one: 1000 row-view
+sums of a fresh compact 1000 x 1000 tensor went from 12.4 to 6.8 ms and leave
+no 33 MB shadow, and `get_base_offset()` no longer locks the window, so warm
+row-view reductions are 15-20% faster. The first read builds the window under
+the tensor's pool mutex and re-checks there, so threads sharing one view build
+one; it publishes `data_ptr` with release, and the read side is a relaxed load
+(an address dependency orders the cell reads on arm64; x86 loads are acquire),
+so element reads cost what they did. A view whose tensor was promoted before
+its first read aliases the classic storage through a window kept with the
+retired ones, so `compact()` declines while it lives; a view never read holds
+no pointer, so `compact()` may run under it. `boxed_cells_count()` counts the
+cells windows and shadows box. A view of a tensor with missing values whose
+first read would box its window (`TensorView::has_boxed_elements()` false: no
+window yet, no shadow) gets no classic span (`classic_reduction_span`), so its
+reductions read the typed buffer range first: `min` / `max` / `argmin` /
+`argmax` scan it (`compact_missing_argext_range`); once the cells exist the
+fused pass over them keeps its turn. The typed scan of a buffer
+without special classes (every float/double buffer, an integer one without
+NaN/inf) is `plain_missing_scan`: the best value carried in a register,
+compared in the buffer type's own order, extreme and `skip_null` fixed at
+compile time, and the update marked `UNLIKELY` so it stays a branch -- as a
+select (`fcsel`) it chains every element on the previous one and ran 3x slower
+than the general class-lookup loop; as a branch it is 1.2-1.6x faster on
+structured and random data. Row-view min / max / argmin / argmax with missing
+values went from 0.84-1.0 to 0.79-0.81 ms per 1000 views, a fresh tensor's from
+13.4 to 7.3 ms (no shadow), argmin without `skip_null` 2.8x and the whole
+tensor's min 2.4x faster. The same hint on the classic-span argext loops gave
+nothing and on the compact per-cell axis loop cost 30% (short cells: each rare
+update a mispredict), so they keep their selects.
+
+Without `skip_null`, `sum` / `prod` / `mean` / `std` / `variance` /
+`skewness` / `kurtosis` of a compact tensor with missing values, or of a view
+of one, follow one rule, the one the var-native fold gives: a range holding a
+null is `none` (whatever the order, NaN and ±inf included), else one holding a
+NaN is `NaN`, else it is read as with `skip_null` (nothing to skip). The
+resolver tests the range with `compact_range_has_missing`, stopping at the
+first missing value, and reads a range with none as `nullable_compact`; at each
+reduction's fallback -- reached only when the typed paths declined, so a plain
+compact or classic tensor never pays for it -- `compact_missing_result` gives
+the propagated value from a typed scan. The exact-integer route reads a view's
+typed range too (`gather_integers`), and `sum` of a typed range whose double
+fold may round takes it before the var-native fold, so integers past 2^53 box
+nothing; a `prod` past 2^53 still folds var-natively (only that fold gives its
+overflow-to-double answer). 1000 row-view `sum(false)` of a fresh compact
+tensor with missing values went from 33.2 to 7.3 ms, of a warm one from 20.6
+to 0.35 ms.
+
+Small
+windows box at most n / 4 elements in all and number at most 64
+(`MAX_WINDOWS_PER_STORE`); past that budget the store builds one *shadow*, a
+window over the whole tensor that every later const view shares
+(`WindowList::shadow`). So const reads never promote: a read-only tensor costs
+at most its typed buffer plus 1.25x the boxed storage a promotion makes, and
+keeps its typed fast paths. A later promotion adopts the shadow's cells as the
+classic storage (a vector move: the buffer does not move, so the shadow's views
+need no re-seat) instead of boxing again. Element references read through const
+views stay valid for the tensor's life: retired small windows outlive the
+promotion (a classic tensor's slot holds them as `StoreKind::retired`, freed
+by the next `compact()`, which declines while one still has views), and the
+shadow's references alias the adopted storage. The `mutable_compact_*` side
+doors write the typed buffer only: windows and the shadow built before such a
+write keep the old values until the tensor is promoted (no library code
+mixes the two). The const element fast paths (`x[i]`, full coordinates) of a
+compact tensor read through a one-element window view, and the const axis /
+cross-axis iterators (`var::axis_cBegin()` dereferences via
+`parent_tensor->view(coordinates)`) through window views too, so const
+iteration over a compact tensor does not promote for any axis set; the mutable
+iterators and views still do (they hand out writable `var&`). A
+`promote_count()` check on the specific line changed isn't enough to prove a
+promotion is gone; the whole call path, including whatever it falls through
+to, has to be checked.
+
+`sum(axes)`/`prod(axes)`/`mean(axes)`/`std(axes)`/`min(axes)`/`max(axes)`
+each have a compact fast path, but historically only for a TRAILING
+CONTIGUOUS block of axes (where each output cell is a contiguous run,
+readable via `compact_tiled_reduce_range`). Any OTHER axis set (e.g. axis 0
+of a >=2D tensor) fell through to `axis_cBegin()` and promoted.
+
+`CompactAxisLayout` / `make_compact_axis_layout` / `compact_axis_cell_base`
+/ `compact_axis_reduce_delta` / `compact_axis_reduce<Acc, Kernel>` /
+`compact_axis_min_max` cover the general case: they walk the compact
+buffer's raw typed data directly via stride math for ANY axis set (not just
+trailing), so they never build a `TensorView` and never promote. It's a
+per-element scalar gather (strided, not tileable) rather than the trailing
+case's batched double-tile reduce — inherent to non-contiguous access, not a
+shortcut taken. `sum`/`prod`/`mean` feed `compact_axis_reduce` a double
+accumulator kernel; `std` folds a `WelfordState` one element at a time
+(online, not the trailing path's batched `welford_tile`); `min`/`max` use
+`compact_axis_min_max`, which keeps the NATIVE per-cell dtype (mirroring
+`compact_min_max_range`) rather than round-tripping through `double`.
+
+`min`/`max`/`argmin`/`argmax` over axes (`compact_axis_extreme`) do not always
+walk per cell. When the reduced axes are a LEADING block (axis 0 of a matrix)
+the buffer is `[red_count][out_count]` and a cell is a column, so the per-cell
+walk jumped a row per element — a cache miss each, serial. That case sweeps
+row by row instead (`compact_axis_extreme_rows<WantMin, NeedsIndex>`): every
+cell's running extreme (and, for argmin/argmax, index) updates together over a
+contiguous row, vectorized — `min`/`max` skip the index, whose mixed-width
+select the compiler declined to vectorize, and `argmin`/`argmax` force it with
+a loop pragma — split into column blocks across threads (one full-width block
+when serial: narrow blocks swept one after another re-walk every row in short
+pieces). Each cell still meets its elements in order under the strict compare,
+so extremes, indices and dtypes are unchanged. Other non-trailing axis sets
+walk cells across threads; trailing cells too short to split themselves split
+across threads instead (`CompactAxisReduction::minMax`/`argMinMax`). 2000x1000
+doubles, axis 0 min: 0.48 -> 0.12 ns/elem at one thread, 0.03 at 18
+(`test_compact_axis_extreme_parallel.cpp`).
+
+`compact_axis_reduce` (axis `sum`/`prod`/`mean`/`std` through
+`CompactAxisReduction::reduce`, and axis `any`/`all`) takes the same three
+shapes: a leading block of reduced axes sweeps rows, each row element folding
+into its own cell's accumulator, over column blocks across threads (one block
+a thread, so a thread sweeps the rows once, and none narrower than
+`LEADING_SWEEP_MIN_COLUMNS` = 16 cells: a narrower block folds an element about
+five times slower; each block keeps accumulators of its own; 256 cells of
+50,000 doubles, `std` at 18 threads: 4.0 -> 0.7 ms against blocks of 64 or
+more; 16 cells and fewer stay one block, so they do not split); other
+non-trailing sets walk cells across threads; short trailing cells split across
+threads in `reduce()`. Every cell folds its elements in the same rc order as
+before, so results are bit-identical. 2000x1000 doubles, ns/elem at one / 18
+threads: axis-0 sum 0.73 -> 0.15 / 0.022, axis-0 std 3.16 -> 0.40 / 0.054,
+axis-1 sum 0.24 / 0.023 (`test_compact_axis_reduce_parallel.cpp`).
+
+### One skeleton for both layouts: `CompactAxisReduction`
+
+The primitives above are the *strided* half. Each of the six axis-wise
+reductions still had to choose between them and the trailing-run half, and
+all six wrote out that choice themselves: gate on `is_compact_numeric()`, test
+`is_trailing_axes_block`, recompute the `inner`/`outer` run geometry, build
+the output shape, `make_tensor`, then fill `flattenData()` cell by cell —
+about 45 near-identical lines apiece, in `stats.cpp` (min/max/mean/std) and
+`math.cpp` (sum/prod).
+
+`CompactAxisReduction` owns that skeleton. Construct it with the tensor and
+the normalized reduce axes; `operator bool()` is false when the tensor isn't
+compact or is empty, and the caller takes its classic path exactly as before.
+
+```cpp
+CompactAxisReduction reducer(t, normalized);
+var out;
+if (reducer && reducer.reduce(0.0,
+        [&t](size_t off, size_t m, double& acc) {          // contiguous run
+            compact_tiled_reduce_range(t, off, m, 0.0, acc, sum_tile_kernel, sum_merge);
+        },
+        [](double& acc, double v) { acc += v; },           // one strided element
+        [dt](double acc, var& cell) {                      // store a finished cell
+            return try_store_promoted(acc, dt, cell);
+        },
+        out)) {
+    return out;
+}
+```
+
+The class picks the layout: `isTrailing()` runs `run_fold` over each
+contiguous run (keeping the tiled kernels' batching and parallelism), and
+anything else walks the buffer through `compact_axis_reduce` with
+`elem_fold`. `minMax(want_min, out)` is the native-dtype counterpart, over
+`compact_min_max_range` or `compact_axis_min_max` on the same split. `store`
+returning false — `try_store_promoted`'s "not representable in this dtype"
+signal — abandons the whole attempt with `out` untouched and the tensor
+still compact, preserving each caller's fall-through.
+
+A non-empty compact-with-missing tensor leaves `operator bool()` false
+(`reduce()`/`minMax()`/`argMinMax()` are null-free only) but sets
+`nullable()`; its entry point is
+`reduceNullable(identity, elem_fold, store, out)`, which folds every cell
+element by element in C-order over the reduced axes through
+`elem_fold(Acc&, double v, CompactClass c)` — the fold decides what a
+missing element means (skip it under `skip_null`, or poison the cell), and
+`±inf` are ordinary values. When `store` fails (an integer sum that
+overflows its dtype), callers run the `var`-native axis path on
+`classic_read_arg(*this, holder)`, so the input is never promoted.
+
+Accessors follow the iterator coordinate convention (`axes()`, no `get_`
+prefix), plus `outShape()` / `reduceCount()` / `cellCount()` / `isTrailing()`.
+It is deliberately **not** an iterator and exposes no cursor: every iterator
+family dereferences to `const var&` (`Tensor::const_iterator`) or to a
+`TensorView` (`axis_iterator_base::operator*`), and both need boxed storage,
+so touching one promotes — the very thing this class exists to avoid. That
+return-type contract is why the compact path cannot be folded into the
+existing iterator classes and walks the typed buffer instead.
+
+### Arbitrary-axis compact gather: `compact_axis_gather`
+
+`compact_axis_reduce` folds each output cell into a running accumulator,
+which covers `sum`/`prod`/`mean`/`std`/`min`/`max`. It does not cover the
+ops that need a cell's values **all at once** — selection and quantiles have
+to partition the cell, and the distribution statistics want to hand the
+whole cell to an existing flat routine. Those all fell through to the
+cross-axis `TensorView` walk and promoted.
+
+`compact_axis_gather` is the gather-per-cell counterpart: same stride walk,
+same output-cell ordering (C-order over the kept axes, matching
+`compact_axis_out_shape`), but it hands `cell_fn(oc, cell)` a
+`std::vector<U>&` of the cell's values in the buffer's native dtype, which
+the kernel may reorder freely. `CompactAxisGatherPlan` /
+`make_compact_axis_gather_plan` hoist the per-combination flat-offset deltas
+out of the cell loop — they do not depend on the output cell, and
+recomputing one costs a divide per reduced axis per element.
+(`compact_axis_reduce` still recomputes them per element; converting it is an
+open follow-up.)
+
+Two consumers:
+
+- **`var::nth_element(n, axes)`** (`sort.cpp`) selects with
+  `std::nth_element` on the native dtype — exact for every dtype, no
+  `double` round-trip — and returns the elements' storage dtype, the same
+  substitution the flat `nth_element()` overload already made.
+  **`var::quantile_edges(q, axes)`** and **`var::quantile(q, axes)`** are
+  built entirely on `nth_element(axes)` and inherit the fast path unchanged;
+  the flat `var::quantile(q)` selects on its own typed path first
+  (`typed_order_stats`, `stats.cpp`) and falls back to `nth_element(n)`.
+- **`axes_reduce_namespace::reduce_axes`** (`stats.cpp`), the shared driver
+  behind `median`/`variance`/`mode`/`skewness`/`kurtosis`'s `(axes)`
+  overloads and `quantile(q, axes)` over missing values, uses
+  `compact_axis_cells`, which gathers a block of cells into one **compact
+  1-D tensor of the source's kind** -- plain numeric, numeric with missing
+  values (null mask and special classes kept with their values), or
+  dictionary strings (codes, the dictionary copied) -- each cell's values
+  contiguous. Each cell is then reduced as a range of it by the op's typed
+  range kernel (`compact_range_median` / `_mode` / `_quantile` / `_moment`,
+  `compact_range_reduce`'s std for variance), the kernels the flat op runs
+  on a compact tensor holding just that cell; a cell a kernel declines
+  (integers whose fold may round, a missing value without `skip_null`, ...)
+  takes the flat op on that cell alone (`compact_range_cell`). No compact
+  tensor is boxed whole.
+
+**One block a thread.** Each block is gathered by the thread that reduces it
+(about `PARALLEL_GRAIN_CHEAP` values; for a dictionary at least its entry
+count, so the dictionary a block copies costs no more than the block) and
+dropped before that thread's next one, so the copy runs on the team like the
+reduction and the extra memory is one block a thread (all cells at once
+would be a second copy of the tensor). When a splittable reduction walks a
+few huge cells one after another (`items_yield_team`), a block is one cell.
+Before, the cells were copied ahead of the loop, on one thread, in batches
+of 8 MB: that copy was the floor of every reduction here at any thread
+count.
+
+**The parallel gate is separate from the batch.** A batch is a memory bound,
+not a work bound, so the gate is decided from the **total** work (cells x
+reduced elements) and passed to `parallel_for` explicitly: a gate reading one
+batch's size would refuse to parallelize work that is collectively far over
+the threshold. The classic (non-compact) branch, `rank(axes)`, the classic
+cumulative scans and `diff` gate on their total elements the same way; they
+used to gate on the number of groups (more than 10,000), which kept 100
+groups of 10,000 elements serial. A reduction that splits across threads
+itself (variance, skewness, kurtosis, mode) hands the team to each cell
+instead when there are few big cells (`core_detail::items_yield_team`: from
+1,000,000 elements a compact cell, 100,000 a classic one).
+
+**One behavioural consequence.** `reduce_one` now receives a compact 1-D
+tensor where it used to receive a slab view, so the accumulating statistics
+(`variance`, `skewness`, `kurtosis`) run their compact flat fast path
+instead of the `var` path. The values are the same; the summation order is
+not, and results differ a few units into the 7th significant digit. The
+selecting/counting statistics (`median`, `mode`) are exact.
+
+## Variant dispatch: switch, not `std::visit`
+
+Everything above is about *avoiding* per-element `var` dispatch. This
+section is about making the dispatch you can't avoid cheap. It matters for
+scalar code and for any path the scratch-buffer fast paths don't cover.
+
+`var_t` has 20 alternatives. `std::visit` over it compiles to an **indirect
+call through a 20-entry function-pointer table** — on x86-64,
+`callq *(%rcx,%rax,8)`. That costs a mispredictable indirect call *and*
+prevents the handler bodies from inlining into the dispatcher. A
+`switch (v.index())` instead becomes a local jump table (`jmpq *%rax`) with
+every handler inlined. Measured on a variant of this shape, a numeric read
+is **2.14 ns via `std::visit` vs 0.93 ns via switch**.
+
+Hence `var::_visit_var(visitor, v)` (private, in `var.hpp`): a drop-in
+replacement for `std::visit` over `_var` that switches on the alternative
+and calls the visitor directly. The visitor contract is unchanged — it must
+still accept every alternative, either one overload each or a generic
+template fallback — so converting a call site is a one-line change. All ten
+arithmetic visitors in `math.cpp` go through it: `arith_visitor<Traits>`
+(`+ - * /`), its compound twin `self_arith_visitor<Traits>` (`+= -= *= /=`),
+`modulus_visitor` and `power_visitor`.
+
+Three related conventions:
+
+- **`std::get_if`, not `std::get`, inside a switch that has already pinned
+  the alternative.** `std::get<T>` re-checks the index and carries a throw
+  path the switch has already made dead — 68 instructions with a landing pad
+  versus 51 without, and the landing pad also inhibits inlining into callers
+  that have cleanup. Where the index is *not* already known, keep
+  `std::get<T>`: its `bad_variant_access` is the documented behaviour of the
+  `get_*()` accessors, and `get_if` there would turn a throw into undefined
+  behaviour.
+- **Read the stored value once.** `get_value_as<T>` extracts and
+  range-checks in a single switch (`_cast_one` → `_value_fits` →
+  `_lossless_fits`), rather than walking the type code again in
+  `_can_lossless_numeric_cast` and a third time in `_direct_numeric_cast`.
+  The value-level rules live in `_value_fits`, which is what lets a typed
+  buffer ask the same question without boxing a `var` first (see
+  `fitting_dtype_bitmap_of`).
+- **Same-dtype scalar fast path.** When both operands of `+`/`-`/`*` hold
+  the same numeric alternative, `_same_dtype_scalar_op` reads both values
+  directly and applies `add_with_promotion<T>` — which is exactly what the
+  visitor route (`scalar_arith`) computes for two operands of one dtype, minus the dispatch
+  and the `get_value_as<T>` that re-derives the type the dispatch just
+  pinned. `bool` is deliberately excluded (the visitors widen a `bool`
+  operand to `int8` before promoting, so `bool + bool` yields an `int8` var).
+
+  Note that this helper returns the result **by value**, not through an
+  `out` parameter. That is deliberate: an out-parameter costs a default
+  `var` construction plus a full `var::operator=` (which re-checks the view
+  write-back link), which for a scalar op is *more* than the dispatch being
+  avoided. The `out`-parameter shape used by `tensor_scalar_map_fastpath`
+  and friends is fine there only because the work those do is O(n).
+
+Together these took a scalar `var(double) + var(double)` from 27.8 ns to
+19.3 ns, and a `var` vector walk from 12.9 to 8.5 ns/element (`-O2
+-march=native`). Note that fusing the `get_value_as` switches showed **no
+measurable win on its own** at `-O2` — the three switches were inlined into
+one scope on the same value, so the compiler was already merging them. It
+is kept because it is strictly less work and no longer depends on the
+optimizer noticing.
+
+### Iterator end-sentinels are lazy
+
+The same pattern applies to five iterator families. The shape of the problem
+is always identical: `it != c.end()` re-creates the end iterator on **every
+loop iteration**, so anything the end constructor does is paid per
+element — while `operator==` needs almost none of it. For four of the five
+the cost is allocation; for the fifth it is worse than that (see
+`Tensor<T>::const_iterator` below).
+
+#### `depth_iterator_base`
+
+`depth_iterator_base` (`tensor.hpp`) holds five per-axis vectors —
+`outer_dims`, `inner_dims`, `outer_strides`, `inner_strides`,
+`current_coords`. An **end** iterator needs none of them: `operator==`
+compares only `parent_tensor`, `depth`, `current_outer_index` and `is_at_end`.
+Building them anyway cost roughly seven allocate/free pairs per
+construction, and the idiomatic `it != c.cEnd()` pays that **once per loop
+iteration** — which made a `var` tensor walk ~640 ns/element, ~98% of it in
+that constructor.
+
+So the constructor now fills those vectors only for a begin iterator; an end
+iterator defers to `_hydrate()`, which the few members that genuinely need
+the vectors (`operator--`, `operator+=`, `coordinates()`,
+`iterant_dimension()`) call first. `operator*` and `operator++` need no
+guard: the only unhydrated state is `is_at_end`, and both bail on that before
+touching a vector. `_hydrate()` is thread-safe — an atomic `hydrated` flag
+(acquire load on the hot path) plus a lock-guarded fill and a release store,
+because an atomic flag *alone* would let two threads race on the vectors.
+
+Two supporting changes were needed for this to actually pay off:
+
+- The `const_depth_iterator(const depth_iterator&)` converting constructors
+  copy `coordinates()` only when the source `isHydrated()`. An unhydrated
+  source has conceptually all-zero coordinates, which is exactly what a
+  later `_hydrate()` produces — so copying unconditionally forced hydration
+  of both iterators and defeated the whole thing.
+- `var::cBegin`/`cEnd` call `depthCBegin`/`depthCEnd` rather than the
+  non-const `depthBegin`/`depthEnd`, which would build a `depth_iterator`
+  and then convert it — a second full iterator construction per call.
+
+Result: `var::cEnd()` went from 638 ns to 21 ns, and a
+`for (it = t.cBegin(); it != t.cEnd(); ++it)` walk over a `var` tensor from
+635 to 35 ns/element.
+
+Related: binding the parent's shape and strides by `const auto&` rather than
+`const std::vector<...>` matters here. `Tensor::shape()` returns a
+`const std::vector&` (so the latter copies), while `TensorView::shape()`
+returns a `Span` that *implicitly converts* to a vector — silently
+materializing one. `Span`'s own header warns about this; hot paths should
+bind the span.
+
+#### `axis_iterator_base`
+
+Same treatment: an end iterator built `axis_sizes`, `current_positions` and
+an ndims-sized `coordinates_scratch` that `operator==` never reads (it
+compares `parent_tensor`, `iterated_axes`, `current_linear_position`,
+`is_at_end`). Those three are now filled by `_hydrate()`, called from
+`update_current_positions()` (which covers `++`/`--`/`+=`/`-=`) and from the
+const accessors that expose them (`positions()`, `axisSizes()`,
+`axisSize()`, `operator[]`). `iterated_axes` stays eager — `operator==`
+compares it.
+
+`initialize_multiple_axes` also had the `Span` trap described above:
+`const std::vector<size_t>& shape = tensor->shape()` silently materialized a
+vector for a `TensorView` parent. It binds `const auto&` now.
+
+#### `TensorView<T>::const_iterator`
+
+The element iterator sized its `coords` vector for end iterators too;
+`operator==` short-circuits on `is_at_end` and never looks at them. Now lazy,
+hydrated by `operator--`/`operator-=` (which step back off the end) and
+`coordinates()`. This iterator also gained a **default constructor** — a
+null iterator, at end, with no view, which compares equal only to another
+null one. `ForwardIterator` requires default construction anyway, and the
+region iterators below need it.
+
+#### `const_region_iterator` / `region_iterator`
+
+The worst of the four: the end constructor built an entire sub-`TensorView`
+via `parent->view(coords)` and wrapped it in a `unique_ptr`, then took two
+iterators off it — for a sentinel whose `operator==` returns
+`is_at_end == other.is_at_end` without touching any of it. The view is now
+built by `_hydrate_view()`, needed only by `operator--`, `getView()` and
+`regionCoordinates()`. `coordinates()` and `linearPosition()` keep working
+unhydrated because their `view_itr == view_end_itr` test is satisfied by the
+two null iterators. The copy constructor and assignment operator propagate a
+null view rather than dereferencing it.
+
+#### `Tensor<T>::const_iterator`
+
+The flat element iterator is the odd one out: what its constructor did
+eagerly was not an allocation but `data_ptr(&parent_tensor->flattenData())`.
+For `T = var` that is a **promotion** — `flattenData()` calls
+`ensure_classic()`, which rebuilds `classic_store` from the compact typed
+buffer and retires it (see the compact-storage sections above). So merely
+building the end sentinel destroyed a compact tensor's typed storage, and
+`it != t.cEnd()` did it on the first iteration of every loop. Even
+`t.cEnd()` on its own, never dereferenced, was enough.
+
+Binding now happens in a private `_data()` accessor called only by
+`operator*` and `operator->`; `data_ptr` is `mutable` and starts null. The
+element count comes from `Tensor::count()`, which reads the compact store's
+dimension product without promoting and is exactly `classic_store.size()` in
+classic mode, so the empty/begin/end index arithmetic is unchanged.
+
+Dereferencing still promotes, and must: `operator*` returns `const T&`, and
+a compact buffer holds `double`/`int8_t`/`uint8_t` values, not `var` objects
+— there is nothing to bind a reference to until the tensor is classic. That
+is the same constraint that rules out making the iterator families
+compact-aware in general (a compact-aware iterator would have to return
+**by value**, i.e. be a proxy iterator, which is the dtype-aware
+`TensorView` rejected in
+the typed-storage design, `docs/cpp/design/option_a_typed_storage.md`). The fix
+here is narrower and complete: comparing, advancing, and measuring distance
+never promote, and only an actual element read does. (One by-value read is
+exempt: `var::const_iterator::valueAt()` / `constAxisIterator::valueAt()` on
+a position that fixes every dimension of a compact tensor box that one
+element through `visit_compact_boxed` instead of building a view.)
+
+#### Results
+
+| `end()` construction | before | after |
+|---|---:|---:|
+| `Tensor::depthEnd(1)` | 328 ns | 11 ns |
+| `Tensor::axisEnd(0)` | 208 ns | 49 ns |
+| `Tensor::axisEnd({0,1})` | 440 ns | 143 ns |
+| `TensorView::axisEnd(0)` | 194 ns | 51 ns |
+| `TensorView::end()` | 52 ns | ~0 |
+| `Tensor::regionEnd(coords)` | 975 ns | 64 ns |
+| `var::cEnd()` | 638 ns | 18 ns |
+| `Tensor::end()` | 1.2 ns | 1.2 ns (already fine) |
+
+| `var::axis_cEnd(0)` | 864 ns | 102 ns |
+| `var::crEnd()` | 862 ns | 19.5 ns |
+
+An axis walk with `end()` in the loop condition went from 195 to 85
+ns/step, and a reverse walk from 685 to 92 ns/step. `SlicedMultiIndexConverter::iterator` (`indexing.hpp`) already got
+this right — its end constructor leaves `current_slice_coordinates` empty.
+
+`tests/c++/profile/profile_iter_end_cost.cpp` measures every family; run it after
+touching any iterator constructor.
+
+#### The recurring trap: converting constructors
+
+This bit three times, in `const_depth_iterator`, `const_axis_iterator`, and
+`const_region_iterator`'s neighbourhood — so it is worth naming.
+
+`Tensor`/`TensorView` overload `axisBegin`/`axisEnd`/`depthBegin`/`depthEnd`
+on constness. A `var` holds its payload in a `shared_ptr`, and
+`(*std::get_if<tensor_ptr>(&_var))->axisEnd(k)` yields a **non-const**
+`Tensor<var>*` even inside a `const` member function — so the non-const
+overload wins, producing a mutable iterator that then has to be converted to
+the const one. That conversion is a second full iterator construction, and
+(since the lazy-hydration work) its `this->current_positions =
+other.positions()` line *hydrates the source*, undoing precisely the
+laziness the end sentinel exists for.
+
+Two rules follow:
+
+- A read-only iterator factory must select the const overload explicitly —
+  `depthCBegin`/`depthCEnd`, or a `static_cast<const tensor_type*>(...)` on
+  the payload pointer. `var::cBegin`/`cEnd`/`rbegin`/`axis_cBegin`/
+  `axis_cEnd` all do.
+- A converting constructor must copy position vectors only when
+  `other.isHydrated()`.
+
+Fixing this took `var::axis_cEnd(0)` from 465 ns to 102 ns (and
+`axis_cBegin` likewise, since both paid it).
+
+#### Breaking the invariant on purpose: `begin_sentinel_t`
+
+Everything above rests on "unhydrated implies `is_at_end`", which is what lets
+`operator++` and `operator*` skip a hydration check. A reverse iterator's
+`rend()` is the exception: its base is by definition the forward **begin**
+position, so it could not be an end sentinel — and building a real begin
+iterator cost ~310 ns, paid per iteration by `it != c.crEnd()`.
+
+`depth_iterator_base::begin_sentinel_t` is a tagged constructor producing a
+position-0, not-at-end, **unhydrated** iterator. It is the only thing in the
+codebase that violates the invariant, and it is valid *only* as a comparison
+target. Any holder must call `ensure_hydrated()` before advancing one. The
+paths that can reach it:
+
+| path | why it is safe |
+|---|---|
+| `operator==` | reads `parent_tensor`, `depth`, `current_outer_index`, `is_at_end` only |
+| reverse `operator--` / `next()` | advance the base FORWARD — they call `ensure_hydrated()` first |
+| reverse `operator*` | copies the base and decrements it, hydrating via the base's own `operator--` |
+| `operator*` on the base | now carries its own `_hydrate()` — one acquire load, free next to the `TensorView` it builds |
+
+`var::crEnd()` went from 527 ns to 19.5 ns, and a reverse walk with
+`crEnd()` in the loop condition from 685 to 92 ns/step. Forward iteration is
+unchanged (32.7 ns/element before and after) — the point of putting the
+guard in the reverse iterator's `operator--` rather than in the base's
+`operator++` was to keep the forward hot path untouched.
+
+`tests/c++/core/iterator/test_rend_sentinel.cpp` covers each row of that table plus
+copy/assign of a sentinel and the single-element edge; run it under the
+default ASAN build after touching any of this, since the failure mode is
+reading a vector that was never built.
+
+### `var::ndims()` is O(1) for tensors
+
+`ndims()` used to be `shape().len()`. `var::shape()` builds a whole `var`
+vector of dimensions — and for a nested `vector_type` runs a full traversal
+with an `unordered_map` — so asking only for its *length* cost ~800 ns. It
+now short-circuits to `get_const_tensor().ndims()` /
+`get_const_tensorview().ndims()`, which is a `size()` call: **0.64 ns**.
+Only the vector/nested cases still need the walk.
+
+This mattered well beyond iteration: every `axis_begin`/`axis_end`/
+`cross_axis_*` entry point calls `normalize_axis(axis, this->ndims(), ...)`.
+
+### `Tensor::get_strides()` allocates; `TensorView::get_strides()` does not
+
+Same name, opposite cost. `TensorView` stores its strides and hands back a
+non-owning `Span`. `Tensor` does **not** store them (that is what keeps
+`sizeof(Tensor)` small), so `Tensor::get_strides()` recomputes and returns a
+freshly allocated `std::vector` on every call. Never call it per element.
+
+Both `const_region_iterator::calculateCoordinates()` implementations did
+exactly that. A `Tensor`'s own storage is always C-contiguous, so axis `i`'s
+stride is the product of `dims[i+1..n)` — which a reverse pass can
+accumulate as it goes, with no vector at all:
+
+```cpp
+// dims [2,3,4]; flat idx -> coords
+size_t stride = 1;
+for (size_t i = dims.size(); i-- > 0; ) {
+    cached_coords[i] = (idx / stride) % dims[i];
+    stride *= dims[i];
+}
+```
+
+Identical results to the forward `idx / strides[i]; idx %= strides[i]` form
+for any in-range index, and allocation-free. Every other `get_strides()`
+caller is one-shot view construction, where the allocation is not on a hot
+path.
+
+## SIMD kernel modules
+
+Each of these headers declares explicit, hand-vectorized kernels for one
+operation family, implemented in the matching `.cpp` (AVX2 where available;
+otherwise a portable fallback, written where it pays in a shape the compiler
+auto-vectorizes — NEON on arm64). **Project convention: SIMD kernels always live
+in their own `<module>_simd.cpp`/`.hpp`, separate from the module's
+non-SIMD implementation** (e.g. `math.cpp` vs. `math_simd.cpp`) — both
+build systems (Make and CMake) glob the source directory, so adding a new
+`_simd.cpp` needs no build-file change. A platform backend a kernel module
+calls into gets its own file too: `math_simd_accelerate.cpp`/`.hpp` (Apple
+Accelerate, below). What the kernel files share is in `common_simd.hpp`
+(`simd_detail`): `kReductionBlock` (= `core_detail::TYPED_REDUCE_BLOCK`,
+4096), `kReductionParallelThreshold` (= `PARALLEL_THRESHOLD`) with
+`reduce_in_parallel(use_parallel, n)`, and the portable 64-element lane
+block (`kLaneBlock`, `lane_uint<U>`) of the non-AVX2 scans.
+
+- **`math_simd`** — `simd_gemm_f64` (register-blocked double GEMM,
+  AVX2+FMA where available, backing `var::matmul`'s fast path — asserted
+  bit-identical to the naive triple loop by preserving ascending-`k`
+  summation order per output element), opt-in vector transcendentals
+  `simd_exp_f64`/`simd_log_f64`, gated by a process-wide
+  `set_fast_transcendentals(bool)` switch (defaults **off**: with it off,
+  `exp`/`log` always go through `std::exp`/`std::log` and match scalar
+  `var` results exactly; on trades the last-ULP match for speed, ~3-4x
+  single-threaded, ~25% across all cores where the path becomes
+  memory-bound), the trigonometric/inverse-trigonometric/hyperbolic
+  counterparts `simd_sin_f64`/`simd_cos_f64`/`simd_tan_f64`/
+  `simd_asin_f64`/`simd_acos_f64`/`simd_atan_f64`/`simd_sinh_f64`/
+  `simd_cosh_f64`/`simd_tanh_f64` behind the same switch (~1.8-2.6x across
+  all cores — a much larger win than `exp`/`log`, whose scalar libm
+  versions are already fast), `simd_sigmoid_f64` (evaluated from `e^-|x|`
+  rather than through the tanh identity, which cancels catastrophically as
+  `tanh(x/2) -> -1` for very negative `x`). On macOS without AVX2 (Apple
+  Silicon) the same switch routes all twelve transcendentals to Apple
+  Accelerate's vForce (`math_simd_accelerate.cpp`; every Darwin link adds
+  `-framework Accelerate`): 1.6x (`exp`) to 6.9x (`sin`) over the scalar
+  fallback, single-threaded on an M5 Max, within 1-4 ulp of libm on ordinary
+  inputs. The bands the AVX2 kernels hand to libm (trig `|x| > 1e6`,
+  `asin`/`acos` `|x| > 0.9999`, `sinh`/`cosh` `|x| > 709`) are recomputed with
+  libm there too, as are the few inputs where vForce departs from libm
+  (`cos` of `|x| < 2^-26`, `tan(-0)`); define `VARIATE_NO_ACCELERATE` to
+  keep the scalar fallback. Also `simd_sum_f64`/`simd_prod_f64` (see
+  "Calibrated reduction kernels" below), and `simd_pow_int_f64` (integer
+  exponents by binary exponentiation, backing `var::power`'s scalar-exponent
+  fast path — **gated off**, see "The one gate that is not a speed decision"
+  below).
+- **`relational_simd`** — `simd_any_nonzero`/`simd_all_nonzero` per
+  compact dtype, backing `var::any`/`var::all` truthiness scans. Implements
+  `var::truthy()`'s numeric rule `v != 0` (negative values are true; the
+  float kernels' ordered not-equal makes NaN false). Without AVX2 these and
+  `search_simd`'s scans run branch-free 64-element blocks (early exit only
+  between blocks) that the compiler vectorizes — ~3x over a per-element
+  early-exit loop on arm64.
+- **`search_simd`** — `simd_find_first_eq`/`simd_find_all_eq` per compact
+  dtype: block-compare-then-extract equality scans backing `var::find`/
+  `var::find_all` on compact tensors when the needle's dtype matches the
+  buffer's exactly. Equality is the buffer's native `==` (so `-0.0`
+  matches `0.0`, `NaN` matches nothing — moot in practice since compact
+  storage is finite-only). On a dtype mismatch with `ignore_dtype=true`
+  (the default), `search.cpp`'s `compact_scan_equal` instead runs a scalar
+  cross-dtype scan (converting the needle and each buffer element to
+  `double` and comparing exactly, as `is_same` does) rather than
+  falling back to the promoting `constFlattenIterator` path — so a
+  cross-dtype match (e.g. an `int` needle against a `double` buffer) is
+  still found without losing the tensor's compact storage.
+- **`sort_simd`** — `simd_sort_f64`: an AVX2 quicksort (compare +
+  permute-compress partition over 4 lanes, insertion sort for short ranges,
+  `std::sort` fallback past a recursion-depth budget or without AVX2).
+  Produces byte-for-byte the same multiset as `std::sort` — no tolerance
+  question, tested for exact equality. Also `simd_nth_element_f64`:
+  quickselect over the same partition, recursing into one side instead of
+  two — `nth_element` selects rather than sorts, so `simd_sort_f64` is the
+  wrong primitive for it (O(n log n) where O(n) will do). Like the sort it
+  returns one of the buffer's own elements, so it is bit-identical to
+  `std::nth_element`.
+- **`stats_simd`** — `simd_kendall_counts`: counts the four Kendall's
+  tau-b pair categories (concordant/discordant/tied-x/tied-y) via lane
+  masks and popcounts instead of a branchy scalar loop. Pure integer counts
+  — splitting rows across threads and summing is bit-exact, unlike the
+  floating-point reductions elsewhere in this file. Also
+  `simd_central_moments_f64` (the raw sums of `(x-mean)^2`, `^3` and `^4`
+  in ONE pass, backing `skewness`/`kurtosis`), `simd_paired_sums_f64` (the
+  five sums covariance and Pearson are built from, called on mean-centered
+  copies of both operands: two-pass, since raw sums cancel once |mean| >> std),
+  `simd_cumsum_f64`/`simd_cumprod_f64`/`simd_cummax_f64`/`simd_cummin_f64`
+  (prefix scans via the shift-and-combine ladder), and
+  `simd_min_f64`/`simd_max_f64`/`simd_std_f64` (see "Calibrated reduction
+  kernels" below).
+
+### Calibrated reduction kernels: measure, don't assume
+
+`simd_sum_f64`/`simd_prod_f64` (math_simd) and mean (no kernel of its own: it reuses
+`simd_sum_f64`)/`simd_min_f64`/`simd_max_f64`/`simd_std_f64` (stats_simd)
+are 4-accumulator-wide (16 doubles/iteration) direct AVX2 reductions over a
+compact tensor's raw native-`double` buffer — the one case where a hand
+kernel can read memory with zero widening cast or tile-copy overhead. Wired
+into `var::sum/prod/mean/std/min/max()`'s (flat form only) compact-double
+branch, each behind its own `constexpr bool SIMD_<OP>_ENABLED` (declared
+next to the kernel in `math_simd.hpp`/`stats_simd.hpp`) — a plain constant,
+not `if constexpr`, so both branches are always compiled but the disabled
+one is dead at runtime.
+
+Each kernel has a real non-AVX2 implementation too, so a calibration on a
+machine without AVX2 can turn a gate on: `simd_min_f64`/`simd_max_f64`
+match vDSP on arm64 (16 select lanes the compiler vectorizes). Their NaN
+rule is the plain scan's — start from `data[0]` and replace only on a strict
+comparison, so a NaN never replaces and a NaN `data[0]` is the result — on
+AVX2 and portable builds alike, and every parallel chunk is seeded with that
+`data[0]` -- fixed blocks of 16 x `kReductionBlock` combined in block order,
+not one chunk per thread combined in arrival order -- so the answer, the
+sign of a zero result included, does not depend on the thread count. `var::min/max`'s
+default compact path (`compact_min_max_range`, compact_tile_reduce.hpp) follows
+the same rule with the same lane shape (6x faster for `double`, 12x for
+`float` on arm64 than its old one-compare-per-element loop).
+
+**These constants are NOT self-tuning.** They're set by hand from
+`tests/c++/calibration/tool_calibrate_simd_reductions.cpp`'s report on a
+given machine — same philosophy as `PARALLEL_MIN_WORK` below: median of many
+interleaved trials at a large, representative size (50M doubles — this is a
+memory-bandwidth-bound streaming operation, so small sizes aren't
+representative, unlike the crossover-search shape of the parallel gate
+tool), a row only trusted below a noise ceiling, and a win only accepted
+above a margin (>10%). On this repo's dev machine (2026-08-27, confirmed
+across 2 runs): `sum`/`prod`/`mean` win clearly (~1.2-1.4x, since the
+current tiled path pays for a tile-copy pass this direct kernel skips) and
+are **ON**; `min`/`max` came back inconsistent/noise-level there (no
+confirmed win either run), but on the Apple M5 Max (2026-11-20, NEON select
+lanes) they win 1.28x / 1.37x and are **ON** — they select an existing
+element, so the answer is bit-identical to the plain scan, up to the sign
+of a tied zero, which `-fno-signed-zeros` leaves unspecified on every path
+(`tests/c++/simd/test_simd_min_max.cpp`); `std`'s two-pass formula (mean,
+then a separate sum-of-squared-deviations pass, vs. the current path's
+single-pass Welford) pays for a full second memory pass and loses clearly
+(~0.5x on AVX2, 0.70x on the M5 Max) — **OFF**. Axis-restricted reductions (`sum(axes)` etc.) are NOT candidates
+for these kernels at all — they go through `compact_axis_reduce`'s strided
+gather instead, which has no contiguous run to vectorize over.
+
+Re-measure and flip these by hand after rerunning the calibration tool on
+different hardware; nothing here adapts automatically. A prior *informal*
+one-off benchmark in this same line of work (no `-DNDEBUG`, a repeating
+rather than random data pattern, single run) showed `sum` LOSING to the
+current path — the rigorous, noise-checked calibration tool reversed that
+for `sum`/`prod`/`mean`. Treat a quick ad hoc timing script as insufficient
+evidence for an activation decision; use the calibration tool's method.
+
+The same tool and the same discipline cover the kernels added later
+(2026-09-02, two agreeing runs on the dev machine):
+
+| gate | measured | state | numerics |
+|---|---|---|---|
+| `SIMD_MOMENTS_ENABLED` | 13.5x | **ON** | reassociates |
+| `SIMD_PAIRED_SUMS_ENABLED` | 4.1x | **ON** | reassociates |
+| `SIMD_SELECT_ENABLED` | 1.4x | **ON** | bit-identical |
+| `SIMD_CUMSUM_ENABLED` | 1.4x | **ON** | reassociates |
+| `SIMD_CUMPROD_ENABLED` | 1.4x | **ON** | reassociates |
+| `SIMD_CUMEXTREME_ENABLED` | 1.4x | **ON** | bit-identical |
+
+`MOMENTS` is the outlier because it replaces an **algorithm**, not a loop:
+`skewness`/`kurtosis` compose as
+`((x - mean) / std).power(k).mean()` — three passes over the data plus two
+full-size temporaries — and the fused kernel does it in one pass with none.
+Its serial/serial ratio is 48x (the composition's `std::pow` dominates)
+against 13.5x parallel/parallel; the calibration tool prints both, because
+comparing a serial reference to a parallel kernel measures threading, not
+vectorization. `SELECT`, `cummax` and `cummin` select an existing element
+and so carry no accumulation order at all — those gates trade nothing but
+speed.
+
+### The one gate that is not a speed decision
+
+`SIMD_POW_INT_ENABLED` (math_simd.hpp) is **false**, and stays false even
+though the calibration tool measures it at **3.9x** (the largest elementwise
+win in this file bar the fused moments kernel). Every other
+`SIMD_*_ENABLED` gate above can be flipped from a timing measurement alone,
+because each of those kernels reproduces the var-native answer either exactly
+(`SELECT`, `cummax`, `cummin`) or up to a summation-order difference that the
+current path has no more claim to than the kernel does (`sum`, `moments`,
+`cumsum`). `simd_pow_int_f64` is different in kind: `std::pow` is correctly
+rounded and a multiply chain rounds once per multiply, so turning it on
+changes the **value** a public operation returns.
+
+Measured against a real `std::pow` call (the exponent must be opaque to the
+compiler — clang folds `std::pow(x, 2.0)` with a literal exponent straight
+into `x * x`): ≤ 4 ulp at e=7, 1 ulp at e=2, exact only at e=0 and e=1. So
+there is no exponent above 1 where enabling this is invisible, squaring
+included. Treat it as an opt-in for a caller who has decided the trade suits
+their data, never as a performance switch.
+
+### What "exactly" rests on: the build's own FP flags
+
+The exactness contract above — *a fast path reproduces the var-native result
+exactly, so anything failing its gate falls back* — is stated repeatedly in
+this file and in `broadcast.hpp`, and both `SELECT`/`cummax`/`cummin`'s
+"bit-identical" claims and the `SIMD_POW_INT_ENABLED` argument lean on it.
+It is worth being precise about what actually guarantees it, because the
+answer is "less than it looks".
+
+Every build mode compiles with **`-fno-signed-zeros -fassociative-math`**
+(see the Makefile: `PRODFLAGS`, `DEBUGFLAGS` and `PROFILEFLAGS` all carry
+them). `-fassociative-math` is exactly the licence to reassociate
+floating-point expressions — so the compiler may reorder the summation on
+*either side* of an "identical result" comparison, independently, and is
+under no obligation to make the same choice for both.
+
+In practice the contract holds, because the two sides are the same code
+shape compiled by the same compiler in the same translation unit, and the
+tests that assert bit-equality pass. But that is an empirical observation
+about one toolchain, **not a language-level guarantee**. A compiler upgrade
+can change it without any source change, and the symptom would be a
+bit-equality test failing for no visible reason. If that ever happens, the
+flag — not the kernel — is the first place to look, and
+`-fno-associative-math` on the specific translation unit is the fix.
+
+Two consequences worth keeping in mind:
+
+- **Compensated summation (Kahan) does not work under these flags.** Its
+  correction term `c = (t - sum) - y` is algebraically zero, which is
+  precisely what `-fassociative-math` may simplify away. Measured on 20M
+  floats: Kahan with a float accumulator gives a 2.66e-08 relative error at
+  plain `-O2` and **2.64e-06 — bit-identical to the naive loop — under this
+  repo's flags**, at 4x the arithmetic for nothing. It is not needed anyway:
+  reductions widen to a `double` accumulator (`make_double_tile_fill`) and
+  sum in blocks, and both measure 0.00e+00 against a `long double` reference
+  on the same data. Widening and blocking solved this structurally; a
+  compensation loop would be dead code that looks defensive. The exception is
+  code under `VARIATE_STRICT_FP` (`forward_decl.hpp`, a
+  `#pragma clang fp reassociate(off) contract(off)`), which overrides the flag:
+  compensation survives there and a loop's rounding does not depend on its
+  shape. The entropy and mutual information kernels use it, since their results
+  decide rankings on near-ties. The one compensated accumulator,
+  `core_detail::CompensatedSum` (`compensated_sum.hpp`, Neumaier), pins it inside
+  `add()` itself, so it compensates in any translation unit. Other compilers get
+  no such pin.
+- **Do not "upgrade" these to `-ffast-math` or `-Ofast`.** That is a
+  category difference, not a degree: `-ffast-math` implies
+  `-ffinite-math-only`, under which the compiler assumes no NaN or Inf
+  exists and folds `std::isfinite` to a constant `true`. Measured:
+  a finiteness check over `[1, 2, 3, inf, nan]` returns **true** under
+  `-Ofast` and under `-O2 -ffast-math`, and `false` (correct) under the
+  flags this repo uses. That check (`fill_checked` in `broadcast.hpp`, which
+  computes a result buffer and reports in the same pass whether every value
+  is finite) decides whether a computed buffer is adopted as plain compact
+  storage or as compact-with-specials (raw NaN/±inf), so losing it breaks
+  the "never adopt a computed buffer as plain compact without a finiteness
+  check" invariant silently — an overflowing `cumprod` or `exp` would write
+  `inf` into a buffer tagged finite and the corruption would surface much
+  later, somewhere else. The
+  SIMD kernels break too: every transcendental dispatches its exceptional
+  blocks to libm via `_CMP_UNORD_Q` NaN tests that `-ffinite-math-only` is
+  entitled to delete. `-ffast-math` additionally links `crtfastmath.o`,
+  setting FTZ/DAZ **process-wide** — changing denormal behaviour for Arrow,
+  OpenMP and every other linked library, not just this code.
+
+The current flag set is the deliberate middle ground: the reassociation that
+makes vectorization possible, without the finite-math assumption the
+codebase's invariants depend on. Keep it.
+
+**`kReductionBlock`/`tile_size` (the fixed-block width above) is a separate,
+also machine-dependent tunable** — sized by cache residency, not by the
+sum/prod/std win-margin question the `SIMD_*_ENABLED` gates answer.
+`tests/c++/calibration/tool_calibrate_reduction_block.cpp` sweeps candidate
+block widths for both the SIMD kernels' `kReductionBlock` and the var-native
+path's `tile_size`/`SCRATCH_TILE`, same interleaved-trial method. On this
+repo's dev machine (2026-08-29, confirmed across 3 runs): every candidate
+from 512 to 65536 landed inside the noise floor with no repeatable winner,
+so 4096 (32 KiB) stayed the recommendation by default — but 131072 (1 MiB)
+showed a consistent, low-noise ~2x REGRESSION on the var-native path from
+blowing L1/L2 residency, confirming why `SCRATCH_TILE` was sized to stay
+cache-resident in the first place. Re-run on a machine with a different
+cache size before assuming 4096 is still fine there.
+
+## The cost-aware OpenMP parallel gate (`forward_decl.hpp`)
+
+`PARALLEL_THRESHOLD = 10000` (a flat element count) is the coarse gate used
+throughout the classic, already-typed numeric fast paths. It has an obvious
+blind spot: it treats "add two doubles" and "concatenate two heap strings"
+as the same unit of work, so a flat element-count threshold badly
+underestimates the real serial/parallel crossover on the more expensive
+per-element operations (in particular the generic `var`-dispatch routes,
+where a per-element visitor call itself dominates).
+
+`parallel_worthwhile(n, weight)` addresses that by gating on **estimated
+total work** instead of raw element count:
+
+The constants live in `core/parallel_tuning.hpp` (each overridable at build
+time, see [`utilities.md`](utilities.md#parallel_tuninghpp)):
+
+```cpp
+constexpr size_t PARALLEL_MIN_WORK      = 25600;  // calibrated crossover, cheap-op units
+constexpr size_t PARALLEL_WEIGHT_CHEAP    = 1;     // typed double kernel
+constexpr size_t PARALLEL_WEIGHT_COPY     = 4;     // plain var copy / box per element
+constexpr size_t PARALLEL_WEIGHT_DISPATCH = 16;    // per-element var visitor dispatch
+constexpr size_t PARALLEL_WEIGHT_ALLOC    = 16;    // allocates per element (boxed strings)
+
+inline bool parallel_worthwhile(size_t n, size_t weight = PARALLEL_WEIGHT_CHEAP);
+```
+
+It answers `n * weight >= PARALLEL_MIN_WORK`, and unconditionally `false`
+when `omp_get_max_threads() < 2` (a parallel region on a single-threaded
+runtime is pure overhead), inside a parallel region (`omp_in_parallel()`:
+the library runs one level of threads) or in a build without OpenMP. `PARALLEL_MIN_WORK` was calibrated on an Apple M5
+Max (6 performance + 12 efficiency cores, 18 threads) via
+`tests/c++/calibration/tool_calibrate_parallel_gate.cpp` (calibration
+tools live in their own `tests/c++/calibration/` folder, alongside
+`tool_calibrate_simd_reductions.cpp` — neither is part of the normal test
+suite) — the median crossover
+across five independent scans, three runs (2026-11-28, 15 scans): typed double
+25600 in 11 scans and 51200 in 4, plain `var` copy 6400 in 9 and 12800 in 5,
+`var` dispatch 1600 in 14 (timed on `var(int).cast<double>()`, about
+12 ns an element, the cost the DISPATCH-gated loops pay; `var(int) +
+var(int)` is 2-3 ns and never reaches one, since integer operands take the
+typed fast path first), boxed string 1600 in 13. A class goes parallel from
+`PARALLEL_MIN_WORK / weight` elements (6400 / 1600 / 1600 for COPY / DISPATCH /
+ALLOC), and that is what a run measures firmly; the weights the tool prints are
+ratios to the typed crossover, the least stable of the four, and swing by 2x
+between runs. `PARALLEL_MIN_WORK` is the earlier of the typed crossover's two
+sizes (25600, with weights 4 / 16 / 16 so the other classes stay at 6400 /
+1600 / 1600): timed on library operations of 25,600-48,000 elements against
+51200, an axis cumsum is 3.3-4.8x faster, `value_counts` 2.0-3.2x,
+`group_rows_by_key` 1.2-2.3x, GroupBy `sum` 1.1-1.8x, typed `a + b` 2.0-2.7x
+at 6 threads and level at 18; nothing is slower at 25,600. The tool times the
+library's own loop, `core_detail::for_each_block` (`parallel.hpp`) with its
+1024 / 8192-element blocks and one exception guard per block, so a loop
+shorter than two blocks cannot split at all; re-run that tool and update the
+constants when retuning for different hardware. A site's weight follows its
+cost per element, not whether its data is typed: `CHEAP` for an O(1) typed
+numeric loop, `COPY` for a plain `var` copy or box per element (`select` /
+`where`, the vector transposes), `DISPATCH` for `var` dispatch that allocates nothing (and typed
+work of a few ns an element, such as the sort's slabs), and
+`ALLOC` for elements that allocate or cost more: the broadcast engine's
+generic `var` loops (they see only what the typed fast paths declined --
+strings, mixed numeric / string, nested elements) and the `var` hash tallies
+(`value_counts` / `unique`). `parallel_worthwhile` is applied on the `var`-dispatch
+routes specifically — the typed numeric fast paths exit before reaching any
+gated loop and keep using the plain `PARALLEL_THRESHOLD` comparison
+elsewhere (A/B testing found no measurable difference switching those to
+the weighted gate too).
+
+**The constants assume threads that spin briefly between parallel regions.**
+LLVM libomp (23.x) defaults to `KMP_BLOCKTIME=0` / `OMP_WAIT_POLICY=PASSIVE`:
+workers sleep the moment a region ends, and waking 18 of them costs about
+60 us per region (6 threads: 16 us), against about 3 us when they spin. Under
+that default every parallel op was 5-15x slower than serial at 50k-200k
+elements, and the measured crossovers were ~400k / 25600 / 3200 elements
+instead of 25600 / 100 / 50 (the per-element loops of that time; see above for today's). So the library sets `KMP_BLOCKTIME=1` (1 ms) at
+load time (`variate.cpp`, a static initializer that runs before the first
+parallel region), which recovered nearly all of it (10 ms and 200 ms measured
+the same), and the constants are calibrated under that setting. A user's own
+`KMP_BLOCKTIME` or `OMP_WAIT_POLICY` is left alone. If another library has
+already started the OpenMP runtime, the environment is no longer read, and
+libomp's `kmp_set_blocktime(1)` sets it for the loading thread instead. The
+calibration tools link the library, so they measure under the same setting.
+
+**This header deliberately does not `#include <omp.h>`.** It's included by
+essentially every translation unit in the library, and it only needs two
+symbols (`omp_get_max_threads`, `omp_in_parallel`), so it forward-declares them with `extern
+"C"` under an `#ifdef _OPENMP` guard (`noexcept` under GCC, whose libgomp declares them so) instead of pulling in the full OpenMP
+header. This isn't just tidiness: the header comment records that adding
+`<omp.h>` here measurably perturbed codegen elsewhere in the codebase (a
+cheap 5000-element tensor add went from 52us to 74us). Keep that pattern
+when adding anything to this header.

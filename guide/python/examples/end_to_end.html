@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>End to end: from a CSV to a calibrated model &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/examples/end_to_end';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="variate (Python) — Overview" href="../overview.html" />
+    <link rel="prev" title="Gradient-boosted trees" href="models.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../limitations.html">Limitations and Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../packaging.html">variate (Python) — PyPI Packaging</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/overview.html">variate (C++) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/modules.html">variate (C++) — Module Map</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">C++ topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/core.html">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/dataframe.html">DataFrame &amp; I/O</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/histogram.html">Histogram, BIN, and GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/indexing.html">Indexing &amp; Broadcasting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/info_theory.html"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/numeric_internals.html">Numeric Performance Internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/utilities.html">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">End to end: from a CSV to a calibrated model</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="end-to-end-from-a-csv-to-a-calibrated-model">
+<h1>End to end: from a CSV to a calibrated model<a class="headerlink" href="#end-to-end-from-a-csv-to-a-calibrated-model" title="Link to this heading">#</a></h1>
+<p>This page follows one small project from a raw CSV file to calibrated churn probabilities. It
+loads and inspects the table, cleans it, picks features by mutual information, trains a
+gradient-boosted classifier, calibrates it, plots the results and hands the predictions back to
+pandas. Every block runs in order, in a few seconds.</p>
+<section id="make-some-data">
+<h2>1. Make some data<a class="headerlink" href="#make-some-data" title="Link to this heading">#</a></h2>
+<p>The page generates its own customer table, so you can run it anywhere. Each of 5,000 customers
+has a tenure of 1 to 72 months, a monthly charge uniform between 20 and 120, a contract
+(month-to-month 50%, one-year 30%, two-year 20%), a payment method (card, bank or check, missing
+for 10% of rows), a Poisson(1.5) count of support calls, an age drawn from N(45, 12) (missing
+for 15% of rows) and a column of pure noise. A customer churns with probability
+<code class="docutils literal notranslate"><span class="pre">sigmoid(-1</span> <span class="pre">-</span> <span class="pre">0.04</span> <span class="pre">*</span> <span class="pre">tenure</span> <span class="pre">+</span> <span class="pre">0.02</span> <span class="pre">*</span> <span class="pre">(charge</span> <span class="pre">-</span> <span class="pre">70)</span> <span class="pre">+</span> <span class="pre">0.5</span> <span class="pre">*</span> <span class="pre">calls</span> <span class="pre">+</span> <span class="pre">c)</span></code>, where <code class="docutils literal notranslate"><span class="pre">c</span></code> is 1.2 for a
+month-to-month contract, 0 for one-year and -1 for two-year. Payment, age and noise play no part.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">variate</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="mi">5000</span>
+<span class="n">tenure</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">73</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">charge</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">120</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">contract</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="s2">"month-to-month"</span><span class="p">,</span> <span class="s2">"one-year"</span><span class="p">,</span> <span class="s2">"two-year"</span><span class="p">],</span> <span class="n">n</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">])</span>
+<span class="n">payment</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="s2">"card"</span><span class="p">,</span> <span class="s2">"bank"</span><span class="p">,</span> <span class="s2">"check"</span><span class="p">],</span> <span class="n">n</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">object</span><span class="p">)</span>
+<span class="n">payment</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.10</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">calls</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">age</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">45</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">()</span>
+<span class="n">age</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.15</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+<span class="n">noise</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">)</span>
+
+<span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">select</span><span class="p">([</span><span class="n">contract</span> <span class="o">==</span> <span class="s2">"month-to-month"</span><span class="p">,</span> <span class="n">contract</span> <span class="o">==</span> <span class="s2">"one-year"</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">)</span>
+<span class="n">logit</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span> <span class="o">-</span> <span class="mf">0.04</span> <span class="o">*</span> <span class="n">tenure</span> <span class="o">+</span> <span class="mf">0.02</span> <span class="o">*</span> <span class="p">(</span><span class="n">charge</span> <span class="o">-</span> <span class="mi">70</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">calls</span> <span class="o">+</span> <span class="n">c</span>
+<span class="n">churn</span> <span class="o">=</span> <span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">logit</span><span class="p">)))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"tenure_months"</span><span class="p">:</span> <span class="n">tenure</span><span class="p">,</span> <span class="s2">"monthly_charges"</span><span class="p">:</span> <span class="n">charge</span><span class="p">,</span> <span class="s2">"contract"</span><span class="p">:</span> <span class="n">contract</span><span class="p">,</span>
+              <span class="s2">"payment"</span><span class="p">:</span> <span class="n">payment</span><span class="p">,</span> <span class="s2">"support_calls"</span><span class="p">:</span> <span class="n">calls</span><span class="p">,</span> <span class="s2">"age"</span><span class="p">:</span> <span class="n">age</span><span class="p">,</span> <span class="s2">"noise"</span><span class="p">:</span> <span class="n">noise</span><span class="p">,</span>
+              <span class="s2">"churn"</span><span class="p">:</span> <span class="n">churn</span><span class="p">})</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">"customers.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">churn</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>   <span class="c1"># 0.2798</span>
+</pre></div>
+</div>
+<p>About a quarter of the customers churn. From here on, <code class="docutils literal notranslate"><span class="pre">customers.csv</span></code> stands in for your own data.</p>
+</section>
+<section id="load-and-inspect">
+<h2>2. Load and inspect<a class="headerlink" href="#load-and-inspect" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">DataFrame.read_csv</span></code> reads the file into a <a class="reference internal" href="../api/dataframe.html"><span class="std std-doc">DataFrame</span></a>, one typed column
+per CSV column. Indexing a frame by name gives a <a class="reference internal" href="../api/series.html"><span class="std std-doc">Series</span></a>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">df</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"customers.csv"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>   <span class="c1"># (5000, 8)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="c1"># +---------------+-----------------+------------------+---------+---------------+------+-----------+-------+</span>
+<span class="c1"># | tenure_months | monthly_charges | contract         | payment | support_calls | age  | noise     | churn |</span>
+<span class="c1"># +---------------+-----------------+------------------+---------+---------------+------+-----------+-------+</span>
+<span class="c1"># | 62            | 93.38           | "one-year"       | "check" | 3             | 64   | 0.0838894 | 0     |</span>
+<span class="c1"># | 46            | 32.76           | "month-to-month" | "check" | 2             | null | -1.90648  | 1     |</span>
+<span class="c1"># | 37            | 114.5           | "month-to-month" | "bank"  | 2             | 42   | -0.71048  | 0     |</span>
+<span class="c1"># +---------------+-----------------+------------------+---------+---------------+------+-----------+-------+</span>
+</pre></div>
+</div>
+<p>An empty CSV cell loads as <code class="docutils literal notranslate"><span class="pre">null</span></code>. Count the missing values per column, and look at the
+categories of a string column:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">df</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">null_count</span><span class="p">())</span>
+<span class="c1"># tenure_months 0</span>
+<span class="c1"># monthly_charges 0</span>
+<span class="c1"># contract 0</span>
+<span class="c1"># payment 486</span>
+<span class="c1"># support_calls 0</span>
+<span class="c1"># age 732</span>
+<span class="c1"># noise 0</span>
+<span class="c1"># churn 0</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"contract"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">())</span>
+<span class="c1"># {'two-year': 1025, 'month-to-month': 2473, 'one-year': 1502}</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"payment"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">())</span>
+<span class="c1"># {'card': 1463, 'bank': 1573, None: 486, 'check': 1478}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">payment</span></code> and <code class="docutils literal notranslate"><span class="pre">age</span></code> have gaps, and <code class="docutils literal notranslate"><span class="pre">None</span></code> shows up as a category of its own in <code class="docutils literal notranslate"><span class="pre">value_counts</span></code>.
+<code class="docutils literal notranslate"><span class="pre">null_count</span></code> counts both <code class="docutils literal notranslate"><span class="pre">None</span></code> and NaN as missing (<a class="reference internal" href="../api/series.html"><span class="std std-doc">Series</span></a>).</p>
+</section>
+<section id="clean-and-derive-features">
+<h2>3. Clean and derive features<a class="headerlink" href="#clean-and-derive-features" title="Link to this heading">#</a></h2>
+<p>Fill the missing payment methods with an explicit <code class="docutils literal notranslate"><span class="pre">&quot;unknown&quot;</span></code> category, keep a 0/1 flag of
+which ages were missing before filling them with the median, and add a derived
+<code class="docutils literal notranslate"><span class="pre">total_charges</span></code> column. <code class="docutils literal notranslate"><span class="pre">with_column</span></code> adds or replaces a column in place, under the Series’
+name.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">df</span><span class="o">.</span><span class="n">with_column</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"payment"</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="s2">"unknown"</span><span class="p">))</span>
+<span class="n">df</span><span class="o">.</span><span class="n">with_column</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"age"</span><span class="p">]</span><span class="o">.</span><span class="n">is_null</span><span class="p">()</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"age_missing"</span><span class="p">))</span>
+<span class="n">df</span><span class="o">.</span><span class="n">with_column</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"age"</span><span class="p">]</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"age"</span><span class="p">]</span><span class="o">.</span><span class="n">median</span><span class="p">()))</span>
+<span class="n">df</span><span class="o">.</span><span class="n">with_column</span><span class="p">((</span><span class="n">df</span><span class="p">[</span><span class="s2">"tenure_months"</span><span class="p">]</span> <span class="o">*</span> <span class="n">df</span><span class="p">[</span><span class="s2">"monthly_charges"</span><span class="p">])</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"total_charges"</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+<span class="c1"># ['tenure_months', 'monthly_charges', 'contract', 'payment', 'support_calls', 'age',</span>
+<span class="c1">#  'noise', 'churn', 'age_missing', 'total_charges']</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"payment"</span><span class="p">]</span><span class="o">.</span><span class="n">null_count</span><span class="p">(),</span> <span class="n">df</span><span class="p">[</span><span class="s2">"age"</span><span class="p">]</span><span class="o">.</span><span class="n">null_count</span><span class="p">())</span>   <span class="c1"># 0 0</span>
+</pre></div>
+</div>
+<p>The frame now has no missing values, and two new columns at the end.</p>
+</section>
+<section id="rank-and-select-features-by-mutual-information">
+<h2>4. Rank and select features by mutual information<a class="headerlink" href="#rank-and-select-features-by-mutual-information" title="Link to this heading">#</a></h2>
+<p>Mutual information <code class="docutils literal notranslate"><span class="pre">I(x;</span> <span class="pre">churn)</span></code> measures, in bits, how much knowing a column tells you about
+churn, whatever the shape of the relation and whether the column holds numbers or strings.
+<code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code> bins each column for you, and by default reports only the information
+beyond what chance would give on a table of this size, so an unrelated column reads 0
+(<a class="reference internal" href="../api/info_theory.html"><span class="std std-doc">information theory</span></a>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">features</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">name</span> <span class="o">!=</span> <span class="s2">"churn"</span><span class="p">]</span>
+<span class="n">mi</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">()</span>
+<span class="n">ranking</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(((</span><span class="n">mi</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">df</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">])</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">features</span><span class="p">),</span>
+                 <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">value</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">ranking</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">16s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">value</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="c1"># contract         0.0614</span>
+<span class="c1"># tenure_months    0.0577</span>
+<span class="c1"># support_calls    0.0275</span>
+<span class="c1"># monthly_charges  0.0270</span>
+<span class="c1"># total_charges    0.0175</span>
+<span class="c1"># payment          0.0000</span>
+<span class="c1"># noise            0.0000</span>
+<span class="c1"># age_missing      0.0000</span>
+<span class="c1"># age              0.0000</span>
+</pre></div>
+</div>
+<p>The ranking scores each column alone, so it cannot tell that <code class="docutils literal notranslate"><span class="pre">total_charges</span></code> (tenure times
+charge) largely repeats what <code class="docutils literal notranslate"><span class="pre">tenure_months</span></code> and <code class="docutils literal notranslate"><span class="pre">monthly_charges</span></code> already say.
+<code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code> instead picks greedily: each round takes the column that adds the most information about churn given the
+columns already picked, and stops when no column adds more than a permutation test says chance
+would. It draws a progress bar on stderr while it runs; <code class="docutils literal notranslate"><span class="pre">vt.set_show_progress(False)</span></code> turns it off.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">vt</span><span class="o">.</span><span class="n">set_show_progress</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">selector</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">MaxMutualInformationSelector</span><span class="p">()</span>
+<span class="n">picked</span> <span class="o">=</span> <span class="n">selector</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x_columns</span><span class="o">=</span><span class="n">features</span><span class="p">,</span> <span class="n">y_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">])</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">picked</span><span class="p">)</span>   <span class="c1"># ['contract', 'tenure_months', 'support_calls', 'total_charges']</span>
+<span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">selector</span><span class="o">.</span><span class="n">scores</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">features</span><span class="p">[</span><span class="n">s</span><span class="p">[</span><span class="s2">"index"</span><span class="p">]]</span><span class="si">:</span><span class="s1">16s</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s2">"gain"</span><span class="p">]</span><span class="si">:</span><span class="s1">.4f</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s2">"cumulative_gain"</span><span class="p">]</span><span class="si">:</span><span class="s1">.4f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+<span class="c1"># contract         0.0614 0.0614</span>
+<span class="c1"># tenure_months    0.0659 0.1273</span>
+<span class="c1"># support_calls    0.0381 0.1654</span>
+<span class="c1"># total_charges    0.0213 0.1866</span>
+</pre></div>
+</div>
+<p>The selector keeps the four columns the churn formula uses, through <code class="docutils literal notranslate"><span class="pre">total_charges</span></code> in place of
+<code class="docutils literal notranslate"><span class="pre">monthly_charges</span></code>, and drops payment, age, the missing-age flag and the noise.</p>
+</section>
+<section id="split-train-and-evaluate">
+<h2>5. Split, train and evaluate<a class="headerlink" href="#split-train-and-evaluate" title="Link to this heading">#</a></h2>
+<p>Split the rows 60/20/20 into train, calibration and test sets, keeping the churn rate the same
+in each (<code class="docutils literal notranslate"><span class="pre">stratified_split</span></code>). Then train a logistic gradient-boosted model on the picked
+columns (<a class="reference internal" href="../api/tree_model.html"><span class="std std-doc">tree models</span></a>). Churners are the minority, so the loss weighs
+each one three times (<code class="docutils literal notranslate"><span class="pre">pos_weight=3</span></code>), a common choice that helps the model attend to them.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">train</span><span class="p">,</span> <span class="n">rest</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">stratified_split</span><span class="p">(</span><span class="s2">"churn"</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">cal</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">rest</span><span class="o">.</span><span class="n">stratified_split</span><span class="p">(</span><span class="s2">"churn"</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">height</span><span class="p">(),</span> <span class="n">cal</span><span class="o">.</span><span class="n">height</span><span class="p">(),</span> <span class="n">test</span><span class="o">.</span><span class="n">height</span><span class="p">())</span>   <span class="c1"># 3000 1000 1000</span>
+
+<span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">vt</span><span class="o">.</span><span class="n">LogisticLoss</span><span class="p">(</span><span class="n">pos_weight</span><span class="o">=</span><span class="mf">3.0</span><span class="p">),</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+                              <span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">min_data_in_leaf</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">learning_rate</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">picked</span><span class="p">),</span> <span class="n">train</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">])</span>
+
+<span class="n">y_test</span> <span class="o">=</span> <span class="n">test</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+<span class="n">p_test</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">picked</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vt</span><span class="o">.</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span><span class="w"> </span><span class="n">p_test</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>            <span class="c1"># 0.789</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vt</span><span class="o">.</span><span class="n">average_precision_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span><span class="w"> </span><span class="n">p_test</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>  <span class="c1"># 0.570</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p_test</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">y_test</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>   <span class="c1"># 0.465 0.280</span>
+</pre></div>
+</div>
+<p>On held-out rows the model ranks customers fairly well (ROC AUC 0.79, average precision 0.57
+against a churn rate of 0.28). But its mean predicted probability, 0.465, is far above the
+churn rate: the positive weight inflated the probabilities.</p>
+</section>
+<section id="calibrate-the-probabilities">
+<h2>6. Calibrate the probabilities<a class="headerlink" href="#calibrate-the-probabilities" title="Link to this heading">#</a></h2>
+<p>A calibrator maps the model’s raw margins (<code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>) to probabilities, fitted on rows the
+model did not train on. <code class="docutils literal notranslate"><span class="pre">PlattCalibrator</span></code> fits <code class="docutils literal notranslate"><span class="pre">sigmoid(a</span> <span class="pre">+</span> <span class="pre">b</span> <span class="pre">*</span> <span class="pre">margin)</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">platt</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">PlattCalibrator</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">cal</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">picked</span><span class="p">)),</span> <span class="n">cal</span><span class="p">[</span><span class="s2">"churn"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
+<span class="n">p_cal</span> <span class="o">=</span> <span class="n">platt</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">test</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">picked</span><span class="p">)))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p_cal</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>                            <span class="c1"># 0.279</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vt</span><span class="o">.</span><span class="n">expected_calibration_error</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span><span class="w"> </span><span class="n">p_test</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>   <span class="c1"># 0.185</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vt</span><span class="o">.</span><span class="n">expected_calibration_error</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span><span class="w"> </span><span class="n">p_cal</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>    <span class="c1"># 0.031</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vt</span><span class="o">.</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span><span class="w"> </span><span class="n">p_cal</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>                 <span class="c1"># 0.789</span>
+</pre></div>
+</div>
+<p>The calibrated probabilities average 0.279, close to the churn rate, and the expected
+calibration error falls from 0.185 to 0.031. ROC AUC is unchanged: Platt scaling is monotone,
+so it keeps the ranking.</p>
+</section>
+<section id="plot">
+<h2>7. Plot<a class="headerlink" href="#plot" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">vt.precision_recall_curve</span></code> returns the curve as a DataFrame, and <code class="docutils literal notranslate"><span class="pre">feature_importance</span></code> gives the
+gain each feature brought to the trees. Both go to matplotlib through NumPy.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="n">pr</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">precision_recall_curve</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">p_cal</span><span class="p">)</span>
+<span class="n">importance</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">feature_importance</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">importance</span><span class="p">)</span>
+<span class="c1"># +-----------------+---------------+-------+---------+</span>
+<span class="c1"># | feature         | feature_index | split | gain    |</span>
+<span class="c1"># +-----------------+---------------+-------+---------+</span>
+<span class="c1"># | "tenure_months" | 1             | 303   | 4362.63 |</span>
+<span class="c1"># | "contract"      | 0             | 107   | 2896.47 |</span>
+<span class="c1"># | "support_calls" | 2             | 126   | 1317.85 |</span>
+<span class="c1"># | "total_charges" | 3             | 130   | 827.463 |</span>
+<span class="c1"># +-----------------+---------------+-------+---------+</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="p">(</span><span class="n">ax1</span><span class="p">,</span> <span class="n">ax2</span><span class="p">)</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">pr</span><span class="p">[</span><span class="s2">"recall"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">pr</span><span class="p">[</span><span class="s2">"precision"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">y_test</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">"--"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"gray"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"churn rate"</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">"recall"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"precision"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Precision-recall (test)"</span><span class="p">)</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">barh</span><span class="p">(</span><span class="n">importance</span><span class="p">[</span><span class="s2">"feature"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">importance</span><span class="p">[</span><span class="s2">"gain"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()[::</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">"total gain"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Feature importance"</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"churn_model.png"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Tenure and contract carry most of the gain, as the generating formula suggests.</p>
+</section>
+<section id="export-to-pandas">
+<h2>8. Export to pandas<a class="headerlink" href="#export-to-pandas" title="Link to this heading">#</a></h2>
+<p>Attach the calibrated probability to the test rows, convert the frame with <code class="docutils literal notranslate"><span class="pre">to_pandas</span></code>, and
+continue in pandas, here writing a CSV of the customers most likely to churn.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">test</span><span class="o">.</span><span class="n">with_column</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">Series</span><span class="p">(</span><span class="n">p_cal</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"churn_probability"</span><span class="p">))</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">test</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">out</span><span class="p">[[</span><span class="s2">"contract"</span><span class="p">,</span> <span class="s2">"tenure_months"</span><span class="p">,</span> <span class="s2">"churn"</span><span class="p">,</span> <span class="s2">"churn_probability"</span><span class="p">]]</span>
+      <span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">"churn_probability"</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<span class="c1">#            contract  tenure_months  churn  churn_probability</span>
+<span class="c1"># 970  month-to-month              9      1           0.859989</span>
+<span class="c1"># 788  month-to-month              7      1           0.853609</span>
+<span class="c1"># 72   month-to-month              6      0           0.836332</span>
+<span class="n">out</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">"churn_scores.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">to_pandas</span></code> keeps strings as strings and numbers as NumPy columns
+(<a class="reference internal" href="../api/dataframe.html"><span class="std std-doc">DataFrame</span></a>).</p>
+</section>
+<section id="next-steps">
+<h2>Next steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="tables.html"><span class="std std-doc">Tables</span></a>: more on <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> and <code class="docutils literal notranslate"><span class="pre">Series</span></code>.</p></li>
+<li><p><a class="reference internal" href="information_theory.html"><span class="std std-doc">Information theory</span></a>: entropy, mutual information and the selectors.</p></li>
+<li><p><a class="reference internal" href="models.html"><span class="std std-doc">Models</span></a>: early stopping, other objectives and feature importance.</p></li>
+<li><p><a class="reference internal" href="../api/tree_model.html"><span class="std std-doc">Tree model reference</span></a>: every constructor parameter, the metrics and the calibrators.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="models.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Gradient-boosted trees</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../overview.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">variate (Python) — Overview</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#make-some-data">1. Make some data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#load-and-inspect">2. Load and inspect</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#clean-and-derive-features">3. Clean and derive features</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rank-and-select-features-by-mutual-information">4. Rank and select features by mutual information</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#split-train-and-evaluate">5. Split, train and evaluate</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibrate-the-probabilities">6. Calibrate the probabilities</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plot">7. Plot</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#export-to-pandas">8. Export to pandas</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#next-steps">Next steps</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/python/examples/end_to_end.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -1,0 +1,152 @@
+# variate (C++) — Overview
+
+**variate** is a C++17 library that provides Python-like dynamic typing
+and NumPy-style N-dimensional tensor operations for C++. Everything is built
+on a single dynamic value type, `var`, that can hold a scalar, an interval,
+a vector, a tensor, a tensor view, a map, or a set — and can be reassigned
+across those kinds at runtime, the way a Python variable can.
+
+All library code lives in the `variate` namespace. The C++ sources live
+under `c++/` in the repository; headers are in `c++/include/variate/<layer>/`,
+implementations in `c++/src/variate/<layer>/`, with one layer each for
+`core`, `simd`, `data`, `info` and `ml` (see [modules](modules.md)).
+
+## Why a dynamic variant type?
+
+C++ containers are normally statically typed: a `std::vector<double>` cannot
+hold a string. `var` trades some of that static safety for the flexibility
+of Python-style containers — a single tensor of `var` can mix numeric types,
+strings, and nested containers, with NumPy-style broadcasting and slicing
+layered on top. This makes variate a natural base for data-analysis
+code (see the `dataframe`, `histogram`, `groupby`, and `info_theory`
+modules) where columns and cells commonly need to change type at runtime
+(e.g. loading a CSV where a column's dtype isn't known ahead of time).
+
+## Core types
+
+- **`var`** (`var.hpp`) — the central dynamic variant, implemented on
+  `std::variant`. A `var` can currently hold: a scalar (bool/int/double/
+  string/...) or one of the special values `-inf`, `+inf`, `NaN` and
+  `null`, an `interval_type` (`std::pair<var, var>`), a `vector_type`
+  (`std::vector<var>`, arbitrarily nestable), a `tensor_type`
+  (`Tensor<var>`), a `tensorview_type` (`TensorView<var>`), a `map_type`
+  (`std::unordered_map<var, var>`), or a `uset_type`
+  (`std::unordered_set<var>`). Container payloads are held through
+  `shared_ptr`: copy-constructing a `var` deep-copies the container (a
+  tensor view becomes an owned tensor), while assigning to an existing `var`
+  shares it.
+- **`Tensor<T>` / `TensorView<T>`** (`tensor.hpp`) — the N-dimensional array
+  engine. `Tensor<T>` owns a flat, C-contiguous buffer; `TensorView<T>` is a
+  non-owning, slice/index-able view into a `Tensor<T>` (or another view),
+  tracking const-ness and supporting NumPy-style broadcasting. Shape and
+  stride metadata live in a single fused allocation (`shape_strides.hpp`).
+  A `Tensor<var>` is usually held in compact storage (one typed buffer, or
+  a string dictionary plus codes, with a mask for missing values); typed
+  operations produce compact results, and reads never convert it back to
+  one `var` per element — see
+  [compact storage](api/core.md#no-promotion-guarantee).
+- **Indexing** (`indexing.hpp`) — `Slice` (`start:stop:step`), `MultiSlice`
+  (N-dimensional slice), `Range<T>`, and the `MultiIndexConverter` /
+  `SlicedMultiIndexConverter` machinery that turns N-D coordinates into flat
+  offsets and back.
+
+See [`modules.md`](modules.md) for the full module map, and
+`docs/cpp/api/` (the C++ topic pages of this guide) for per-subsystem reference detail.
+
+## A minimal example
+
+```cpp
+#include <variate/core/var.hpp>
+using namespace variate;
+
+var x = make_tensor({{1.0, 2.0, 3.0},
+                      {4.0, 5.0, 6.0}});   // 2x3 tensor
+var& row = x[0];                            // a view: writes go to x (var row = x[0] copies)
+double v = x[0][1].get_value_as<double>();  // 2.0
+
+var A = make_tensor({{1.0, 2.0, 3.0}, {4.0, 5.0, 6.0}});  // 2x3
+var B = make_tensor({{1.0, 2.0}, {3.0, 4.0}, {5.0, 6.0}}); // 3x2
+var C = A.matmul(B, {1}, {0});   // contract A axis 1 with B axis 0 -> 2x2
+```
+
+## Building and testing
+
+See the repository root `README.md` for build
+instructions (Make and CMake/Xcode paths), and `c++/DEBUGGING.md` for the
+ASAN/debugging workflow.
+
+### Other platforms and compilers
+
+The Makefile reads the compiler family (`$(CXX) --version`) and the OS once
+and chooses its flags from them:
+
+| | OpenMP, compile | OpenMP, link | Other differences |
+|---|---|---|---|
+| Apple Clang, macOS | `-Xpreprocessor -fopenmp` | Homebrew `libomp` (`-lomp`) | Homebrew include paths and rpath, Accelerate, `.dylib` |
+| upstream Clang, macOS | `-fopenmp` | Homebrew `libomp` | as above |
+| Clang or GCC, Linux | `-fopenmp` | `-fopenmp` (the compiler's own runtime) | no Homebrew paths, `.so` only; GCC: no `compile_commands.json`, the JCC padding goes through the assembler |
+
+Tested: Apple Clang and upstream Clang on macOS arm64. **Untested**: the
+Makefile's GCC and Linux branches -- those are written from the compilers'
+documentation. The library itself compiles with GCC 15 / libstdc++ on Linux
+through `setup.py` (see [packaging](../python/packaging.md)). Requirements
+there: GNU make, a C++17 compiler with OpenMP (`io.cpp` is compiled as C++20,
+which Arrow 25's headers need), `pkg-config` and Arrow/Parquet (or
+`VARIATE_NO_ARROW=1`). Expect extra warnings from GCC under
+`-Wshadow -Wconversion`.
+
+### Tuning for other hardware
+
+The constants that decide when a loop runs on threads and how wide its blocks
+are live in `core/parallel_tuning.hpp` (see
+[`api/utilities.md`](api/utilities.md#parallel_tuninghpp)); their defaults were
+measured on an 18-core Apple M5 Max. They change speed only, never results.
+Set them when building from source:
+
+```bash
+make BUILD=prod TUNE="-DVARIATE_PARALLEL_MIN_WORK=102400" all       # Makefile
+VARIATE_TUNE="-DVARIATE_PARALLEL_MIN_WORK=102400" python setup.py build_ext --inplace
+cmake -DCMAKE_CXX_FLAGS="-DVARIATE_PARALLEL_MIN_WORK=102400" ..     # CMake
+```
+
+`make tune` measures the gate on the machine at hand (the size from which a
+loop is worth running on threads, for a cheap, a copying, a dispatching and an
+allocating element) and prints the `TUNE="..."` to build with. It takes several
+minutes; run it on an idle machine, twice, and compare the runs by their
+thresholds table (the element count from which each class runs on threads, next
+to what the build has), not by the weights: a weight is the cheap threshold
+divided by the class's, so it moves by 2x whenever the cheap one lands on the
+next size of the scan. It builds in prod, so a
+build in another mode is purged first. It does not measure the grains or the
+level-rule thresholds, and nothing result-defining.
+
+`TUNE` is recorded beside the build mode (`obj/.build-tune`), so changing it
+purges `obj/ bin/ lib/` and rebuilds, as changing `BUILD=` does. The compiler
+is recorded too (`obj/.build-cxx`: `CXX` and its version text), so switching
+compilers, or upgrading one, rebuilds instead of mixing objects. With
+`setup.py`, a pre-built library (`make lib-prod TUNE=...`) carries the `TUNE`
+it was made with.
+
+The wait policy: LLVM's OpenMP runtime puts idle threads to sleep at once by
+default, which makes every parallel loop pay to wake them; the library sets a
+1 ms spin (`KMP_BLOCKTIME=1`) at load unless `KMP_BLOCKTIME` or
+`OMP_WAIT_POLICY` is set. GCC's runtime ignores that variable and, by its
+documentation, already spins for a while before sleeping; this has not been
+measured.
+
+## Design history and generated references
+
+- `docs/cpp/design/` — point-in-time design documents for major internal
+  reworks (e.g. typed tensor storage options, SIMD surveys). These are
+  historical records of *why* a change was made, not living reference docs
+  — check the module pages in `api/` for current behavior.
+- `docs/cpp/graphs/` — generated call/class graphs (clang-uml) for
+  navigating the codebase visually; see `graphs/CALL_GRAPH.md`.
+
+## Human docs vs. Claude memory
+
+This `docs/` tree is written for human readers. It is distinct from the
+Claude Code memory files under `~/.claude/projects/.../memory/` (the
+`knowledge_*.md` files there and elsewhere), which are internal working
+notes for the AI assistant and are not guaranteed to be current or
+human-oriented.

@@ -1,0 +1,6 @@
+﻿variate.Histogram.set\_data
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.set_data

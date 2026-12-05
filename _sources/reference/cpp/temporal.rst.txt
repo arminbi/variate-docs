@@ -1,0 +1,72 @@
+Temporal boosting
+=================
+
+Gradient boosting with leaves that drift over time, its time periods, and the backtest and decay
+model: ``#include <variate/ml/temporal_gbm.hpp>`` and ``#include <variate/ml/periods.hpp>``.
+The method is described in ``docs/papers/temporal_gbdt.tex``.
+
+Model
+-----
+
+.. doxygenclass:: variate::TemporalBoostedTrees
+   :members:
+
+.. doxygenstruct:: variate::TemporalBoostingParams
+   :members:
+
+.. doxygenenum:: variate::DriftScope
+
+.. doxygenstruct:: variate::TemporalTreeState
+   :members:
+
+Objective
+---------
+
+.. doxygenclass:: variate::TemporalObjective
+   :members:
+
+Leaf random walk
+----------------
+
+.. doxygenfunction:: variate::smooth_leaf
+
+.. doxygenstruct:: variate::LeafSmoothing
+   :members:
+
+.. doxygenfunction:: variate::filter_step
+
+Periods
+-------
+
+.. doxygenfunction:: variate::segment_periods
+
+.. doxygenstruct:: variate::Periods
+   :members:
+
+.. doxygenstruct:: variate::PeriodParams
+   :members:
+
+.. doxygenenum:: variate::PeriodMode
+
+.. doxygenenum:: variate::PeriodVariables
+
+.. doxygenfunction:: variate::time_values
+
+Recency weights
+---------------
+
+.. doxygenfunction:: variate::time_decay_weights
+
+Backtest and decay model
+------------------------
+
+.. doxygenfunction:: variate::temporal_backtest
+
+.. doxygenstruct:: variate::BacktestOptions
+   :members:
+
+.. doxygenstruct:: variate::BacktestResult
+   :members:
+
+.. doxygenclass:: variate::PerformanceDecay
+   :members:

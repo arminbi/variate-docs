@@ -1,0 +1,6 @@
+﻿variate.Series.is\_sorted
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.is_sorted

@@ -1,0 +1,143 @@
+# variate (Python) — PyPI Packaging
+
+How `variate` is built and published to PyPI. This is distinct from local
+development builds (`python setup.py build_ext --inplace`), which are unaffected
+by anything here.
+
+## Install (end users)
+
+Once published, the package installs under the same name it imports:
+
+```bash
+pip install variate
+uv add variate            # or: uv pip install variate
+```
+
+Wheels declare `numpy` and `pyarrow` as runtime dependencies (pyarrow pinned to
+the Arrow major they were built against). The extension finds pyarrow's bundled
+Arrow by itself (below), so `import variate` needs no prior `import pyarrow`.
+
+## Current state (done)
+
+- `c++/pyproject.toml` — `[build-system]` only (`setuptools>=61`, `wheel`,
+  `Cython>=3.0,<3.3`, `numpy`, `pyarrow`: an isolated build sees only these, and
+  `setup.py` links the Arrow that pyarrow bundles). No `[project]` table, so `setup.py`'s `setup()`
+  call remains the single source of metadata (name, version, license,
+  classifiers, `long_description` from the root `README.md`,
+  `python_requires>=3.10`).
+- `c++/MANIFEST.in` — sdist inclusion rules: `recursive-include include *.hpp
+  *.h` (the `*.h` ships the vendored `fast_float.h`), plus `src/variate` and
+  `src/cython` sources.
+- `.github/workflows/wheels.yml` — `pypa/cibuildwheel` (v3.x, required for
+  cp313) builds Linux x86_64 and macOS arm64 (Apple silicon) wheels for CPython
+  **3.10–3.13**. No Intel macOS wheels: no Intel runner is offered (macos-13 never
+  starts), and an x86_64 wheel cross-built on arm64 cannot link the arm64 pyarrow
+  the isolated build installs, so Intel Macs build from the sdist. The macOS job
+  links a `libomp` built from LLVM's source for macOS 13.3
+  (`.github/scripts/build_libomp_macos.sh`), not Homebrew's: Homebrew's targets the
+  runner's own macOS, and delocate, bundling it, raised the wheel's tag to that
+  version. The workflow also builds an sdist (`build_sdist`). Triggered manually (`workflow_dispatch` — build
+  artifacts only, never publishes) or by pushing a `v*` tag. On a tag it
+  **publishes**: a TestPyPI dry-run (`publish_testpypi`, `skip-existing`) then
+  PyPI (`publish_pypi`), both via **PyPI Trusted Publishing (OIDC)** with
+  `id-token: write` and the `testpypi`/`pypi` GitHub Environments — no stored
+  tokens.
+- The shipped `.so` is stripped of local symbols after the build, and the
+  from-source wheel build compiles with `-fvisibility=hidden`, so only
+  `PyInit_variate` is exported (verified: the shipped `.so` exposes no
+  `variate::`/`core_detail` symbols).
+- Runtime requirements: `numpy>=1.20` (variate imports it on load, at the Python
+  level only, and pyarrow no longer pulls it in), and `pyarrow` pinned automatically
+  to the Arrow **major** the wheel was built against (`pyarrow>=X,<X+1` via
+  `setup.py`), since Arrow's C++ ABI has broken across majors.
+- **No import order.** The extension's first rpath is `@loader_path/pyarrow`
+  (macOS) / `$ORIGIN/pyarrow` (Linux): the `pyarrow/` folder next to it in
+  `site-packages`, where pip and uv install pyarrow. So `import variate` finds
+  pyarrow's `libarrow` by itself, before or after `import pyarrow`, and pyarrow,
+  loading the same file, shares it: one Arrow per process. The wheel job's
+  `CIBW_TEST_COMMAND` imports variate first in a clean environment and reads a
+  file variate wrote with pyarrow.
+- **macOS deployment floor is 13.3.** libc++ marks `std::from_chars<double>`
+  unavailable below macOS 26.0 and `std::to_chars<double/float>` below 13.3, so
+  a wheel built for an older target fails to compile. `from_chars<double>` now
+  uses the bundled header-only **fast_float** (correctly rounded, locale-free,
+  lock-free), removing the 26.0 gate; `setup.py` floors the deployment target to
+  13.3 for the from-source build — even on an interpreter that bakes a lower
+  target and ignores `MACOSX_DEPLOYMENT_TARGET` (uv's standalone Python does
+  this) — and `wheels.yml` sets the same floor for the wheel tag. Linux
+  (libstdc++) is unaffected.
+- **Linux / GCC builds.** The library was developed on Clang/libc++; the
+  from-source build also compiles under GCC 15 / libstdc++ (checked in a Docker
+  container: every translation unit on aarch64, the SIMD units on x86_64 at
+  baseline and with AVX2+FMA, then a full `setup.py` build, import and smoke run).
+  The Clang-only constructs it needed were removed: no explicit specialization of
+  a member template inside its class (`var::get_value_as` dispatches by tag), no
+  default argument on `var::is_same`'s constructor (libstdc++ checks its default
+  constructibility while `var` is still incomplete), OpenMP declarations whose
+  exception specification matches libgomp, and no `ALWAYS_INLINE` recursion.
+  `setup.py` also passes `-g0`: Python's flags add `-g`, which the strip discards
+  anyway and which nearly doubles GCC's peak memory on the template-heavy units.
+- Arrow support: `setup.py`'s `_arrow_config()` links the Arrow/Parquet C++
+  libraries bundled inside the installed `pyarrow` (`pyarrow.get_include()` and
+  pyarrow's own package folder — the officially supported way to extend pyarrow
+  from C++), and pkg-config's Arrow only when pyarrow is not installed. The
+  extension must share the one Arrow `import pyarrow` loads: a second copy in the
+  process breaks pyarrow's own file access (see
+  [limitations](limitations.md#one-arrow-per-process-from-source-builds)). CI build
+  images have no system Arrow anyway. `auditwheel`/`delocate` are told to exclude
+  `libarrow`/`libparquet` so they are not vendored into the wheel (pyarrow
+  provides them at runtime). For the fast path, `make lib-prod` builds the library on
+  `c++/.venv`'s pyarrow (or `ARROW_PYTHON=<python>`'s); `setup.py` reads the choice from
+  `obj/.build-arrow` and links the extension against the same Arrow.
+- `BuildExtArrowCpp20` in `setup.py`: Arrow's headers require C++20
+  (`std::span`, `std::popcount`), which the rest of the codebase does not
+  compile under (libc++ deletes `operator<<(ostream&, const wchar_t*)` in C++20
+  mode). This subclass compiles only the Arrow-touching translation units
+  (`ARROW_SOURCES`: `io.cpp`, `dataframe.cpp`, `info_theory.cpp`,
+  `tree_model.cpp`, `gbm.cpp`, `gbm_attribution.cpp`, `cascade_boosted_trees.cpp`,
+  `metrics.cpp`) at `-std=c++20`, leaving everything else at `-std=c++17`. It
+  applies whenever Arrow is found, not only on the pyarrow path.
+- Homebrew Arrow loads `aws-sdk-cpp` via `@rpath` but only carries
+  `@loader_path/../lib` itself, so on macOS the extension also gets an rpath to
+  `<brew prefix>/lib` (`_homebrew_lib_rpaths`, derived from the `-L…/Cellar/…`
+  flags) — the `setup.py` counterpart of the Makefile's `-rpath $(BREW_PREFIX)/lib`.
+- Runtime contract for pyarrow-linked wheels: none on import order. The
+  extension finds pyarrow's `libarrow`/`libparquet` through its rpath (see "No
+  import order" above). The wheel declares `pyarrow` in `install_requires`
+  automatically when this path is used.
+
+## Next steps (before the first real release)
+
+1. **Register the Trusted Publishers.** On PyPI and TestPyPI, add a pending
+   publisher for this repo + `wheels.yml` + the matching GitHub Environment
+   (`pypi` / `testpypi`), and create those Environments in the repo settings.
+   Until then the publish jobs have nothing to authenticate against and will
+   fail (the build/sdist jobs still run).
+2. **Confirm the PyPI name `variate`** is available before the first upload —
+   not yet confirmed.
+3. **Tag a release and verify the artifacts.** Push a `v0.1.0`-style tag; the
+   workflow builds wheels + sdist, publishes to TestPyPI, then PyPI. Then on a
+   clean container/VM with no C++ toolchain, install the wheel + `pyarrow` and
+   run `import variate` plus a `DataFrame` / `load_csv` / `load_parquet`
+   round-trip. The wheel job's `CIBW_TEST_COMMAND` already does this per wheel.
+   Verified 2026-12-01: a CI manylinux x86_64 run (cp310-cp313), a local manylinux
+   aarch64 cibuildwheel run in Docker, and a locally built and delocated macOS
+   arm64 wheel all import variate before pyarrow and share pyarrow's Arrow.
+   The macOS arm64 wheel with the LLVM-built `libomp` stays `macosx_13_0_arm64`
+   (Homebrew's `libomp` had made it `macosx_26_0_arm64`). Open: tags for macOS 11+
+   carry only the major version, so a 13.3 floor is tagged "13": macOS 13.0–13.2
+   would install the wheel and fail to load it (a 14.0 floor would make the tag
+   exact).
+4. **Decide on Linux aarch64.** Only `x86_64` manylinux wheels are built (no
+   `CIBW_ARCHS_LINUX` is set). Add `CIBW_ARCHS_LINUX: "x86_64 aarch64"` (needs
+   QEMU via `docker/setup-qemu-action`) if arm64 Linux users matter.
+5. **Windows wheels are out of scope for now.** MSVC's OpenMP model (`/openmp`)
+   and Arrow linking differ enough from the Homebrew/pkg-config/pyarrow logic in
+   `setup.py` that this needs separate design work, not just a matrix entry.
+6. **Revisit the pyarrow ABI range once wheels exist.** The runtime pin is the
+   build-time major; confirm the built wheels actually work against that major's
+   pyarrow releases on a clean machine.
+7. **vcpkg packaging** (the C++-side counterpart) is a separate, larger effort —
+   needs `install()` targets in `CMakeLists.txt`, removing the Homebrew-specific
+   AWS-dependency workaround for the vcpkg path, and either an upstream vcpkg
+   registry PR or a self-hosted overlay port.

@@ -1,0 +1,6 @@
+﻿variate.Bin.append
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.append

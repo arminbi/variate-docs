@@ -1,0 +1,164 @@
+# Collection Operations & Factory Functions
+
+> Part of the [Python module map](../modules.md). See also [`core.md`](core.md) for construction.
+
+## Unique elements
+
+```python
+v = Var([1, 2, 2, 3, 3, 3])
+v.unique().to_list()        # [1, 2, 3]  (order not guaranteed)
+v.nunique()                 # 3
+v.unique(depth=1)           # unique to given depth
+v.nunique(depth=1, skip_null=True)
+v.unique(max_count=2)       # the first 2 distinct, in element order (also nunique / flatten / count)
+```
+
+## Value counts
+
+```python
+v = Var([1, 1, 2, 3, 3, 3])
+vc = v.value_counts()
+vc.to_dict()                # {3: 3, 1: 2, 2: 1}
+
+v.value_counts(skip_null=True)      # drops null and NaN (otherwise NaN is one key)
+v.value_counts(axis=1)      # along tensor axis
+v.value_counts(axis=[0, 1]) # along several axes (also quantile_edges, nth_element, is_sorted, shuffle)
+```
+
+## Flatten
+
+```python
+v = Var([[1, 2], [3, [4, 5]]])
+v.flatten().to_list()       # [1, 2, 3, 4, 5]
+v.flatten(depth=2)          # one level of nesting unpacked: [1, 2, 3, [4, 5]] (depth=1 keeps the top-level elements)
+```
+
+## Containment
+
+```python
+v = Var([1, 2, 3])
+1 in v              # True   (uses __contains__)
+5 in v              # False
+v.contains(2)       # True
+v.contains(2, depth=1)  # check to given depth
+v.contains(2.0, ignore_dtype=False)  # same dtype required (default: 2 matches 2.0)
+Var({"a": 1}).contains_value(1)      # a map's values (contains looks at its keys)
+```
+
+Where `contains` answers *whether*, `find` answers *where* — coordinates rather
+than a bool, one index per dimension:
+
+```python
+v = Var([10, 20, 30, 20])
+v.find(20)          # [1]        first occurrence
+v.find(99)          # []         absent
+v.find_all(20)      # [[1], [3]] every occurrence
+
+t = make_tensor([2, 2], 0.0)
+t[0, 1] = 7.0
+t[1, 0] = 7.0
+t.find(7.0)         # [0, 1]              n-d coordinates
+t.find_all(7.0)     # [[0, 1], [1, 0]]
+```
+
+Both take `ignore_dtype=True` by default, so `find(1)` matches an `int` or a
+`double` 1; pass `ignore_dtype=False` to require the dtype to match too.
+
+## Keys and values (maps)
+
+```python
+m = Var({'a': 1, 'b': 2, 'c': 3})
+m.keys().to_list()         # ['a', 'b', 'c']  (order not guaranteed)
+m.values().to_list()       # [1, 2, 3]        (same order as keys())
+
+# iterate key-value pairs
+for key, val in m.items():
+    print(key.value(), val.value())
+```
+
+## Replace and fill
+
+```python
+v = Var([1, 2, 3, 2, 1])
+
+# replace pattern with value
+v.replace(2, 99)                    # returns new Var
+v.replace(2, 99, modify_in_place=True)      # modifies v
+v.replace(2, None)                  # None is a valid replacement (null)
+v.replace(1, 9, ignore_dtype=False) # only same-dtype matches (1, not 1.0)
+
+# replace using a mapping
+mapping = Var({2: 99, 3: 100})
+v.replace(mapping)
+```
+
+On a compact column (a NumPy-backed array, a column of few distinct numbers, a
+dictionary-encoded string column) the replacement is looked up once per distinct
+value, not once per element. The result stays compact when every replacement
+keeps the column's kind -- numbers of its dtype, or strings / `None` for a string
+column (which stays dictionary-encoded) -- and becomes a general column otherwise.
+
+```python
+
+# fill null and NaN values
+v = Var([1, None, 3, float('nan'), 5])
+v.fillna(0)                         # returns new Var
+v.fillna(0, modify_in_place=True)           # modifies v
+```
+
+## Remove and pop
+
+```python
+v = Var([10, 20, 30, 40])
+v.remove(1)             # remove element at index 1
+v.remove(Var(30))       # remove by value
+Var([1, 2, 1]).remove(1, count=1)   # with count: 1 is a value, at most 1 occurrence removed (from the front): [2, 1]
+Var({1, 5}).remove(5)   # a set removes the member, a map the key (an int is not a position there)
+
+popped = v.pop()        # remove and return last element
+popped = v.pop(0)       # remove and return element at index 0
+popped = v.pop("x")     # a non-int: the first element equal to it
+m.pop("key")            # a map's key; a set's member
+left   = v.popleft()    # remove and return first element
+```
+
+## Iteration
+
+```python
+# iterate any collection
+for item in Var([1, 2, 3]):
+    print(item.value())
+
+# iterate a tensor (yields slices along axis 0)
+t = Var(np.arange(6.0).reshape(2, 3))
+for row in t:
+    print(row.to_numpy())     # [0. 1. 2.] then [3. 4. 5.]
+
+# maps iterate over their keys (sets over their members); use .items() for key-value pairs
+```
+
+## Factory functions
+
+These are module-level functions that create `Var` collections.
+
+```python
+from variate import make_vector, make_tensor, make_map, make_uset
+
+# ── vectors ───────────────────────────────────────────────────────
+make_vector()              # empty vector
+make_vector([1, 2, 3])    # from iterable
+make_vector(size=3, init=0)  # [0, 0, 0] (size alone: nulls; items and size together raise ValueError)
+
+# ── tensors ───────────────────────────────────────────────────────
+make_tensor([2, 3])        # shape [2, 3], every element None
+make_tensor([2, 3], 0)     # shape [2, 3], filled with 0
+make_tensor([2, 3], 1.5)   # filled with 1.5
+
+# ── maps ──────────────────────────────────────────────────────────
+make_map()                 # empty map
+make_map('key', 'value')   # one entry (make_map('key'): value None)
+
+# ── unordered sets ────────────────────────────────────────────────
+make_uset()                # empty uset
+make_uset([1, 2, 3])      # from iterable
+```

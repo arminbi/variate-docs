@@ -1,0 +1,6 @@
+﻿variate.EntropyChain.tally
+==========================
+
+.. currentmodule:: variate
+
+.. automethod:: EntropyChain.tally

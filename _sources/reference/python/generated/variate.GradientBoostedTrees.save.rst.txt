@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.save
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.save

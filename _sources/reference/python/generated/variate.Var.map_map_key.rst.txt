@@ -1,0 +1,6 @@
+﻿variate.Var.map\_map\_key
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.map_map_key

@@ -1,0 +1,6 @@
+﻿variate.GroupBy.mode
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: GroupBy.mode

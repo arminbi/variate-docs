@@ -1,0 +1,6 @@
+﻿variate.DataFrame.read\_csv
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.read_csv

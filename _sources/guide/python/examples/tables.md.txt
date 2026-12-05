@@ -1,0 +1,383 @@
+# Tables: Series and DataFrame
+
+A `DataFrame` is a set of named columns of equal length, and a `Series` is one named column.
+Rows are positional: there is no row index, as in polars. This page walks through a typical
+workflow on a small sales table: build, inspect, filter, sort, group, join, handle missing
+values, and save to disk.
+
+## Build a table
+
+Pass a dict that maps column names to values. Lists and NumPy arrays both work, and the dict
+order becomes the column order.
+
+```python
+import variate as vt
+import numpy as np
+
+sales = vt.DataFrame({
+    "region":  ["north", "south", "north", "east", "south", "north",
+                "east", "south", "north", "east", "south", "north"],
+    "product": ["apple", "pear", "pear", "apple", "apple", "plum",
+                "pear", "plum", "apple", "plum", "pear", "pear"],
+    "units":   [12, 5, 8, 20, 7, 3, 15, 9, 11, 4, 6, 10],
+    "price":   [1.5, 2.0, 2.0, 1.5, 1.5, 3.0, 2.0, 3.0, 1.5, 3.0, 2.0, 2.0],
+})
+
+with vt.PrintConfig(rows=20):     # print shows 10 rows by default; show all 12
+    print(sales)
+# shape: (12, 4)
+# +---------+---------+-------+-------+
+# | region  | product | units | price |
+# +---------+---------+-------+-------+
+# | "north" | "apple" | 12    | 1.5   |
+# | "south" | "pear"  | 5     | 2     |
+# | "north" | "pear"  | 8     | 2     |
+# | "east"  | "apple" | 20    | 1.5   |
+# | "south" | "apple" | 7     | 1.5   |
+# | "north" | "plum"  | 3     | 3     |
+# | "east"  | "pear"  | 15    | 2     |
+# | "south" | "plum"  | 9     | 3     |
+# | "north" | "apple" | 11    | 1.5   |
+# | "east"  | "plum"  | 4     | 3     |
+# | "south" | "pear"  | 6     | 2     |
+# | "north" | "pear"  | 10    | 2     |
+# +---------+---------+-------+-------+
+```
+
+A frame longer than the print limit shows its head and tail with a `...` row; `vt.PrintConfig`
+raises the limit inside a `with` block.
+
+The same constructor takes NumPy arrays. Each array becomes a typed column.
+
+```python
+rng = np.random.default_rng(0)
+measures = vt.DataFrame({
+    "day":  np.arange(5),
+    "temp": np.round(rng.normal(20.0, 3.0, 5), 1),
+})
+print(measures)
+# shape: (5, 2)
+# +-----+------+
+# | day | temp |
+# +-----+------+
+# | 0   | 20.4 |
+# | 1   | 19.6 |
+# | 2   | 21.9 |
+# | 3   | 20.3 |
+# | 4   | 18.4 |
+# +-----+------+
+```
+
+## Inspect the frame
+
+`columns`, `shape` and `head` describe the frame. Indexing by name (or position) gives a
+`Series`, which shares the frame's storage, so taking one copies nothing.
+
+```python
+print(sales.columns)     # ['region', 'product', 'units', 'price']
+print(sales.shape)       # (12, 4)
+print(sales.head(3))
+# shape: (3, 4)
+# +---------+---------+-------+-------+
+# | region  | product | units | price |
+# +---------+---------+-------+-------+
+# | "north" | "apple" | 12    | 1.5   |
+# | "south" | "pear"  | 5     | 2     |
+# | "north" | "pear"  | 8     | 2     |
+# +---------+---------+-------+-------+
+
+region = sales["region"]
+print(type(region).__name__, region.name, len(region))   # Series region 12
+```
+
+## Distinct values of a Series
+
+`unique` keeps first-appearance order; `sort_result=True` sorts by value. `value_counts`
+returns a dict, `nunique` the number of distinct values, and `factorize` an integer code per
+row plus the distinct values the codes point into.
+
+```python
+print(region.unique().to_list())                   # ['north', 'south', 'east']
+print(region.unique(sort_result=True).to_list())   # ['east', 'north', 'south']
+print(region.value_counts())                       # {'east': 3, 'south': 4, 'north': 5}
+print(region.nunique())                            # 3
+
+codes, uniques = region.factorize()
+print(codes.to_list())     # [0, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0]
+print(uniques.to_list())   # ['north', 'south', 'east']
+```
+
+The key order of the `value_counts` dict is unspecified. A column built from a Python list of
+repeated strings is stored dictionary-encoded (one integer code per row plus a small table of
+the distinct strings), which makes `unique`, `value_counts` and group-by on it fast; see
+[Series](../api/series.md).
+
+For counts as a table, sorted largest first, use `DataFrame.value_counts`:
+
+```python
+print(sales.value_counts("product"))
+# shape: (3, 2)
+# +---------+-------+
+# | product | count |
+# +---------+-------+
+# | "pear"  | 5     |
+# | "apple" | 4     |
+# | "plum"  | 3     |
+# +---------+-------+
+```
+
+## Select columns and filter rows
+
+`select` (or a list of names in brackets) keeps some columns. A comparison on a Series gives a
+boolean Series, and `filter` keeps the rows where it is true. Combine conditions with `&` and
+`|`, with parentheses around each one.
+
+```python
+print(sales[["region", "units"]].head(2))
+# shape: (2, 2)
+# +---------+-------+
+# | region  | units |
+# +---------+-------+
+# | "north" | 12    |
+# | "south" | 5     |
+# +---------+-------+
+
+big = sales.filter(sales["units"] >= 10)
+print(big)
+# shape: (5, 4)
+# +---------+---------+-------+-------+
+# | region  | product | units | price |
+# +---------+---------+-------+-------+
+# | "north" | "apple" | 12    | 1.5   |
+# | "east"  | "apple" | 20    | 1.5   |
+# | "east"  | "pear"  | 15    | 2     |
+# | "north" | "apple" | 11    | 1.5   |
+# | "north" | "pear"  | 10    | 2     |
+# +---------+---------+-------+-------+
+
+north_apples = sales.filter((sales["region"] == "north") & (sales["product"] == "apple"))
+print(north_apples.shape)   # (2, 4)
+```
+
+## Add a derived column
+
+Compute a Series from other columns, name it with `rename`, and add it with `with_column`.
+`with_column` changes the frame in place (a column with the same name is replaced) and returns
+the frame, so it can be chained.
+
+```python
+revenue = (sales["units"] * sales["price"]).rename("revenue")
+sales.with_column(revenue)
+print(sales.columns)               # ['region', 'product', 'units', 'price', 'revenue']
+print(sales["revenue"].to_list())
+# [18.0, 10.0, 16.0, 30.0, 10.5, 9.0, 30.0, 27.0, 16.5, 12.0, 12.0, 20.0]
+```
+
+To keep the original frame unchanged, add the column to a copy: `sales.clone().with_column(...)`.
+
+## Sort
+
+`sort` takes one column name or a list of them, most significant first. `is_descending` is one
+flag for all columns, or a list with one flag per column. The sort is stable, and it returns a
+new frame.
+
+```python
+print(sales.sort("revenue", is_descending=True).head(3))
+# shape: (3, 5)
+# +---------+---------+-------+-------+---------+
+# | region  | product | units | price | revenue |
+# +---------+---------+-------+-------+---------+
+# | "east"  | "apple" | 20    | 1.5   | 30      |
+# | "east"  | "pear"  | 15    | 2     | 30      |
+# | "south" | "plum"  | 9     | 3     | 27      |
+# +---------+---------+-------+-------+---------+
+
+by_region = sales.sort(["region", "units"], is_descending=[False, True])
+print(by_region.select(["region", "units"]).head(5))
+# shape: (5, 2)
+# +---------+-------+
+# | region  | units |
+# +---------+-------+
+# | "east"  | 20    |
+# | "east"  | 15    |
+# | "east"  | 4     |
+# | "north" | 12    |
+# | "north" | 11    |
+# +---------+-------+
+```
+
+## Group and aggregate
+
+`groupby` takes one key or a list of keys. `agg` takes a dict `{column: op}`, or a list of
+`(column, op)` pairs to apply several ops to one column. The ops are `sum`, `mean`, `min`,
+`max`, `std`, `count`, `first` and `last`. Each result column is named `<column>_<op>`, and
+groups keep first-appearance order (see [DataFrame](../api/dataframe.md)).
+
+```python
+per_region = sales.groupby("region").agg([
+    ("units", "sum"),
+    ("revenue", "mean"),
+    ("revenue", "max"),
+])
+print(per_region)
+# shape: (3, 4)
+# +---------+-----------+--------------+-------------+
+# | region  | units_sum | revenue_mean | revenue_max |
+# +---------+-----------+--------------+-------------+
+# | "north" | 44        | 15.9         | 20          |
+# | "south" | 27        | 14.875       | 27          |
+# | "east"  | 39        | 24           | 30          |
+# +---------+-----------+--------------+-------------+
+
+per_pair = sales.groupby(["region", "product"]).agg({"units": "sum", "revenue": "sum"})
+print(per_pair.sort(["region", "product"]))
+# shape: (9, 4)
+# +---------+---------+-----------+-------------+
+# | region  | product | units_sum | revenue_sum |
+# +---------+---------+-----------+-------------+
+# | "east"  | "apple" | 20        | 30          |
+# | "east"  | "pear"  | 15        | 30          |
+# | "east"  | "plum"  | 4         | 12          |
+# | "north" | "apple" | 23        | 34.5        |
+# | "north" | "pear"  | 18        | 36          |
+# | "north" | "plum"  | 3         | 9           |
+# | "south" | "apple" | 7         | 10.5        |
+# | "south" | "pear"  | 11        | 22          |
+# | "south" | "plum"  | 9         | 27          |
+# +---------+---------+-----------+-------------+
+
+print(sales.groupby("region").count())
+# shape: (3, 2)
+# +---------+-------+
+# | region  | count |
+# +---------+-------+
+# | "north" | 5     |
+# | "south" | 4     |
+# | "east"  | 3     |
+# +---------+-------+
+```
+
+`count()` gives the group sizes; the `"count"` op in `agg` counts a column's non-missing
+values.
+
+## Join two tables
+
+`join` matches rows on key columns. `how="inner"` (the default) keeps only the rows with a
+match; `how="left"` keeps every left row and fills the right columns of unmatched rows with
+None. These are the two join types.
+
+```python
+managers = vt.DataFrame({
+    "region":  ["north", "south", "west"],
+    "manager": ["Ana", "Ben", "Cy"],
+})
+
+inner = sales.join(managers, on="region")
+print(inner.shape)    # (9, 6)
+
+left = sales.join(managers, on="region", how="left")
+print(left.shape)     # (12, 6)
+print(left["manager"].to_list())
+# ['Ana', 'Ben', 'Ana', None, 'Ben', 'Ana', None, 'Ben', 'Ana', None, 'Ben', 'Ana']
+```
+
+No manager covers `"east"`, so the inner join drops the three east rows and the left join keeps
+them with None. When the key columns have different names, pass `left_on=` and `right_on=`
+instead of `on=`.
+
+## Missing values
+
+A cell can hold `None` (null) or a float NaN. They are two different values, but the Series
+missing-value methods (`is_null`, `null_count`, `fillna`, `drop_nulls`) and the reductions treat
+both as missing (see [Series](../api/series.md)).
+
+```python
+returns = vt.DataFrame({
+    "order":  [1, 2, 3, 4, 5, 6],
+    "store":  ["a", None, "b", "a", "b", None],
+    "refund": [2.5, float("nan"), None, 4.0, 1.0, 3.5],
+})
+print(returns)
+# shape: (6, 3)
+# +-------+-------+--------+
+# | order | store | refund |
+# +-------+-------+--------+
+# | 1     | "a"   | 2.5    |
+# | 2     | null  | nan    |
+# | 3     | "b"   | null   |
+# | 4     | "a"   | 4      |
+# | 5     | "b"   | 1      |
+# | 6     | null  | 3.5    |
+# +-------+-------+--------+
+
+refund = returns["refund"]
+print(refund.is_null().to_list())     # [False, True, True, False, False, False]
+print(refund.null_count())            # 2
+print(refund.sum(), refund.mean())    # 11.0 2.75   (missing values are skipped)
+print(refund.fillna(0.0).to_list())   # [2.5, 0.0, 0.0, 4.0, 1.0, 3.5]
+print(refund.drop_nulls().to_list())  # [2.5, 4.0, 1.0, 3.5]
+```
+
+These methods work on a Series. To apply them to a table, put the filled column back with
+`with_column` (here on a copy), or filter the rows with the negated mask (`~`).
+
+```python
+filled = returns.clone().with_column(refund.fillna(0.0))
+print(filled["refund"].to_list())     # [2.5, 0.0, 0.0, 4.0, 1.0, 3.5]
+
+complete = returns.filter(~refund.is_null())
+print(complete["order"].to_list())    # [1, 4, 5, 6]
+```
+
+A missing key is a group of its own in `groupby`, and missing values in an aggregated column are
+skipped:
+
+```python
+print(returns.groupby("store").agg({"refund": "sum"}))
+# shape: (3, 2)
+# +-------+------------+
+# | store | refund_sum |
+# +-------+------------+
+# | "a"   | 6.5        |
+# | null  | 3.5        |
+# | "b"   | 1          |
+# +-------+------------+
+```
+
+## Save and load
+
+`save_csv` / `read_csv` and `save_parquet` / `read_parquet` write and read files. `None` and NaN
+stay distinct through both.
+
+```python
+sales.save_csv("sales.csv")
+from_csv = vt.DataFrame.read_csv("sales.csv")
+print(from_csv.shape)                                            # (12, 5)
+print(from_csv["revenue"].to_list() == sales["revenue"].to_list())  # True
+
+sales.save_parquet("sales.parquet")
+from_parquet = vt.DataFrame.read_parquet("sales.parquet")
+print(from_parquet["region"].to_list() == sales["region"].to_list())  # True
+
+returns.save_parquet("returns.parquet")
+print(vt.DataFrame.read_parquet("returns.parquet")["refund"].to_list())
+# [2.5, nan, None, 4.0, 1.0, 3.5]
+```
+
+`read_csv` infers each column's type from the text, and `nrows=` reads only the first rows.
+variate's own binary format keeps a frame's column types and compact storage exactly:
+`vt.save` writes it and `vt.load` gives the `DataFrame` back (see [I/O](../api/io.md)).
+`pickle` uses the same format.
+
+```python
+vt.save(sales, "sales.ivar")
+restored = vt.load("sales.ivar")
+print(type(restored).__name__, restored.shape)   # DataFrame (12, 5)
+```
+
+## Next steps
+
+- [DataFrame reference](../api/dataframe.md) and [Series reference](../api/series.md)
+- [Interop with NumPy, pandas and polars](interop.md)
+- [Information theory on tables](information_theory.md)
+- [I/O reference](../api/io.md)

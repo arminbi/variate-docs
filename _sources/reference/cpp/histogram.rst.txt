@@ -1,0 +1,45 @@
+Histogram and Bin
+=================
+
+Adaptive binning and histograms: ``#include <variate/info/histogram.hpp>``.
+
+Bin
+---
+
+.. doxygenclass:: variate::Bin
+   :members:
+
+.. doxygenfunction:: variate::operator<<(std::ostream&, const Bin&)
+
+.. doxygenclass:: variate::DistinctSketch
+   :members:
+
+BinParams
+---------
+
+.. doxygenstruct:: variate::BinParams
+   :members:
+
+.. doxygenvariable:: variate::DEFAULT_DISCRETE_MAX_DISTINCT
+
+.. doxygenfunction:: variate::default_bin_count
+
+Histogram
+---------
+
+.. doxygenclass:: variate::Histogram
+   :members:
+
+Supervised grouping
+-------------------
+
+.. doxygenfunction:: variate::principal_order
+
+.. doxygenfunction:: variate::principal_scores
+
+.. doxygenfunction:: variate::supervised_grouping
+
+Compact feature columns
+-----------------------
+
+.. doxygenfunction:: variate::compact_feature_columns

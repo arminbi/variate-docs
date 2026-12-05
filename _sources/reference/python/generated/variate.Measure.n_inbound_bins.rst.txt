@@ -1,0 +1,6 @@
+﻿variate.Measure.n\_inbound\_bins
+================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Measure.n_inbound_bins

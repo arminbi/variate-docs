@@ -1,0 +1,153 @@
+Tensors and indexing
+====================
+
+N-dimensional arrays and views: ``#include <variate/core/tensor.hpp>`` (usually
+reached through ``<variate/core/var.hpp>``, whose ``var::tensor_type`` is
+``Tensor<var>``). Slices, ranges and index conversion:
+``#include <variate/core/indexing.hpp>``. Sorted and value search:
+``#include <variate/core/search.hpp>``. ``DefaultDict``:
+``#include <variate/core/collections.hpp>``. Exceptions:
+``#include <variate/core/exception.hpp>``.
+
+Tensor and TensorView
+---------------------
+
+.. doxygenclass:: variate::Tensor
+   :members:
+
+.. doxygenclass:: variate::TensorView
+   :members:
+
+.. doxygenenum:: variate::CompactMode
+
+.. doxygenfunction:: variate::promote_count
+
+.. doxygenfunction:: variate::promote_count_reset
+
+.. doxygenfunction:: variate::boxed_cells_count
+
+.. doxygenfunction:: variate::boxed_cells_count_reset
+
+Iterator bases
+~~~~~~~~~~~~~~
+
+The axis, cross-axis and depth iterators of ``Tensor`` and ``TensorView`` derive
+from these; their position accessors are documented here.
+
+.. doxygenclass:: variate::axis_iterator_base
+   :members:
+
+.. doxygenclass:: variate::depth_iterator_base
+   :members:
+
+Indexing
+--------
+
+Axis normalization
+~~~~~~~~~~~~~~~~~~
+
+.. doxygenfunction:: variate::normalize_axis
+
+.. doxygenfunction:: variate::normalize_axes
+
+.. doxygenfunction:: variate::cross_axis_complement(const std::vector<int>&, size_t)
+
+.. doxygenfunction:: variate::cross_axis_complement(int, size_t)
+
+Slices and ranges
+~~~~~~~~~~~~~~~~~
+
+.. doxygenclass:: variate::Slice
+   :members:
+
+.. doxygenclass:: variate::MultiSlice
+   :members:
+
+.. doxygenclass:: variate::Range
+   :members:
+
+.. doxygenfunction:: variate::operator<<(std::ostream&, const Slice&)
+
+.. doxygenfunction:: variate::operator<<(std::ostream&, const Range<T>&)
+
+Index conversion
+~~~~~~~~~~~~~~~~
+
+.. doxygenclass:: variate::MultiIndexConverter
+   :members:
+
+.. doxygenclass:: variate::SlicedMultiIndexConverter
+   :members:
+
+Packed indexes and row groups
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. doxygenclass:: variate::PackedIndex
+   :members:
+
+.. doxygentypedef:: variate::PackedIndexPtr
+
+.. doxygenstruct:: variate::RowGroups
+   :members:
+
+.. doxygenfunction:: variate::group_rows_by_key(const std::vector<size_t>&)
+
+.. doxygenfunction:: variate::group_rows_by_key(const PackedIndex&)
+
+.. doxygenfunction:: variate::refine_row_groups
+
+.. doxygenfunction:: variate::all_rows_group
+
+Planning helpers
+~~~~~~~~~~~~~~~~
+
+.. doxygenstruct:: variate::AxisSplitPlan
+   :members:
+
+.. doxygenfunction:: variate::choose_split_axis
+
+.. doxygenstruct:: variate::MatchResult
+   :members:
+
+.. doxygenfunction:: variate::findLongestConsecutiveMatch
+
+.. doxygenstruct:: variate::ContractionPlan
+   :members:
+
+.. doxygenfunction:: variate::make_contraction_plan
+
+Search
+------
+
+.. doxygenenum:: variate::SearchSide
+
+.. doxygenclass:: variate::BinarySearch
+   :members:
+
+.. doxygenfunction:: variate::searchsorted(const var&, const var&, std::string)
+
+.. doxygenfunction:: variate::searchsorted(const var&, const T&, std::string)
+
+.. doxygenfunction:: variate::find(const var&, const var&, bool)
+
+Collections
+-----------
+
+.. doxygenclass:: variate::DefaultDict
+   :members:
+
+.. doxygenfunction:: variate::make_defaultdict
+
+.. doxygenfunction:: variate::make_unique
+
+Exceptions
+----------
+
+.. doxygenclass:: variate::exception
+   :members:
+
+.. doxygenclass:: variate::StringException
+   :members:
+
+.. doxygenstruct:: variate::OmpExceptionCapture
+   :members:

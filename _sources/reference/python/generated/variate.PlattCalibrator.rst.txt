@@ -1,0 +1,32 @@
+﻿variate.PlattCalibrator
+=======================
+
+.. currentmodule:: variate
+
+.. autoclass:: PlattCalibrator
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~PlattCalibrator.__init__
+      ~PlattCalibrator.fit
+      ~PlattCalibrator.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~PlattCalibrator.a
+      ~PlattCalibrator.b
+      ~PlattCalibrator.name
+   
+   

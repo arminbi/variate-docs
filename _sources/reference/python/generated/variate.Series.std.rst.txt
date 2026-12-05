@@ -1,0 +1,6 @@
+﻿variate.Series.std
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.std

@@ -1,0 +1,6 @@
+﻿variate.DataFrame.columns
+=========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: DataFrame.columns

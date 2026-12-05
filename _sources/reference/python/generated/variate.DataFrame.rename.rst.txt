@@ -1,0 +1,6 @@
+﻿variate.DataFrame.rename
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.rename

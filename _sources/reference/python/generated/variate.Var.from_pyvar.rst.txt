@@ -1,0 +1,6 @@
+﻿variate.Var.from\_pyvar
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.from_pyvar

@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Gradient-boosted trees &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/examples/models';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="End to end: from a CSV to a calibrated model" href="end_to_end.html" />
+    <link rel="prev" title="Entropy, mutual information and feature selection" href="information_theory.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../limitations.html">Limitations and Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../packaging.html">variate (Python) — PyPI Packaging</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/overview.html">variate (C++) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/modules.html">variate (C++) — Module Map</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">C++ topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/core.html">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/dataframe.html">DataFrame &amp; I/O</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/histogram.html">Histogram, BIN, and GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/indexing.html">Indexing &amp; Broadcasting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/info_theory.html"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/numeric_internals.html">Numeric Performance Internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/utilities.html">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Gradient-boosted trees</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="gradient-boosted-trees">
+<h1>Gradient-boosted trees<a class="headerlink" href="#gradient-boosted-trees" title="Link to this heading">#</a></h1>
+<p>This page trains variate’s gradient-boosted decision trees on a small synthetic
+binary classification problem. It covers fitting, scoring, early stopping, an
+operating point at a recall floor, feature importance, calibration and saving.
+The full reference is <a class="reference internal" href="../api/tree_model.html"><span class="std std-doc">Gradient-Boosted Decision Trees</span></a>.</p>
+<section id="a-synthetic-dataset">
+<h2>A synthetic dataset<a class="headerlink" href="#a-synthetic-dataset" title="Link to this heading">#</a></h2>
+<p>Six standard-normal features <code class="docutils literal notranslate"><span class="pre">x0</span> <span class="pre">..</span> <span class="pre">x5</span></code> and a binary label drawn as
+<code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">~</span> <span class="pre">Bernoulli(sigmoid(-2</span> <span class="pre">+</span> <span class="pre">1.5</span> <span class="pre">x0</span> <span class="pre">-</span> <span class="pre">1.0</span> <span class="pre">x1</span> <span class="pre">+</span> <span class="pre">0.8</span> <span class="pre">x0</span> <span class="pre">x2</span> <span class="pre">+</span> <span class="pre">sin(2</span> <span class="pre">x3)))</span></code>.
+<code class="docutils literal notranslate"><span class="pre">x4</span></code> and <code class="docutils literal notranslate"><span class="pre">x5</span></code> are pure noise, so a good model should ignore them.
+A second label, <code class="docutils literal notranslate"><span class="pre">grade</span></code>, has three classes; it is used only in the multiclass section.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">variate</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">n</span> <span class="o">=</span> <span class="mi">8000</span>
+<span class="n">X</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+<span class="n">logit</span> <span class="o">=</span> <span class="o">-</span><span class="mf">2.0</span> <span class="o">+</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mf">1.0</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.8</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">])</span>
+<span class="n">y</span> <span class="o">=</span> <span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">logit</span><span class="p">)))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+<span class="n">grade</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">digitize</span><span class="p">(</span><span class="n">X</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">X</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">n</span><span class="p">),</span> <span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])</span>   <span class="c1"># classes 0, 1, 2</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="o">**</span><span class="p">{</span><span class="sa">f</span><span class="s2">"x</span><span class="si">{</span><span class="n">j</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">X</span><span class="p">[:,</span> <span class="n">j</span><span class="p">]</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">6</span><span class="p">)},</span> <span class="s2">"y"</span><span class="p">:</span> <span class="n">y</span><span class="p">,</span> <span class="s2">"grade"</span><span class="p">:</span> <span class="n">grade</span><span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="mi">3</span><span class="p">))</span>   <span class="c1"># (8000, 8) 0.228</span>
+</pre></div>
+</div>
+</section>
+<section id="train-validation-and-test-splits">
+<h2>Train, validation and test splits<a class="headerlink" href="#train-validation-and-test-splits" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">DataFrame.stratified_split</span></code> sends the same share of each label value to the
+second frame, so the positive rate stays the same in every split. Here 25% of
+the rows go to test, and 20% of the rest to a validation set.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">rest</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">stratified_split</span><span class="p">(</span><span class="s2">"y"</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">train</span><span class="p">,</span> <span class="n">valid</span> <span class="o">=</span> <span class="n">rest</span><span class="o">.</span><span class="n">stratified_split</span><span class="p">(</span><span class="s2">"y"</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">features_and_label</span><span class="p">(</span><span class="n">df</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">df</span><span class="o">.</span><span class="n">drop</span><span class="p">([</span><span class="s2">"y"</span><span class="p">,</span> <span class="s2">"grade"</span><span class="p">]),</span> <span class="n">df</span><span class="p">[</span><span class="s2">"y"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+
+<span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span> <span class="o">=</span> <span class="n">features_and_label</span><span class="p">(</span><span class="n">train</span><span class="p">)</span>
+<span class="n">X_valid</span><span class="p">,</span> <span class="n">y_valid</span> <span class="o">=</span> <span class="n">features_and_label</span><span class="p">(</span><span class="n">valid</span><span class="p">)</span>
+<span class="n">X_test</span><span class="p">,</span> <span class="n">y_test</span> <span class="o">=</span> <span class="n">features_and_label</span><span class="p">(</span><span class="n">test</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">X_train</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">X_valid</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">X_test</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>   <span class="c1"># (4799, 6) (1200, 6) (2001, 6)</span>
+</pre></div>
+</div>
+</section>
+<section id="fit-the-default-classifier">
+<h2>Fit the default classifier<a class="headerlink" href="#fit-the-default-classifier" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">objective=&quot;logistic&quot;</span></code> makes a binary classifier (the default objective,
+<code class="docutils literal notranslate"><span class="pre">&quot;squared&quot;</span></code>, is regression). <code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> returns the positive-class
+probability per row as a <code class="docutils literal notranslate"><span class="pre">Var</span></code>; the metric functions accept it directly.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="s2">"logistic"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># 100 rounds, depth 5</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+
+<span class="n">p_test</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">p_test</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>                                  <span class="c1"># [2001]</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">p_test</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>      <span class="c1"># 0.863</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">average_precision_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">p_test</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>   <span class="c1"># 0.688</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">seed</span></code> fixes the row and feature subsampling draws (<code class="docutils literal notranslate"><span class="pre">bagging_fraction</span></code>,
+<code class="docutils literal notranslate"><span class="pre">feature_fraction</span></code>). Both are off by default, so it matters once you turn them on.</p>
+</section>
+<section id="early-stopping-on-a-validation-set">
+<h2>Early stopping on a validation set<a class="headerlink" href="#early-stopping-on-a-validation-set" title="Link to this heading">#</a></h2>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">valid_X</span></code> / <code class="docutils literal notranslate"><span class="pre">valid_y</span></code> and <code class="docutils literal notranslate"><span class="pre">early_stopping_rounds</span></code>: training stops once the
+validation loss has not improved for that many rounds, and predictions then use
+the rounds up to <code class="docutils literal notranslate"><span class="pre">best_iteration</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">es</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="s2">"logistic"</span><span class="p">,</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span>
+                             <span class="n">early_stopping_rounds</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">es</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">,</span> <span class="n">valid_X</span><span class="o">=</span><span class="n">X_valid</span><span class="p">,</span> <span class="n">valid_y</span><span class="o">=</span><span class="n">y_valid</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">es</span><span class="o">.</span><span class="n">n_iterations</span><span class="p">,</span> <span class="n">es</span><span class="o">.</span><span class="n">best_iteration</span><span class="p">)</span>                         <span class="c1"># 68 47</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">es</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_test</span><span class="p">)),</span> <span class="mi">3</span><span class="p">))</span>   <span class="c1"># 0.863</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">n_iterations</span></code> counts round 0, a constant “mean” round, so it is the number of
+boosted rounds plus one. <code class="docutils literal notranslate"><span class="pre">es.valid_loss_history</span></code> holds the per-round validation loss.</p>
+</section>
+<section id="precision-at-a-recall-floor">
+<h2>Precision at a recall floor<a class="headerlink" href="#precision-at-a-recall-floor" title="Link to this heading">#</a></h2>
+<p>A common requirement is “catch at least 80% of the positives, with as few false
+alarms as possible”. The plain way: score the validation set, pick the threshold
+there with <code class="docutils literal notranslate"><span class="pre">threshold_at</span></code>, and apply it to the test set with <code class="docutils literal notranslate"><span class="pre">counts_at</span></code>.
+<code class="docutils literal notranslate"><span class="pre">gbm.threshold_at</span></code> works on raw margins (<code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>), so the threshold is a margin.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pick</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">threshold_at</span><span class="p">(</span><span class="n">X_valid</span><span class="p">,</span> <span class="n">y_valid</span><span class="p">,</span> <span class="n">recall</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+<span class="n">at_test</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">counts_at</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X_test</span><span class="p">),</span> <span class="n">pick</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">at_test</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"precision"</span><span class="p">,</span> <span class="s2">"recall"</span><span class="p">)})</span>
+<span class="c1"># {'precision': 0.467, 'recall': 0.823}</span>
+</pre></div>
+</div>
+<p>variate can also put the recall floor into training: <code class="docutils literal notranslate"><span class="pre">RecallConstrainedObjective</span></code>
+minimizes cross-entropy subject to <code class="docutils literal notranslate"><span class="pre">recall</span> <span class="pre">&gt;=</span> <span class="pre">re_min</span></code> on the training rows, and
+learns its threshold <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> along with the trees
+(<code class="docutils literal notranslate"><span class="pre">PrecisionConstrainedObjective</span></code> and <code class="docutils literal notranslate"><span class="pre">FBetaObjective</span></code> work the same way).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">rc</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">vt</span><span class="o">.</span><span class="n">RecallConstrainedObjective</span><span class="p">(</span><span class="n">re_min</span><span class="o">=</span><span class="mf">0.8</span><span class="p">),</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">rc</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+
+<span class="n">train_point</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">counts_at</span><span class="p">(</span><span class="n">y_train</span><span class="p">,</span> <span class="n">rc</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X_train</span><span class="p">),</span> <span class="n">rc</span><span class="o">.</span><span class="n">decision_th</span><span class="p">)</span>
+<span class="n">test_point</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">counts_at</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">rc</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X_test</span><span class="p">),</span> <span class="n">rc</span><span class="o">.</span><span class="n">decision_th</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">train_point</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"precision"</span><span class="p">,</span> <span class="s2">"recall"</span><span class="p">)})</span>   <span class="c1"># train</span>
+<span class="c1"># {'precision': 0.592, 'recall': 0.809}</span>
+<span class="nb">print</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">test_point</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"precision"</span><span class="p">,</span> <span class="s2">"recall"</span><span class="p">)})</span>    <span class="c1"># test</span>
+<span class="c1"># {'precision': 0.543, 'recall': 0.722}</span>
+
+<span class="c1"># The default model at exactly the same test recall:</span>
+<span class="n">same_recall</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">threshold_at</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">y_test</span><span class="p">,</span> <span class="n">recall</span><span class="o">=</span><span class="n">test_point</span><span class="p">[</span><span class="s2">"recall"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">same_recall</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"precision"</span><span class="p">,</span> <span class="s2">"recall"</span><span class="p">)})</span>
+<span class="c1"># {'precision': 0.575, 'recall': 0.722}</span>
+</pre></div>
+</div>
+<p>Notice two things. The constraint holds on the training rows but test recall
+falls short of 0.8, because the threshold was learned on the rows the trees were
+fitted to. And at the same test recall, the default model is at least as
+precise here. On this data, the validation-threshold route is the better choice;
+the constrained objectives are worth trying when the floor matters during
+training itself (see <a class="reference internal" href="../api/tree_model.html#recall-constrained-boosting"><span class="std std-ref">the reference</span></a>).</p>
+</section>
+<section id="feature-importance">
+<h2>Feature importance<a class="headerlink" href="#feature-importance" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">feature_importance</span></code> counts the splits on each feature and sums their gains
+(LightGBM’s <code class="docutils literal notranslate"><span class="pre">split</span></code> and <code class="docutils literal notranslate"><span class="pre">gain</span></code>). <code class="docutils literal notranslate"><span class="pre">permutation_importance</span></code> shuffles one column
+at a time on held-out data and records the drop in a score.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="n">gbm</span><span class="o">.</span><span class="n">feature_importance</span><span class="p">())</span>
+<span class="c1"># +---------+---------------+-------+---------+</span>
+<span class="c1"># | feature | feature_index | split | gain    |</span>
+<span class="c1"># +---------+---------------+-------+---------+</span>
+<span class="c1"># | "x0"    | 0             | 251   | 2455.31 |</span>
+<span class="c1"># | "x1"    | 1             | 243   | 1182.96 |</span>
+<span class="c1"># | "x2"    | 2             | 255   | 848.524 |</span>
+<span class="c1"># | "x3"    | 3             | 275   | 754.368 |</span>
+<span class="c1"># | "x5"    | 5             | 147   | 182.578 |</span>
+<span class="c1"># | "x4"    | 4             | 128   | 143.997 |</span>
+<span class="c1"># +---------+---------------+-------+---------+</span>
+
+<span class="n">perm</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">permutation_importance</span><span class="p">(</span><span class="n">X_test</span><span class="p">,</span> <span class="n">y_test</span><span class="p">,</span> <span class="n">scoring</span><span class="o">=</span><span class="s2">"roc_auc"</span><span class="p">,</span> <span class="n">n_repeats</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">perm</span><span class="p">)</span>
+<span class="c1"># +---------+-----------------+----------------+</span>
+<span class="c1"># | feature | importance_mean | importance_std |</span>
+<span class="c1"># +---------+-----------------+----------------+</span>
+<span class="c1"># | "x0"    | 0.229294        | 0.00661815     |</span>
+<span class="c1"># | "x1"    | 0.0901624       | 0.00659578     |</span>
+<span class="c1"># | "x2"    | 0.044281        | 0.00249765     |</span>
+<span class="c1"># | "x3"    | 0.0442276       | 0.00532316     |</span>
+<span class="c1"># | "x4"    | 3.16512e-05     | 0.000418058    |</span>
+<span class="c1"># | "x5"    | 2.36203e-05     | 0.00161583     |</span>
+<span class="c1"># +---------+-----------------+----------------+</span>
+</pre></div>
+</div>
+<p>The noise features <code class="docutils literal notranslate"><span class="pre">x4</span></code> and <code class="docutils literal notranslate"><span class="pre">x5</span></code> still get splits (and some gain), but shuffling
+them does not lower the test AUC: their permutation importance is about zero.</p>
+</section>
+<section id="calibration">
+<h2>Calibration<a class="headerlink" href="#calibration" title="Link to this heading">#</a></h2>
+<p>A calibrated model’s probability 0.3 means about 30% of such rows are positive.
+Upweighting the positives (<code class="docutils literal notranslate"><span class="pre">pos_weight=4</span></code>) is a common trick for rare classes,
+and it inflates the probabilities. A calibrator fitted on held-out margins maps
+them back. <code class="docutils literal notranslate"><span class="pre">expected_calibration_error</span></code> is the count-weighted mean gap between
+predicted probability and observed positive rate over probability bins.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">weighted</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">vt</span><span class="o">.</span><span class="n">LogisticLoss</span><span class="p">(</span><span class="n">pos_weight</span><span class="o">=</span><span class="mf">4.0</span><span class="p">),</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">weighted</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+<span class="n">p_weighted</span> <span class="o">=</span> <span class="n">weighted</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">expected_calibration_error</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">p_weighted</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>   <span class="c1"># 0.171</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">calibration_curve</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">p_weighted</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">5</span><span class="p">))</span>
+<span class="c1"># +-----+-------+----------------+-------------------+</span>
+<span class="c1"># | bin | count | mean_predicted | fraction_positive |</span>
+<span class="c1"># +-----+-------+----------------+-------------------+</span>
+<span class="c1"># | 0   | 722   | 0.0849417      | 0.0387812         |</span>
+<span class="c1"># | 1   | 373   | 0.292817       | 0.0911528         |</span>
+<span class="c1"># | 2   | 327   | 0.499274       | 0.211009          |</span>
+<span class="c1"># | 3   | 295   | 0.709518       | 0.420339          |</span>
+<span class="c1"># | 4   | 284   | 0.898886       | 0.711268          |</span>
+<span class="c1"># +-----+-------+----------------+-------------------+</span>
+
+<span class="n">platt</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">PlattCalibrator</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">weighted</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X_valid</span><span class="p">),</span> <span class="n">y_valid</span><span class="p">)</span>
+<span class="n">p_platt</span> <span class="o">=</span> <span class="n">platt</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">weighted</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X_test</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">expected_calibration_error</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">p_platt</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>      <span class="c1"># 0.018</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">average_precision_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">p_weighted</span><span class="p">),</span> <span class="mi">3</span><span class="p">),</span>
+      <span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">average_precision_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">p_platt</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>     <span class="c1"># 0.687 0.687</span>
+</pre></div>
+</div>
+<p>The calibration curve shows the inflation: rows predicted near 0.9 are positive
+only about 70% of the time. Platt scaling is monotone, so it fixes the
+probabilities without changing the ranking (the average precision is the same).
+<code class="docutils literal notranslate"><span class="pre">BetaCalibrator</span></code>, <code class="docutils literal notranslate"><span class="pre">IsotonicCalibrator</span></code> and <code class="docutils literal notranslate"><span class="pre">PriorShiftCalibrator</span></code> (for a changed
+positive rate) have the same <code class="docutils literal notranslate"><span class="pre">fit</span></code> / <code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> interface; see
+<a class="reference internal" href="../api/tree_model.html#probability-calibration"><span class="std std-ref">Probability calibration</span></a>.</p>
+</section>
+<section id="multiclass">
+<h2>Multiclass<a class="headerlink" href="#multiclass" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">objective=&quot;softmax&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">n_classes</span></code> fits one tree per class per round.
+<code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> then returns one column per class, and the metric functions
+take that 2-D score and macro-average over classes.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">k_train</span><span class="p">,</span> <span class="n">k_test</span> <span class="o">=</span> <span class="n">train</span><span class="p">[</span><span class="s2">"grade"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">test</span><span class="p">[</span><span class="s2">"grade"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+<span class="n">mc</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="s2">"softmax"</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">mc</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="p">,</span> <span class="n">k_train</span><span class="p">)</span>
+
+<span class="n">P</span> <span class="o">=</span> <span class="n">mc</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">P</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>                                     <span class="c1"># [2001, 3]</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">k_test</span><span class="p">,</span> <span class="n">P</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>      <span class="c1"># 0.947 (one-vs-rest, macro)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">((</span><span class="n">P</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">==</span> <span class="n">k_test</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="mi">3</span><span class="p">))</span>   <span class="c1"># 0.822 (accuracy)</span>
+</pre></div>
+</div>
+</section>
+<section id="save-and-load">
+<h2>Save and load<a class="headerlink" href="#save-and-load" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">save</span></code> writes variate’s native binary format; <code class="docutils literal notranslate"><span class="pre">load</span></code> gives back a model that
+predicts identically. Models also pickle.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">es</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"model.ivar"</span><span class="p">)</span>
+<span class="n">loaded</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"model.ivar"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">loaded</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">es</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()))</span>   <span class="c1"># True</span>
+</pre></div>
+</div>
+<p>A loaded model can also keep training: <code class="docutils literal notranslate"><span class="pre">loaded.fit(X_train,</span> <span class="pre">y_train,</span> <span class="pre">valid_X=X_valid,</span> <span class="pre">valid_y=y_valid,</span> <span class="pre">use_warm_start=True)</span></code>
+appends up to <code class="docutils literal notranslate"><span class="pre">num_iterations</span></code> more rounds. The validation set is needed because the saved model
+keeps its <code class="docutils literal notranslate"><span class="pre">early_stopping_rounds</span></code>; without one, <code class="docutils literal notranslate"><span class="pre">fit</span></code> raises RuntimeError.</p>
+</section>
+<section id="optional-the-same-split-with-lightgbm">
+<h2>Optional: the same split with LightGBM<a class="headerlink" href="#optional-the-same-split-with-lightgbm" title="Link to this heading">#</a></h2>
+<p>If LightGBM is installed, a quick quality check on the same rows (AUC only).
+<code class="docutils literal notranslate"><span class="pre">DataFrame.to_pandas</span></code> hands the features over.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">lightgbm</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">lgb</span>
+
+<span class="n">lgbm</span> <span class="o">=</span> <span class="n">lgb</span><span class="o">.</span><span class="n">LGBMClassifier</span><span class="p">(</span><span class="n">n_estimators</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">random_state</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">lgbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X_train</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">(),</span> <span class="n">y_train</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y_test</span><span class="p">,</span> <span class="n">lgbm</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_test</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">())[:,</span> <span class="mi">1</span><span class="p">]),</span> <span class="mi">3</span><span class="p">))</span>   <span class="c1"># 0.852</span>
+</pre></div>
+</div>
+<p>Both libraries use 100 rounds here with their own default tree settings, so this
+is a sanity check rather than a tuned comparison.</p>
+</section>
+<section id="next-steps">
+<h2>Next steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="../api/tree_model.html"><span class="std std-doc">Gradient-Boosted Decision Trees reference</span></a>: every parameter,
+cascade and temporal models, drift reports.</p></li>
+<li><p><a class="reference internal" href="information_theory.html"><span class="std std-doc">Information theory examples</span></a>: feature selection before modeling.</p></li>
+<li><p><a class="reference internal" href="tables.html"><span class="std std-doc">Tables</span></a>: building and reshaping the <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>s models take.</p></li>
+<li><p><a class="reference internal" href="end_to_end.html"><span class="std std-doc">End-to-end example</span></a>.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="information_theory.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Entropy, mutual information and feature selection</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="end_to_end.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">End to end: from a CSV to a calibrated model</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-synthetic-dataset">A synthetic dataset</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#train-validation-and-test-splits">Train, validation and test splits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fit-the-default-classifier">Fit the default classifier</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#early-stopping-on-a-validation-set">Early stopping on a validation set</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#precision-at-a-recall-floor">Precision at a recall floor</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-importance">Feature importance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration">Calibration</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#multiclass">Multiclass</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#save-and-load">Save and load</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#optional-the-same-split-with-lightgbm">Optional: the same split with LightGBM</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#next-steps">Next steps</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/python/examples/models.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

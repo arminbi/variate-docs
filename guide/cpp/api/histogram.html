@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Histogram, BIN, and GroupBy &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/cpp/api/histogram';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Indexing &amp; Broadcasting" href="indexing.html" />
+    <link rel="prev" title="DataFrame &amp; I/O" href="dataframe.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/limitations.html">Limitations and Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/packaging.html">variate (Python) — PyPI Packaging</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (C++) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (C++) — Module Map</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">C++ topics</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="core.html">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataframe.html">DataFrame &amp; I/O</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Histogram, BIN, and GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="indexing.html">Indexing &amp; Broadcasting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="info_theory.html"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="numeric_internals.html">Numeric Performance Internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tree_model.html">Gradient-Boosted Decision Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utilities.html">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Histogram, BIN, and GroupBy</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="histogram-bin-and-groupby">
+<h1>Histogram, BIN, and GroupBy<a class="headerlink" href="#histogram-bin-and-groupby" title="Link to this heading">#</a></h1>
+<p>Headers: <code class="docutils literal notranslate"><span class="pre">c++/include/variate/info/histogram.hpp</span></code>, <code class="docutils literal notranslate"><span class="pre">c++/include/variate/info/tally.hpp</span></code>, <code class="docutils literal notranslate"><span class="pre">c++/include/variate/data/groupby.hpp</span></code>
+Sources: <code class="docutils literal notranslate"><span class="pre">c++/src/variate/info/histogram.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">c++/src/variate/info/tally.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">c++/src/variate/data/groupby.cpp</span></code></p>
+<p><code class="docutils literal notranslate"><span class="pre">Bin</span></code> is the library’s streaming binning primitive: given data whose value
+range and cardinality are not known up front (and may be too large to hold
+exactly), it builds a bin structure (discrete, continuous, or
+multidimensional) in a two-phase pipeline. <code class="docutils literal notranslate"><span class="pre">Histogram</span></code> wraps <code class="docutils literal notranslate"><span class="pre">Bin</span></code> for the
+common “digitize + count, optionally conditioned on another feature” use
+case. <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code> (a different type from <code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code>, see
+<a class="reference internal" href="dataframe.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">dataframe.md</span></code></span></a>) reuses an exact-mode <code class="docutils literal notranslate"><span class="pre">Bin</span></code> to implement
+grouped aggregation directly over <code class="docutils literal notranslate"><span class="pre">var</span></code> tensors.</p>
+<section id="why-streaming-binning">
+<h2>Why streaming binning<a class="headerlink" href="#why-streaming-binning" title="Link to this heading">#</a></h2>
+<p>Building an exact histogram normally means either holding every distinct
+value (unbounded memory for high-cardinality/continuous data) or knowing
+the value range ahead of time. <code class="docutils literal notranslate"><span class="pre">Bin</span></code> instead runs a two-phase contract:</p>
+<ol class="arabic simple">
+<li><p><strong>Ingest</strong> (<code class="docutils literal notranslate"><span class="pre">ingest_data_chunk</span></code> / <code class="docutils literal notranslate"><span class="pre">ingest_data</span></code> / <code class="docutils literal notranslate"><span class="pre">add_data</span></code>) accumulates statistics
+over one or more chunks of data — min/max, value-count maps and a
+reservoir sample — without deciding the final bin
+structure yet. <code class="docutils literal notranslate"><span class="pre">reduce_data_chunks()</span></code> (invoked by <code class="docutils literal notranslate"><span class="pre">build()</span></code>) merges the
+chunks and resolves bin type/scale/count from those statistics.</p></li>
+<li><p><strong>Tally</strong> (<code class="docutils literal notranslate"><span class="pre">tally_chunk</span></code>) re-feeds data (once bins exist) to accumulate
+per-leaf-bin weights, which <code class="docutils literal notranslate"><span class="pre">optimize()</span></code> then uses to merge adjacent
+same-type bins for a more uniform histogram.</p></li>
+</ol>
+<p><strong>Digitize once.</strong> <code class="docutils literal notranslate"><span class="pre">tally_chunk</span></code> locates every value, and so does the
+<code class="docutils literal notranslate"><span class="pre">ravel_packed</span></code> that follows <code class="docutils literal notranslate"><span class="pre">optimize</span></code>. A caller that needs the
+digitization anyway can locate each value once instead:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">const</span><span class="w"> </span><span class="n">PackedIndex</span><span class="w"> </span><span class="n">ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bin</span><span class="p">.</span><span class="n">ravel_packed</span><span class="p">(</span><span class="n">data</span><span class="p">);</span><span class="w">   </span><span class="c1">// on the built bins</span>
+<span class="n">bin</span><span class="p">.</span><span class="n">tally_index</span><span class="p">(</span><span class="n">ids</span><span class="p">);</span><span class="w">                             </span><span class="c1">// leaf weights from the index</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">remap</span><span class="p">;</span>
+<span class="n">bin</span><span class="p">.</span><span class="n">optimize</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">remap</span><span class="p">);</span><span class="w">                          </span><span class="c1">// old leaf -&gt; new leaf</span>
+<span class="k">const</span><span class="w"> </span><span class="n">PackedIndex</span><span class="w"> </span><span class="n">final_ids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ids</span><span class="p">.</span><span class="n">remapped</span><span class="p">(</span><span class="n">remap</span><span class="p">);</span><span class="w">   </span><span class="c1">// == ravel_packed(data) now</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">tally_index</span></code></strong> adds one per row to that row’s leaf weight, as
+<code class="docutils literal notranslate"><span class="pre">tally_chunk</span></code> would; out-of-range rows are skipped. It works on 1-D bins
+only, and throws unless the index’s bound (<code class="docutils literal notranslate"><span class="pre">n_slots()</span></code>) is this Bin’s
+<code class="docutils literal notranslate"><span class="pre">n_bins()</span></code>, as <code class="docutils literal notranslate"><span class="pre">ravel_packed</span></code> gives it.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">optimize(power,</span> <span class="pre">&amp;remap)</span></code></strong> fills <code class="docutils literal notranslate"><span class="pre">remap</span></code> with each old leaf’s new
+position. Merges only fold a leaf into its left neighbour, so the remapped
+index equals a fresh <code class="docutils literal notranslate"><span class="pre">ravel_packed</span></code>.</p></li>
+</ul>
+<p><strong>Locating a value.</strong> A continuous value’s bin on non-uniform (e.g.
+quantile) edges is found as follows:</p>
+<ul class="simple">
+<li><p><strong>Up to 24 edges:</strong> count the edges <code class="docutils literal notranslate"><span class="pre">e</span></code> with <code class="docutils literal notranslate"><span class="pre">!(x</span> <span class="pre">&lt;</span> <span class="pre">e)</span></code>. That is what
+<code class="docutils literal notranslate"><span class="pre">std::upper_bound</span></code> returns; +inf lands past the last edge. NaN never
+reaches this search: it is a discrete key of its own (see “NaN and
+infinities” below).</p></li>
+<li><p><strong>More than 24 edges:</strong> a binary search whose halving step is a
+conditional move, so unordered data costs no branch mispredictions.</p></li>
+</ul>
+<p>Equal-width edges keep their arithmetic path. On one thread, a compact
+tally of 2M unordered doubles takes 6.4 ms at 6 edges, 9.6 ms at 34, 12.4
+at 130 and 14.5 at 302. Before, it took 13.5 ms at 66 edges (count), 23.7
+at 130 (count) and 30.5 at 308 (<code class="docutils literal notranslate"><span class="pre">std::upper_bound</span></code>). Part of that came from
+outside the search. On a feature with continuous bins, the typed feeds no
+longer catch an exception per row, since the edge search can’t throw.
+Classic tensors and contiguous views are read in place, and their <code class="docutils literal notranslate"><span class="pre">double</span></code>
+elements take the typed search. 2M doubles at 258 leaves tally in about 16
+ms classic and 14 ms compact, where they took 42 and 29.</p>
+<p><strong>Quantile edges with ties.</strong> <code class="docutils literal notranslate"><span class="pre">tie_aware_quantile_edges</span></code> gives a value
+holding at least its share of the rows a bin of its own. When a run of
+values closed right before such a tie, the edges came out descending, with
+a zero-width bin, and every search then binned at random. They are now
+strictly ascending. The reservoir merge used to draw each slot of the merged
+sample <em>with</em> replacement, so after a parallel ingest’s dozens of merges a
+continuous column’s reservoir held some rows many times, and those read as
+ties. It now keeps a uniform sample with no repeats: a union that fits is
+kept whole, otherwise each side gives a uniform subset of its own sample.
+2M continuous doubles at 1000 bins now get 1002 leaves, where they got 1878.</p>
+<p>This lets <code class="docutils literal notranslate"><span class="pre">Bin</span></code> be built from data too large to materialize as a single
+value-count map, and from multiple parallel/streamed chunks whose
+statistics are combined afterward.</p>
+<p><strong>Approximate mode.</strong> <code class="docutils literal notranslate"><span class="pre">StatMode::approximate</span></code> reads every
+<code class="docutils literal notranslate"><span class="pre">int(1</span> <span class="pre">/</span> <span class="pre">sample_fraction)</span></code>-th element of each feature’s sample order (C order
+over the non-feature axes), as one pass over the whole data would, whatever
+the storage and however the ingest is split. Each parallel chunk is told
+where it starts in that order (<code class="docutils literal notranslate"><span class="pre">sample_offset</span></code>). A chunk must be one
+contiguous run of the order. When the split falls back to a later axis
+(the first non-feature extent is 2 to 7, e.g. <code class="docutils literal notranslate"><span class="pre">{4,</span> <span class="pre">1000000}</span></code>), it isn’t, so
+a sampled ingest of that shape runs as one chunk. Exact mode reads every
+element and is split as before.</p>
+<p><strong>Classic columns.</strong> A classic tensor, or a contiguous view of one such as
+a 1-D parallel chunk, is read in place as a <code class="docutils literal notranslate"><span class="pre">var</span></code> span. This applies when
+none of its elements is a container, which the flatten iterator would
+descend into; other data keeps the iterator. Only string elements are
+copied and normalized. Min and max fold with <code class="docutils literal notranslate"><span class="pre">less()</span></code> / <code class="docutils literal notranslate"><span class="pre">greater()</span></code>, the
+same comparison as the operators without a <code class="docutils literal notranslate"><span class="pre">var</span></code> result. On one thread,
+2M classic doubles ingest in about 32 ms, against 85 ms before and about
+20 ms for the same values stored compact.</p>
+<p><strong>Compact columns with few distinct values.</strong> An exact ingest of a whole
+1-D compact column (no feature axes, no shared distinct sketch, not one of
+several inputs) whose distinct values number at most one per 8 elements and
+fit under the value-count cap reads the column’s factorization (see “Factorization
+cache” in <a class="reference internal" href="core.html"><span class="std std-doc">core.md</span></a>) instead of its elements: each distinct value is
+added once, with its count. Locating such a column (<code class="docutils literal notranslate"><span class="pre">ravel_packed</span></code>, the
+tally) finds each distinct value’s bin once and gathers it per element.
+The bins, weights and digitized ids are the same as the element-by-element
+path, which a classic column or a column with many distinct values still
+takes. With 2M int64 elements holding 32 values (8 threads), an exact
+entropy drops from 4.7 ms to 1.4 ms on the first call and 0.35 ms on a
+repeated call, which reuses the cached factorization.</p>
+<p><strong>Integers past 2^53.</strong> Binning works on double edges, so every number
+becomes a double: rounded to nearest, as the compact feeds and the exact
+counts’ quantiles already did (<code class="docutils literal notranslate"><span class="pre">numeric_as_double</span></code>). Before, the strict
+<code class="docutils literal notranslate"><span class="pre">get_value_as&lt;double&gt;()</span></code> was used for classic ingest, for a continuous
+feature’s min/max edges and for classic location, so an <code class="docutils literal notranslate"><span class="pre">int64</span></code> / <code class="docutils literal notranslate"><span class="pre">size_t</span></code>
+past 2^53 threw: continuous bins on any storage, any classic column. Values
+and edges round the same way, so order is kept. The minimum is the first
+edge, and the top edge <code class="docutils literal notranslate"><span class="pre">nextafter(max)</span></code> lies above the true maximum. Two
+integers that round to one double share a bin. Exact value counts still key
+the integer itself.</p>
+<p><strong>Several inputs as one.</strong> <code class="docutils literal notranslate"><span class="pre">add_data(data,</span> <span class="pre">axes,</span> <span class="pre">mode,</span> <span class="pre">sample_fraction,</span> <span class="pre">shared_distinct)</span></code> is <code class="docutils literal notranslate"><span class="pre">ingest_data</span></code> without the reduction. Each call adds
+<code class="docutils literal notranslate"><span class="pre">data</span></code>’s chunks, ingested in parallel exactly as <code class="docutils literal notranslate"><span class="pre">ingest_data</span></code> does, to those
+already ingested. <code class="docutils literal notranslate"><span class="pre">build()</span></code> then reduces them all, so separate inputs (two
+samples to be cut into the same bins, say) are binned as one without being
+copied together:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">DistinctSketch</span><span class="w"> </span><span class="n">distinct</span><span class="p">;</span><span class="w">           </span><span class="c1">// one distinct-value sketch for all inputs</span>
+<span class="n">bin</span><span class="p">.</span><span class="n">add_data</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="n">Bin</span><span class="o">::</span><span class="n">StatMode</span><span class="o">::</span><span class="n">exact</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">distinct</span><span class="p">);</span>
+<span class="n">bin</span><span class="p">.</span><span class="n">add_data</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="n">Bin</span><span class="o">::</span><span class="n">StatMode</span><span class="o">::</span><span class="n">exact</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">distinct</span><span class="p">);</span>
+<span class="n">bin</span><span class="p">.</span><span class="n">build</span><span class="p">();</span><span class="w">                       </span><span class="c1">// then tally_chunk(a), tally_chunk(b), optimize()</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Same bins as one ingest.</strong> Below the value-count cap, the bins are
+exactly those of <code class="docutils literal notranslate"><span class="pre">build(a</span> <span class="pre">stacked</span> <span class="pre">on</span> <span class="pre">b)</span></code>.</p></li>
+<li><p><strong>Shared distinct count.</strong> Passing one sketch makes the exact value
+counts switch to the reservoir at the same distinct count as for a
+single input.</p></li>
+<li><p><strong>Reservoir seeds.</strong> Each input’s seeds are offset by the chunks ingested
+before it, so two inputs never share a random stream. A fresh <code class="docutils literal notranslate"><span class="pre">Bin</span></code>’s
+first input seeds exactly as <code class="docutils literal notranslate"><span class="pre">ingest_data</span></code> does.</p></li>
+</ul>
+<section id="tiered-hybrid-reservoir-sampling">
+<h3>Tiered-hybrid reservoir sampling<a class="headerlink" href="#tiered-hybrid-reservoir-sampling" title="Link to this heading">#</a></h3>
+<p>The unbounded case — a numeric or discrete/string feature with far more
+distinct values than can be tracked exactly — is handled by a tiered
+strategy (see <code class="docutils literal notranslate"><span class="pre">FeatureStats</span></code> in <code class="docutils literal notranslate"><span class="pre">histogram.hpp</span></code> and the accumulation logic
+in <code class="docutils literal notranslate"><span class="pre">histogram.cpp</span></code>):</p>
+<ul class="simple">
+<li><p>While a feature’s distinct-value count stays under a cardinality cap
+(<code class="docutils literal notranslate"><span class="pre">VC_CARDINALITY_CAP</span> <span class="pre">=</span> <span class="pre">100000</span></code>, or <code class="docutils literal notranslate"><span class="pre">max(VC_CARDINALITY_CAP,</span> <span class="pre">max_bin_count)</span></code> if a larger <code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> was requested), an <strong>exact</strong>
+<code class="docutils literal notranslate"><span class="pre">value_counts</span></code> map is maintained and quantiles/frequencies are computed
+from it directly.</p></li>
+<li><p>Once the map would exceed the cap, it is <strong>dropped</strong> (freeing the O(N)
+memory) and the feature switches to reading from a <strong>bounded uniform
+reservoir sample</strong> collected via Vitter’s reservoir-sampling algorithm
+(<code class="docutils literal notranslate"><span class="pre">reservoir_offer</span></code> in <code class="docutils literal notranslate"><span class="pre">histogram.cpp</span></code>) — 16384 values for numeric
+features (<code class="docutils literal notranslate"><span class="pre">NUMERIC_RESERVOIR_SIZE</span></code>), 4096 for discrete/string features
+(<code class="docutils literal notranslate"><span class="pre">DISCRETE_RESERVOIR_SIZE</span></code>).</p></li>
+<li><p>The reservoir is fed continuously from the start (not only after
+overflow), so it is an unbiased uniform sample of everything seen, not
+just a first-N-seen cutoff. When multiple chunks are ingested in
+parallel, <code class="docutils literal notranslate"><span class="pre">reservoir_merge</span></code> combines their reservoirs into a single
+uniform sample over the union.</p></li>
+<li><p>When one ingest is split across chunks/threads, the chunks share a
+<code class="docutils literal notranslate"><span class="pre">DistinctSketch</span></code>: a HyperLogLog of each feature’s distinct numeric
+values (4096 one-byte registers per feature, about 1.6% relative error,
+updated with an atomic max, plus a count of registers per rank, so an
+estimate sums 54 rank counts exactly instead of every register). Each
+chunk starts its exact map at the estimate so far, at most its row
+count and the cap. A chunk drops its exact map once its own
+count passes the cap, or once the shared estimate passes it by 12.5%
+(about 8 standard errors), read every 256 new keys. So the cap applies
+to the column’s distinct count, not per chunk (otherwise splitting a
+column C ways would let each chunk’s map stay under the cap and never
+overflow), and a value seen by several chunks counts once (a summed
+per-chunk count tripped a 48-chunk column of about 2,100 distinct
+values). A column the estimate lets through is checked exactly when
+the chunks’ maps are merged. Features have their own registers.</p></li>
+<li><p>The chunks’ exact maps are merged by key: the keys are split into 64
+parts by hash, each part folded over the chunks on a thread of its own,
+and the disjoint parts gathered into one map (one thread, or a small
+merge, folds the chunks in order). The counts are integers, so the
+merged map is the same either way. Compact columns count straight into
+the <code class="docutils literal notranslate"><span class="pre">(dtype,</span> <span class="pre">value</span> <span class="pre">bits)</span></code>-keyed map, with no per-value boxing. On 2M
+rows, 90,000 distinct values, ingest takes 160 ms on one thread and
+24 ms on 18; past the cap the sketch stops the counting early, and
+ingest is about 20 / 2 ms.</p></li>
+<li><p>Each chunk’s PRNG is seeded from its index in the ingest (the same seed
+for compact and classic storage), so the reservoir, and the bins, do not
+depend on the thread count or on the storage of the same values.</p></li>
+</ul>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">UNCAPPED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIZE_MAX</span><span class="p">;</span><span class="w">   </span><span class="c1">// Bin::UNCAPPED</span>
+</pre></div>
+</div>
+<p>Passing <code class="docutils literal notranslate"><span class="pre">Bin::UNCAPPED</span></code> as <code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> disables the cardinality cap
+entirely for that feature — every distinct value keeps its own bin and the
+exact map is never dropped for the reservoir.</p>
+<p><code class="docutils literal notranslate"><span class="pre">BinParams::exact()</span></code> (<code class="docutils literal notranslate"><span class="pre">Bin::set_exact()</span></code>) sets the exact grouping preset:
+<code class="docutils literal notranslate"><span class="pre">{&quot;discrete&quot;,</span> <span class="pre">&quot;singleton&quot;,</span> <span class="pre">UNCAPPED}</span></code>, recognized by
+<code class="docutils literal notranslate"><span class="pre">BinParams::is_exact()</span></code>. With these params, <code class="docutils literal notranslate"><span class="pre">Bin::build(data,</span> <span class="pre">…)</span></code> stops after
+tallying (stage <code class="docutils literal notranslate"><span class="pre">tallied</span></code>) and skips <code class="docutils literal notranslate"><span class="pre">optimize()</span></code>. That merge would join
+adjacent values whose weights are skewed, and its uniformity DP is far too
+slow at key-like cardinalities. <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code>’s exact mode and
+<code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code>’s history mode rely on this.</p>
+</section>
+</section>
+<section id="bin-basics">
+<h2><code class="docutils literal notranslate"><span class="pre">Bin</span></code> basics<a class="headerlink" href="#bin-basics" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="nc">StatMode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">exact</span><span class="p">,</span><span class="w"> </span><span class="n">approximate</span><span class="w"> </span><span class="p">};</span>
+<span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Stage</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">empty</span><span class="p">,</span><span class="w"> </span><span class="n">ingesting</span><span class="p">,</span><span class="w"> </span><span class="n">built</span><span class="p">,</span><span class="w"> </span><span class="n">tallied</span><span class="p">,</span><span class="w"> </span><span class="n">optimized</span><span class="w"> </span><span class="p">};</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Stage</span></code> tracks pipeline progress and gates method preconditions:
+<code class="docutils literal notranslate"><span class="pre">ravel</span></code>/<code class="docutils literal notranslate"><span class="pre">locate</span></code>/<code class="docutils literal notranslate"><span class="pre">tally_chunk</span></code>/<code class="docutils literal notranslate"><span class="pre">tally_index</span></code>/<code class="docutils literal notranslate"><span class="pre">optimize()</span></code> need <code class="docutils literal notranslate"><span class="pre">built</span></code> and
+throw before it. <code class="docutils literal notranslate"><span class="pre">optimize()</span></code> on built bins that were never tallied merges
+nothing, and the stage stays <code class="docutils literal notranslate"><span class="pre">built</span></code>.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">Bin</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="n">BinParams</span><span class="w"> </span><span class="n">params</span><span class="p">;</span>
+<span class="n">params</span><span class="p">.</span><span class="n">max_bin_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">var</span><span class="p">(</span><span class="kt">size_t</span><span class="p">(</span><span class="mi">30</span><span class="p">));</span>
+<span class="n">b</span><span class="p">.</span><span class="n">set_params</span><span class="p">(</span><span class="n">params</span><span class="p">);</span>
+<span class="n">b</span><span class="p">.</span><span class="n">add_data</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="cm">/*axes=*/</span><span class="p">{</span><span class="mi">0</span><span class="p">});</span><span class="w">       </span><span class="c1">// ingest stats (repeatable: several inputs, one set of bins)</span>
+<span class="n">b</span><span class="p">.</span><span class="n">build</span><span class="p">();</span><span class="w">                             </span><span class="c1">// reduce the stats + build initial bins</span>
+<span class="n">b</span><span class="p">.</span><span class="n">tally_chunk</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">});</span><span class="w">             </span><span class="c1">// populate leaf weights</span>
+<span class="n">b</span><span class="p">.</span><span class="n">optimize</span><span class="p">();</span><span class="w">                          </span><span class="c1">// merge adjacent bins to maximize uniformity</span>
+<span class="c1">// b.build(data, {0}) runs all of the above in one call (ingest + build + tally + optimize)</span>
+
+<span class="n">b</span><span class="p">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="n">y</span><span class="p">);</span><span class="w">               </span><span class="c1">// supervised (1-D bins): merge against a target y</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">remap</span><span class="p">;</span><span class="w">             </span><span class="c1">// same, from existing digitizations; remap = old -&gt; new leaf</span>
+<span class="n">b</span><span class="p">.</span><span class="n">optimize</span><span class="p">(</span><span class="n">leaf_index</span><span class="p">,</span><span class="w"> </span><span class="n">y_index</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">remap</span><span class="p">);</span><span class="w">   </span><span class="c1">// y_index.n_slots() target bins; then leaf_index.remapped(remap)</span>
+
+<span class="n">var</span><span class="w"> </span><span class="n">indices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">});</span><span class="w">      </span><span class="c1">// per-element/row raveled bin index</span>
+<span class="n">var</span><span class="w"> </span><span class="n">counts</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">ravel_counts</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">});</span><span class="w"> </span><span class="c1">// bin index -&gt; assignment count</span>
+<span class="n">var</span><span class="w"> </span><span class="n">located</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">locate</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">});</span><span class="w">     </span><span class="c1">// per-feature bin position, shaped like data</span>
+</pre></div>
+</div>
+<p>The unsupervised <code class="docutils literal notranslate"><span class="pre">optimize(power)</span></code> merges adjacent same-type in-range leaves
+into the contiguous groups maximizing <code class="docutils literal notranslate"><span class="pre">U</span> <span class="pre">=</span> <span class="pre">E^power</span> <span class="pre">/</span> <span class="pre">log2(t)</span></code> (<code class="docutils literal notranslate"><span class="pre">E</span></code> the plugin
+entropy of the group weights, <code class="docutils literal notranslate"><span class="pre">t</span></code> the group count), trying <code class="docutils literal notranslate"><span class="pre">t</span></code> from <code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">−</span> <span class="pre">1</span></code>
+down and stopping once <code class="docutils literal notranslate"><span class="pre">log2(t)^(power</span> <span class="pre">−</span> <span class="pre">1)</span></code> cannot beat the best <code class="docutils literal notranslate"><span class="pre">U</span></code>. One
+DP table (the best split of the first <code class="docutils literal notranslate"><span class="pre">i</span></code> leaves into <code class="docutils literal notranslate"><span class="pre">j</span></code> groups) serves
+every <code class="docutils literal notranslate"><span class="pre">t</span></code> (it refilled the table per <code class="docutils literal notranslate"><span class="pre">t</span></code> before, <code class="docutils literal notranslate"><span class="pre">O(m⁴)</span></code>: ~70 ms at <code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">≈</span> <span class="pre">260</span></code>,
+<code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">=</span> <span class="pre">3</span></code>, ~350 ms at <code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">=</span> <span class="pre">1</span></code>, which was 90% of a 2M-element <code class="docutils literal notranslate"><span class="pre">build</span></code> at
+18 threads). The table is banded: the best <code class="docutils literal notranslate"><span class="pre">U</span></code> only rises from the unmerged
+leaves’ <code class="docutils literal notranslate"><span class="pre">U</span></code>, so no <code class="docutils literal notranslate"><span class="pre">t</span></code> below the first one that value already rules out is
+scored, and a split of <code class="docutils literal notranslate"><span class="pre">i</span></code> leaves into <code class="docutils literal notranslate"><span class="pre">j</span></code> groups merges <code class="docutils literal notranslate"><span class="pre">i</span> <span class="pre">−</span> <span class="pre">j</span></code> of them, so
+only cells with <code class="docutils literal notranslate"><span class="pre">i</span> <span class="pre">−</span> <span class="pre">j</span> <span class="pre">≤</span> <span class="pre">C</span> <span class="pre">=</span> <span class="pre">m</span> <span class="pre">−</span> <span class="pre">t_lowest</span></code> are filled. The groups are those of
+the full table; the cost is <code class="docutils literal notranslate"><span class="pre">O(m·C²)</span></code>, the full <code class="docutils literal notranslate"><span class="pre">O(m³)</span></code> only when the bound never
+stops the search (<code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>, or merges that keep paying). With many sparse,
+near-uniform leaves the search stops after a few <code class="docutils literal notranslate"><span class="pre">t</span></code>: plug-in <code class="docutils literal notranslate"><span class="pre">H</span></code> of a discrete
+column of 200k rows went from 99 ms to 1.2 ms at 1000 values and from 6.5 s to
+4.4 ms at 3000.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ravel</span></code> and <code class="docutils literal notranslate"><span class="pre">locate</span></code> return compact <code class="docutils literal notranslate"><span class="pre">size_t</span></code> tensors. A compact <code class="docutils literal notranslate"><span class="pre">data</span></code> of
+any kind (numeric or dictionary strings, with or without missing values,
+any rank, one or several feature axes) is read without promoting it: each
+feature is gathered into its own compact column (<code class="docutils literal notranslate"><span class="pre">compact_feature_columns</span></code>)
+and digitized from its typed storage.</p>
+<p>The supervised <code class="docutils literal notranslate"><span class="pre">optimize</span></code> overloads (single-feature bins only; a
+multidimensional bin throws) merge leaves so the bin keeps only the splits a
+target <code class="docutils literal notranslate"><span class="pre">y</span></code> supports. Leaves merge within runs of same-type leaves: the
+continuous out-of-bound edge leaves <code class="docutils literal notranslate"><span class="pre">(-inf,</span> <span class="pre">e0)</span></code> / <code class="docutils literal notranslate"><span class="pre">(e_last,</span> <span class="pre">inf)</span></code> take part
+(they hold the rows beyond the outer edges; a group that merges one with
+in-range leaves is no longer out-of-bound), while a discrete “Unknown” leaf
+(values unseen at build time) stays as it is. A continuous run is merged in value order, a
+discrete run in the order of the first principal component of its leaves’
+<code class="docutils literal notranslate"><span class="pre">p(y</span> <span class="pre">|</span> <span class="pre">leaf)</span></code> vectors (Coppersmith, Hong &amp; Hosking 1999) — for a binary <code class="docutils literal notranslate"><span class="pre">y</span></code>
+exactly the <code class="docutils literal notranslate"><span class="pre">p(y=1</span> <span class="pre">|</span> <span class="pre">leaf)</span></code> (Fisher/Breiman) order, for which contiguous
+groups contain the optimum. Each run is then cut, exactly by dynamic
+programming, into the contiguous groups minimizing</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>sum_G n_G · H(Y | G)  +  (K − 1)/2 · log2(N)  per group      (BIC, in bits)
+</pre></div>
+</div>
+<p>with <code class="docutils literal notranslate"><span class="pre">K</span></code> the occupied target bins and <code class="docutils literal notranslate"><span class="pre">N</span></code> the rows with an in-range leaf
+index. A continuous feature unrelated to <code class="docutils literal notranslate"><span class="pre">y</span></code> collapses to a single
+<code class="docutils literal notranslate"><span class="pre">(-inf,</span> <span class="pre">inf)</span></code> leaf. The DP is
+<code class="docutils literal notranslate"><span class="pre">O(m²</span> <span class="pre">K)</span></code> per run at worst; for a run sorted by its own value (not by the
+target), a cut start that can no longer win is dropped (PELT: <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">·</span> <span class="pre">H</span></code> never
+falls when groups merge), the same partition in far fewer steps. A run of more
+than 2048 leaves is first cut, in order,
+into 2048 consecutive chunks that stay whole. <code class="docutils literal notranslate"><span class="pre">leaf_index</span></code> rows that are
+out of range are ignored; <code class="docutils literal notranslate"><span class="pre">remap</span></code> lets a caller move an existing
+digitization over with <code class="docutils literal notranslate"><span class="pre">PackedIndex::remapped</span></code> instead of re-raveling.</p>
+<p>Two guards keep a target with very many values, such as a joint multi-feature
+grouping, from blowing up:</p>
+<ul class="simple">
+<li><p><strong>No split can pay.</strong> Splitting a run into g groups gains at most
+N·log2(g) ≤ N·(g − 1) bits and costs (g − 1) times the per-group penalty.
+So when <code class="docutils literal notranslate"><span class="pre">(K</span> <span class="pre">−</span> <span class="pre">1)/2</span> <span class="pre">·</span> <span class="pre">log2(N)</span> <span class="pre">&gt;</span> <span class="pre">N</span></code>, every run stays whole. The DP is skipped,
+with the same result, and so is the discrete run’s principal order when it
+would need a K × K covariance (K greater than the run’s leaves).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">principal_order</span></code> with K &gt; m</strong> (more target values than items) never
+forms the K × K covariance. It power-iterates <code class="docutils literal notranslate"><span class="pre">C·v</span></code> straight from the
+m × K deviations instead: O(m·K) memory and time per iteration. With K ≤ m
+it uses the covariance as before, bit for bit.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">principal_scores</span></code> gives the scores <code class="docutils literal notranslate"><span class="pre">principal_order</span></code> sorts by, for items
+given as probability vectors rather than counts:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;</span><span class="w"> </span><span class="n">principal_scores</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">probs</span><span class="p">,</span><span class="w">     </span><span class="c1">// m * K</span>
+<span class="w">                                     </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">weights</span><span class="p">,</span><span class="w">   </span><span class="c1">// m (rows)</span>
+<span class="w">                                     </span><span class="kt">size_t</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">K</span><span class="p">);</span><span class="w">                  </span><span class="c1">// one score per item</span>
+</pre></div>
+</div>
+<p>Each item’s vector <code class="docutils literal notranslate"><span class="pre">probs[i·K</span> <span class="pre">..</span> <span class="pre">i·K</span> <span class="pre">+</span> <span class="pre">K)</span></code> is projected on the first
+principal component of the weights-weighted covariance (the same power
+iteration). Items of weight ≤ 0 take no part in the axis. For K = 2 the
+vectors lie on a line and the score is <code class="docutils literal notranslate"><span class="pre">probs[i·2</span> <span class="pre">+</span> <span class="pre">1]</span></code> itself, in closed
+form: the same order up to direction. Contiguous cuts of the sorted scores
+group items alike in <code class="docutils literal notranslate"><span class="pre">p(y)</span></code>. <code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code>’s history mode
+orders its posterior predictive distributions this way for a multiclass <code class="docutils literal notranslate"><span class="pre">y</span></code>.</p>
+<p>All of a Bin’s parameters travel together as one <code class="docutils literal notranslate"><span class="pre">BinParams</span></code>:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">BinParams</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">var</span><span class="w"> </span><span class="n">types</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">none</span><span class="p">;</span><span class="w">                     </span><span class="c1">// "continuous" / "discrete"</span>
+<span class="w">    </span><span class="n">var</span><span class="w"> </span><span class="n">scales</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">none</span><span class="p">;</span><span class="w">                    </span><span class="c1">// "linear" / "logarithmic" / "quantile"; "singleton" / "set"</span>
+<span class="w">    </span><span class="n">var</span><span class="w"> </span><span class="n">max_bin_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">none</span><span class="p">;</span><span class="w">             </span><span class="c1">// null = default_bin_count(), see below</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_table_variables</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">         </span><span class="c1">// variables sharing the table (sets a null max_bin_count)</span>
+<span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">BinParams</span><span class="w"> </span><span class="nf">exact</span><span class="p">();</span><span class="w">             </span><span class="c1">// {"discrete", "singleton", Bin::UNCAPPED}</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="nf">is_exact</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                </span><span class="c1">// the three scalars exact() sets</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="nf">is_per_feature</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">          </span><span class="c1">// any field a vector, or a map keyed by feature index</span>
+<span class="p">};</span>
+<span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">Bin::set_params</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">BinParams</span><span class="o">&amp;</span><span class="p">);</span><span class="w">              </span><span class="c1">// drops built bins (stage empty)</span>
+<span class="k">const</span><span class="w"> </span><span class="n">BinParams</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">Bin::params</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="n">Histogram</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">Histogram::set_params</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">BinParams</span><span class="o">&amp;</span><span class="p">);</span><span class="w">   </span><span class="c1">// also unsets the data bins</span>
+<span class="n">BinParams</span><span class="w"> </span><span class="nf">BinParams::feature</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">         </span><span class="c1">// feature j's entries, for a one-feature Bin</span>
+</pre></div>
+</div>
+<p>Each field may be null (types/scales inferred, counts at their defaults), a
+scalar for every feature, or per-feature as a <code class="docutils literal notranslate"><span class="pre">var</span></code> vector or a map keyed by
+feature index. <code class="docutils literal notranslate"><span class="pre">BinningOptions::bin_params</span></code> (info_theory) and <code class="docutils literal notranslate"><span class="pre">TreeParams::bin_params</span></code>
+(tree_model) are <code class="docutils literal notranslate"><span class="pre">BinParams</span></code>, so the entropy classes and trees accept exactly the same
+parameters; both bin each feature on its own, through <code class="docutils literal notranslate"><span class="pre">feature(j)</span></code>. <code class="docutils literal notranslate"><span class="pre">set_params(const</span> <span class="pre">BinParams&amp;)</span></code>
+is the only way to set them: to fix just type/scale or just the count, fill those fields and leave
+the others null. Type is
+resolved as <code class="docutils literal notranslate"><span class="pre">&quot;discrete&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;continuous&quot;</span></code> per feature (inferred from the
+ingested stats unless given explicitly); scale controls how bin edges are
+spaced within a type.</p>
+<p><strong>Scale inference.</strong> A feature with fewer distinct numeric values than
+<code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> (<code class="docutils literal notranslate"><span class="pre">DEFAULT_DISCRETE_MAX_DISTINCT</span></code>, 40, when null) is
+discrete; otherwise it is continuous, and an inferred continuous scale is
+always <code class="docutils literal notranslate"><span class="pre">&quot;quantile&quot;</span></code>: tie-aware equal-count bins. Edges are placed left to
+right; a value holding at least (rows left) / (bins left) rows is a <em>tie</em> and
+gets a bin of its own, <code class="docutils literal notranslate"><span class="pre">[v,</span> <span class="pre">nextafter(v))</span></code> (or <code class="docutils literal notranslate"><span class="pre">[v,</span> <span class="pre">v')</span></code> up to a
+neighbouring tie <code class="docutils literal notranslate"><span class="pre">v'</span></code>, so a column of ties keeps one bin per value); a gap
+between a tie and a run gets its own (empty) bin, so a run’s bin spans only
+its own values; the remaining bins cut the other rows into equal-count runs,
+each closed by the value whose rows fill it (4 values in 2 bins split 2 + 2;
+plain quantile cuts started the next run there and split 1 + 3). Plain quantile cuts would pile every cut point
+into a heavy tie and lose them (90% zeros, 10 bins → 1 bin). These bins
+depend only on the order of the values, so a monotone transform of a column
+leaves every row’s bin, and every mutual-information estimate, unchanged.
+<code class="docutils literal notranslate"><span class="pre">&quot;linear&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;logarithmic&quot;</span></code> are used only when given. The unsupervised
+<code class="docutils literal notranslate"><span class="pre">optimize()</span></code> keeps a tie’s <code class="docutils literal notranslate"><span class="pre">[v,</span> <span class="pre">nextafter(v))</span></code> leaf and the gap leaves beside it as fixed
+boundaries, as it does the missing-value leaves: its uniformity search never groups the leaves on
+either side of one, so the bins it scores are the bins it keeps.</p>
+<p>Whatever the continuous scale (<code class="docutils literal notranslate"><span class="pre">linear</span></code>, <code class="docutils literal notranslate"><span class="pre">logarithmic</span></code>, <code class="docutils literal notranslate"><span class="pre">quantile</span></code>), the
+outer edges are exactly the feature’s <code class="docutils literal notranslate"><span class="pre">min</span></code> and <code class="docutils literal notranslate"><span class="pre">nextafter(max,</span> <span class="pre">+inf)</span></code>; the
+scale only places the interior edges (for <code class="docutils literal notranslate"><span class="pre">quantile</span></code>, the tie-aware
+equal-count cuts above, from the exact value counts or the reservoir; for
+<code class="docutils literal notranslate"><span class="pre">logarithmic</span></code>, edges spaced evenly in <code class="docutils literal notranslate"><span class="pre">log</span> <span class="pre">v</span></code> when <code class="docutils literal notranslate"><span class="pre">min</span> <span class="pre">&gt;</span> <span class="pre">0</span></code>, else in
+<code class="docutils literal notranslate"><span class="pre">log(v</span> <span class="pre">−</span> <span class="pre">min</span> <span class="pre">+</span> <span class="pre">1)</span></code> over <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">log(max</span> <span class="pre">−</span> <span class="pre">min</span> <span class="pre">+</span> <span class="pre">1)]</span></code>; neither <code class="docutils literal notranslate"><span class="pre">linear</span></code> nor
+<code class="docutils literal notranslate"><span class="pre">logarithmic</span></code> leaves a sliver bin next to <code class="docutils literal notranslate"><span class="pre">max</span></code>). Bins are
+half-open <code class="docutils literal notranslate"><span class="pre">[a,</span> <span class="pre">b)</span></code>, so the nudged top edge keeps <code class="docutils literal notranslate"><span class="pre">max</span></code> inside the last
+in-range bin: every value seen at build time lands in an in-range bin, a
+feature gets <code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> in-range bins (fewer only when edges
+coincide), and the out-of-bound edge bins <code class="docutils literal notranslate"><span class="pre">(-inf,</span> <span class="pre">min)</span></code> / <code class="docutils literal notranslate"><span class="pre">(nextafter(max),</span> <span class="pre">inf)</span></code> catch only values outside the built range. A constant feature gets a
+single in-range bin <code class="docutils literal notranslate"><span class="pre">[min,</span> <span class="pre">nextafter(min))</span></code>. The one visible trace is a
+top edge like <code class="docutils literal notranslate"><span class="pre">8.000000000000002</span></code> in <code class="docutils literal notranslate"><span class="pre">get_end_points()</span></code>.</p>
+<p><strong>NaN and infinities.</strong> NaN is a discrete leaf of its own — never null’s
+leaf — on both classic and compact storage (a raw NaN in a float/double
+buffer, or an integer buffer’s NaN class). ±inf never enters <code class="docutils literal notranslate"><span class="pre">min</span></code>/<code class="docutils literal notranslate"><span class="pre">max</span></code>,
+the quantile edges or the discrete value counts; it is counted
+apart (<code class="docutils literal notranslate"><span class="pre">FeatureStats::inf_count</span></code>/<code class="docutils literal notranslate"><span class="pre">ninf_count</span></code>). In a continuous feature it
+lands in the open outer bins <code class="docutils literal notranslate"><span class="pre">(-inf,</span> <span class="pre">e0)</span></code> / <code class="docutils literal notranslate"><span class="pre">[e_last,</span> <span class="pre">inf)</span></code>; in a discrete
+feature <code class="docutils literal notranslate"><span class="pre">inf</span></code> and <code class="docutils literal notranslate"><span class="pre">-inf</span></code> each get a leaf. (Classic continuous features used
+to give ±inf leaves of their own.) The missing-value leaves (NaN and null)
+are never grouped with other values (frequency grouping at build) or merged
+(<code class="docutils literal notranslate"><span class="pre">optimize()</span></code>, both the unsupervised and the supervised pass, which
+<code class="docutils literal notranslate"><span class="pre">build(data)</span></code> runs last): each is a bin of its own, appended after the
+value leaves under both discrete scales (<code class="docutils literal notranslate"><span class="pre">&quot;singleton&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;set&quot;</span></code>). When
+the discrete scale is inferred, <code class="docutils literal notranslate"><span class="pre">inf</span></code> and <code class="docutils literal notranslate"><span class="pre">-inf</span></code> count as distinct values
+(each has its own leaf). The value leaves are ordered by descending count,
+and values of equal count by value (<code class="docutils literal notranslate"><span class="pre">var::sort_less</span></code>: numbers by value, then
+strings), so the order depends on the data alone, not on how it was ingested.
+<code class="docutils literal notranslate"><span class="pre">Bin::missing_leaves()</span></code> flags them for a 1-D bin: one entry per leaf (by
+ravel index), 1 where the leaf holds null or NaN. Looking up each row’s
+<code class="docutils literal notranslate"><span class="pre">ravel_packed</span></code> index in it gives a per-row missing mask, whatever the
+column’s storage. <code class="docutils literal notranslate"><span class="pre">Bin::fixed_leaves()</span></code> flags, the same way, every leaf
+<code class="docutils literal notranslate"><span class="pre">optimize(power)</span></code> keeps as it is: the missing-value leaves, each tie’s leaf
+<code class="docutils literal notranslate"><span class="pre">[v,</span> <span class="pre">nextafter(v))</span></code> and the in-range continuous leaves beside it.
+<code class="docutils literal notranslate"><span class="pre">Bin::leaf_log2_widths()</span></code> gives, per leaf of a 1-D bin, log2 of its width:
+the term that turns the entropy of the bin labels into the differential
+entropy estimate <code class="docutils literal notranslate"><span class="pre">h(X)</span> <span class="pre">≈</span> <span class="pre">Σ_i</span> <span class="pre">p_i</span> <span class="pre">log2(Δ_i</span> <span class="pre">/</span> <span class="pre">p_i)</span></code> (see
+<a class="reference internal" href="info_theory.html"><span class="std std-doc">info_theory</span></a>). An in-range interval <code class="docutils literal notranslate"><span class="pre">[a,</span> <span class="pre">b)</span></code> gives
+<code class="docutils literal notranslate"><span class="pre">log2(b</span> <span class="pre">−</span> <span class="pre">a)</span></code>; an out-of-bound interval gives its nearest in-range
+interval’s; a tie’s interval and every discrete leaf give 0 (a point mass,
+counted as <code class="docutils literal notranslate"><span class="pre">−p</span> <span class="pre">log2</span> <span class="pre">p</span></code>).</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">set_exact</span><span class="p">();</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">set_exact()</span></code> is a preset — <code class="docutils literal notranslate"><span class="pre">set_params(BinParams::exact())</span></code>, i.e.
+<code class="docutils literal notranslate"><span class="pre">{&quot;discrete&quot;,</span> <span class="pre">&quot;singleton&quot;,</span> <span class="pre">Bin::UNCAPPED}</span></code> — one bin per distinct value at any cardinality. This is
+exactly the semantics <code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code> uses for its own exact hash
+grouping, and what <code class="docutils literal notranslate"><span class="pre">GroupBy(keys,</span> <span class="pre">values,</span> <span class="pre">use_exact=true)</span></code> below builds
+internally.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Bin</span></code> also indexes like a tree: <code class="docutils literal notranslate"><span class="pre">b[i]</span></code> on a multidimensional bin descends
+into the per-feature sub-bin; <code class="docutils literal notranslate"><span class="pre">to_var(return_counts)</span></code> exports the bin
+structure (optionally with per-bin counts) as a plain <code class="docutils literal notranslate"><span class="pre">var</span></code>, leaving the
+<code class="docutils literal notranslate"><span class="pre">Bin</span></code> itself untouched. <code class="docutils literal notranslate"><span class="pre">contains(value)</span></code> checks membership against the
+built structure (half-open <code class="docutils literal notranslate"><span class="pre">[first,</span> <span class="pre">second)</span></code> for continuous bins, set
+membership for discrete).</p>
+<p>The rest of <code class="docutils literal notranslate"><span class="pre">Bin</span></code>’s public interface:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// structure</span>
+<span class="n">var</span><span class="w">    </span><span class="nf">type</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIZE_MAX</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// "unset" / "discrete" / "continuous" / "vector", per sub-bin</span>
+<span class="kt">bool</span><span class="w">   </span><span class="nf">is_unset</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">is_discrete</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">is_continuous</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="kt">bool</span><span class="w">   </span><span class="nf">is_vector</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="nf">is_multidimension</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">bool</span><span class="w"> </span><span class="nf">is_outofbound</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="n">var</span><span class="w">    </span><span class="nf">shape</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                          </span><span class="c1">// leaves per feature: {n}, or {n_0, n_1, ...}</span>
+<span class="kt">size_t</span><span class="w"> </span><span class="nf">n_bins</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                         </span><span class="c1">// product of shape(), saturating at SIZE_MAX</span>
+<span class="kt">size_t</span><span class="w"> </span><span class="nf">n_inbound_bins</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                 </span><span class="c1">// same, without the out-of-bound leaves</span>
+<span class="n">var</span><span class="w">    </span><span class="nf">len</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                            </span><span class="c1">// per leaf: interval width, or number of values</span>
+<span class="n">var</span><span class="w">    </span><span class="nf">centroid</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                       </span><span class="c1">// per leaf: midpoint, or the median value</span>
+<span class="n">var</span><span class="w">    </span><span class="nf">get_end_points</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">insertRightEnd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// one edge / value set per leaf</span>
+<span class="n">var</span><span class="w">    </span><span class="nf">get_scale</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                      </span><span class="c1">// resolved scale name, one per feature</span>
+<span class="kt">size_t</span><span class="w"> </span><span class="nf">weight</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="kt">size_t</span><span class="w"> </span><span class="nf">index</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="c1">// tallied count; raveled leaf index</span>
+<span class="n">Stage</span><span class="w">  </span><span class="nf">stage</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="n">var</span><span class="w"> </span><span class="nf">stage_name</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">            </span><span class="c1">// "empty" ... "optimized"</span>
+<span class="n">Bin</span><span class="o">&amp;</span><span class="w">   </span><span class="nf">unset</span><span class="p">();</span><span class="w">                                </span><span class="c1">// back to stage empty, parameters reset</span>
+
+<span class="c1">// building by hand, and copies</span>
+<span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="k">operator</span><span class="o">=</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">value</span><span class="p">);</span><span class="w">              </span><span class="c1">// one leaf: interval -&gt; continuous, else discrete</span>
+<span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">operator</span><span class="p">()(</span><span class="k">const</span><span class="w"> </span><span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">                 </span><span class="c1">// append a bin (a vector, then a multidimensional Bin)</span>
+<span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">extend</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">value</span><span class="p">);</span><span class="w">                 </span><span class="c1">// enlarge a leaf in place</span>
+<span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">merge</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="n">other</span><span class="p">);</span><span class="w">                  </span><span class="c1">// extend() by a same-type leaf, weights added</span>
+<span class="n">Bin</span><span class="w">  </span><span class="nf">clone</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                            </span><span class="c1">// deep copy of the structure</span>
+<span class="k">static</span><span class="w"> </span><span class="n">Bin</span><span class="w"> </span><span class="nf">from_var</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">value</span><span class="p">);</span><span class="w">         </span><span class="c1">// inverse of to_var(false)</span>
+
+<span class="c1">// digitize</span>
+<span class="n">var</span><span class="w">                 </span><span class="nf">ravel_counts</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">axes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// bin index -&gt; count</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ravel_indices</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">axes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="c1">// raw, flat sample order</span>
+<span class="n">PackedIndex</span><span class="w">         </span><span class="nf">ravel_packed</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">axes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">   </span><span class="c1">// narrowest width</span>
+<span class="n">var</span><span class="w">                 </span><span class="nf">unravel</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">flat_index</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">axes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">  </span><span class="c1">// joint index -&gt; per-feature positions</span>
+<span class="n">var</span><span class="w">                 </span><span class="nf">bin_at</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">flat_index</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span><span class="w">                                      </span><span class="c1">// joint index -&gt; the bins' values</span>
+
+<span class="c1">// supervised merge, from a leaf x target tally: cnt[leaf * (n_y + 1) + y]</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">supervised_groups</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">cnt</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_y</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">Bin::Locator</span></code> (<code class="docutils literal notranslate"><span class="pre">bin.make_locator()</span></code>, for a built 1-D Bin or <code class="docutils literal notranslate"><span class="pre">bin[f]</span></code> of a
+multidimensional one) is a reusable lookup of the sub-bin a value falls
+into, the one <code class="docutils literal notranslate"><span class="pre">tally_chunk</span></code>/<code class="docutils literal notranslate"><span class="pre">ravel</span></code> use. It is move-only.
+<code class="docutils literal notranslate"><span class="pre">locate(value)</span></code> gives the position, or <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code> for no bin.
+<code class="docutils literal notranslate"><span class="pre">locate_rows(column,</span> <span class="pre">dictionary_positions,</span> <span class="pre">rows,</span> <span class="pre">m,</span> <span class="pre">positions)</span></code> does the same
+for <code class="docutils literal notranslate"><span class="pre">m</span></code> rows of a compact column read once as a <code class="docutils literal notranslate"><span class="pre">Locator::CompactColumn</span></code>
+(any compact storage kind; pass <code class="docutils literal notranslate"><span class="pre">dictionary_positions(column)</span></code> when
+<code class="docutils literal notranslate"><span class="pre">column.is_dictionary()</span></code>, else <code class="docutils literal notranslate"><span class="pre">nullptr</span></code>). <code class="docutils literal notranslate"><span class="pre">TreeSplit::route_left</span></code> uses it.</p>
+<p>Free functions of <code class="docutils literal notranslate"><span class="pre">histogram.hpp</span></code>:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="kt">size_t</span><span class="w"> </span><span class="nf">default_bin_count</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_rows</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_table_variables</span><span class="p">);</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">var</span><span class="o">&gt;</span><span class="w"> </span><span class="n">compact_feature_columns</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">axes</span><span class="p">);</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">principal_order</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">cnt</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">K</span><span class="p">);</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">supervised_grouping</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">cnt</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">K</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">penalty</span><span class="p">,</span>
+<span class="w">                                        </span><span class="kt">bool</span><span class="w"> </span><span class="n">was_reordered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">leaves_per_item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">supervised_grouping</span></code> is the supervised <code class="docutils literal notranslate"><span class="pre">optimize</span></code>’s merge step on its own:
+it cuts <code class="docutils literal notranslate"><span class="pre">m</span></code> ordered items (<code class="docutils literal notranslate"><span class="pre">cnt[i</span> <span class="pre">*</span> <span class="pre">K</span> <span class="pre">+</span> <span class="pre">y]</span></code>) into the contiguous groups
+minimizing <code class="docutils literal notranslate"><span class="pre">sum_G</span> <span class="pre">(n_G</span> <span class="pre">·</span> <span class="pre">H(Y</span> <span class="pre">|</span> <span class="pre">G)</span> <span class="pre">+</span> <span class="pre">penalty)</span></code> and returns the boundaries
+<code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">b1,</span> <span class="pre">..,</span> <span class="pre">m]</span></code>. With <code class="docutils literal notranslate"><span class="pre">was_reordered</span></code> each group also pays
+<code class="docutils literal notranslate"><span class="pre">m_G</span> <span class="pre">*</span> <span class="pre">log2(m</span> <span class="pre">/</span> <span class="pre">m_G)</span></code> bits and no start is pruned. <code class="docutils literal notranslate"><span class="pre">DistinctSketch</span></code> has
+<code class="docutils literal notranslate"><span class="pre">reserve_features(n)</span></code>, <code class="docutils literal notranslate"><span class="pre">add(feature,</span> <span class="pre">x)</span></code> (thread-safe), <code class="docutils literal notranslate"><span class="pre">estimate(feature)</span></code>
+and <code class="docutils literal notranslate"><span class="pre">n_features()</span></code>.</p>
+</section>
+<section id="histogram">
+<h2><code class="docutils literal notranslate"><span class="pre">Histogram</span></code><a class="headerlink" href="#histogram" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Histogram</span></code> pairs a data <code class="docutils literal notranslate"><span class="pre">Bin</span></code> with an optional conditioning <code class="docutils literal notranslate"><span class="pre">Bin</span></code>, adding
+the digitize/count/cache machinery on top:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">Histogram</span><span class="w"> </span><span class="nf">hist</span><span class="p">(</span><span class="cm">/*keep_cache=*/</span><span class="nb">true</span><span class="p">);</span>
+<span class="n">BinParams</span><span class="w"> </span><span class="n">params</span><span class="p">;</span>
+<span class="n">params</span><span class="p">.</span><span class="n">max_bin_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">var</span><span class="p">(</span><span class="kt">size_t</span><span class="p">(</span><span class="mi">30</span><span class="p">));</span>
+<span class="n">hist</span><span class="p">.</span><span class="n">set_params</span><span class="p">(</span><span class="n">params</span><span class="p">);</span>
+
+<span class="n">var</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hist</span><span class="p">.</span><span class="n">compute</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="cm">/*axis=*/</span><span class="mi">0</span><span class="p">);</span><span class="w">          </span><span class="c1">// dense histogram tensor</span>
+<span class="n">Bin</span><span class="o">&amp;</span><span class="w"> </span><span class="n">bins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hist</span><span class="p">.</span><span class="n">get_bins</span><span class="p">();</span><span class="w">                      </span><span class="c1">// underlying Bin, e.g. for printing</span>
+
+<span class="n">var</span><span class="w"> </span><span class="n">loc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hist</span><span class="p">.</span><span class="n">locate</span><span class="p">(</span><span class="n">z</span><span class="p">);</span><span class="w">                         </span><span class="c1">// per-feature bin positions for new data</span>
+</pre></div>
+</div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">hist</span><span class="p">.</span><span class="n">condition_on</span><span class="p">(</span><span class="n">cond_data</span><span class="p">,</span><span class="w"> </span><span class="cm">/*axis=*/</span><span class="mi">0</span><span class="p">);</span>
+<span class="n">var</span><span class="w"> </span><span class="n">hc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hist</span><span class="p">.</span><span class="n">compute</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">   </span><span class="c1">// now conditioned on cond_data's bins</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">compute()</span></code> builds the data bins from <code class="docutils literal notranslate"><span class="pre">data</span></code> if unset, then digitizes and
+counts. Every call digitizes its data; to reuse a digitization, hand it over
+with <code class="docutils literal notranslate"><span class="pre">set_data(bin,</span> <span class="pre">index)</span></code> (for example another Histogram’s
+<code class="docutils literal notranslate"><span class="pre">data_flat_index()</span></code>), after which the adopted index is used for whatever
+<code class="docutils literal notranslate"><span class="pre">data</span></code> is passed.</p>
+<p>Once built, the data bins are reused by every later <code class="docutils literal notranslate"><span class="pre">compute()</span></code>. To bin
+different data afresh with the same parameters, call <code class="docutils literal notranslate"><span class="pre">hist.reset()</span></code>: it
+drops the data and conditioning bins and both indexes but keeps the
+<code class="docutils literal notranslate"><span class="pre">set_params</span></code> parameters, so the next <code class="docutils literal notranslate"><span class="pre">compute()</span></code> rebuilds the bins
+(<code class="docutils literal notranslate"><span class="pre">unset()</span></code> / <code class="docutils literal notranslate"><span class="pre">unset_data_bins()</span></code> drop the parameters too).
+<code class="docutils literal notranslate"><span class="pre">unset_cond_bins()</span></code> drops the conditioning bins, index and groups.
+<code class="docutils literal notranslate"><span class="pre">get_conditional_bins()</span></code> and <code class="docutils literal notranslate"><span class="pre">conditional_flat_index()</span></code> are the conditioning
+side’s <code class="docutils literal notranslate"><span class="pre">get_bins()</span></code> and <code class="docutils literal notranslate"><span class="pre">data_flat_index()</span></code>. <code class="docutils literal notranslate"><span class="pre">compute(data,</span> <span class="pre">axes,</span> <span class="pre">normalize)</span></code>
+with <code class="docutils literal notranslate"><span class="pre">normalize</span> <span class="pre">=</span> <span class="pre">true</span></code> divides the counts by their total. <code class="docutils literal notranslate"><span class="pre">Histogram(bin,</span> <span class="pre">keep_cache)</span></code> and <code class="docutils literal notranslate"><span class="pre">Histogram(bin,</span> <span class="pre">cond_bin,</span> <span class="pre">keep_cache)</span></code> start from given bins
+(shallow copies).</p>
+<p><code class="docutils literal notranslate"><span class="pre">compute_grouped_counts</span></code> (conditional) is the entropy-oriented sibling of <code class="docutils literal notranslate"><span class="pre">compute()</span></code>: it returns a
+sparse integer tally instead of dense histogram tensors, for reductions (e.g. entropy computations)
+that only need count values, and keeps the data digitization (<code class="docutils literal notranslate"><span class="pre">data_flat_index()</span></code>). For the
+unconditional counts alone, tally a digitization with <code class="docutils literal notranslate"><span class="pre">occupied_counts</span></code> (<code class="docutils literal notranslate"><span class="pre">info/tally.hpp</span></code>).</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">GroupedCounts</span><span class="w"> </span><span class="n">gc</span><span class="p">;</span><span class="w">                     </span><span class="c1">// keep one around and reuse it</span>
+<span class="n">hist</span><span class="p">.</span><span class="n">condition_on</span><span class="p">(</span><span class="n">cond_data</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="n">hist</span><span class="p">.</span><span class="n">compute_grouped_counts</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">gc</span><span class="p">);</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">gc</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">               </span><span class="c1">// ascending cond bin</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gc</span><span class="p">.</span><span class="n">offsets</span><span class="p">[</span><span class="n">g</span><span class="p">];</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">gc</span><span class="p">.</span><span class="n">offsets</span><span class="p">[</span><span class="n">g</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span><span class="w"> </span><span class="o">++</span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// gc.data_bins[k] (SIZE_MAX = out of range) occurs gc.counts[k] times</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><strong>Supervised merge of categories.</strong> <code class="docutils literal notranslate"><span class="pre">Bin::optimize(leaf_index,</span> <span class="pre">y_index)</span></code> sorts a discrete run by the target before cutting it, which is a search over which categories go together. So each group also pays <code class="docutils literal notranslate"><span class="pre">m_G</span> <span class="pre">*</span> <span class="pre">log2(m</span> <span class="pre">/</span> <span class="pre">m_G)</span></code> bits for its <code class="docutils literal notranslate"><span class="pre">m_G</span></code> of the <code class="docutils literal notranslate"><span class="pre">m</span></code> leaves, and pure-noise categories stay one group. Many categories can still lose real signal: they are first grouped by frequency into at most <code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> leaves, without seeing the target.</p>
+<p><strong>The default bin count.</strong> A null <code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> gives <code class="docutils literal notranslate"><span class="pre">default_bin_count(N,</span> <span class="pre">d)</span></code> bins:
+<code class="docutils literal notranslate"><span class="pre">round(N^(0.8</span> <span class="pre">/</span> <span class="pre">d))</span></code>, at least 2 and at most 256, for <code class="docutils literal notranslate"><span class="pre">N</span></code> rows and a table of <code class="docutils literal notranslate"><span class="pre">d</span></code> variables, so
+every table holds about <code class="docutils literal notranslate"><span class="pre">N^0.2</span></code> rows per cell. <code class="docutils literal notranslate"><span class="pre">BinParams::n_table_variables</span></code> is <code class="docutils literal notranslate"><span class="pre">d</span></code>: <code class="docutils literal notranslate"><span class="pre">Entropy</span></code>,
+<code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code> and joint KL count it per call, and a <code class="docutils literal notranslate"><span class="pre">Bin</span></code> on its own, the selectors and the
+trees take a pair. A column’s type does not depend on <code class="docutils literal notranslate"><span class="pre">N</span></code>: under <code class="docutils literal notranslate"><span class="pre">DEFAULT_DISCRETE_MAX_DISTINCT</span></code> (40) distinct
+values is discrete, however few rows there are. <code class="docutils literal notranslate"><span class="pre">tests/c++/profile/profile_entropy_accuracy.cpp</span></code>
+holds the accuracy tests behind this rule.</p>
+<p>The count kernels live in <code class="docutils literal notranslate"><span class="pre">tally.hpp</span></code>, included by <code class="docutils literal notranslate"><span class="pre">histogram.hpp</span></code>.
+Every kernel reads an index’s bound from the index itself (<code class="docutils literal notranslate"><span class="pre">PackedIndex::n_slots()</span></code>, see
+<a class="reference internal" href="indexing.html"><span class="std std-doc">indexing</span></a>), so none takes a separate count.
+<code class="docutils literal notranslate"><span class="pre">tally_cells(group_ids,</span> <span class="pre">ids,</span> <span class="pre">gc)</span></code> is the one way rows become counts of two variables: a dense
+counter when the table is small, else a walk of each group’s rows, with cells in one fixed order either way.
+<code class="docutils literal notranslate"><span class="pre">tally_cells(groups,</span> <span class="pre">ids,</span> <span class="pre">gc)</span></code> is that walk, for rows already grouped; the ids’ bound can vastly exceed the
+row count. Its result, <code class="docutils literal notranslate"><span class="pre">GroupedCounts</span></code>, holds the occupied cells in four flat buffers. Asked for
+<code class="docutils literal notranslate"><span class="pre">cell_ids</span></code>, both also give each row’s cell as a <code class="docutils literal notranslate"><span class="pre">PackedIndex</span></code> at the width the count of cells
+needs (the dense counter writes it at that width directly).
+One digitization is counted three ways. <code class="docutils literal notranslate"><span class="pre">count_slots(ids,</span> <span class="pre">slots)</span></code> is dense: one slot per bin
+plus one for the rows out of range, behind <code class="docutils literal notranslate"><span class="pre">Bin::tally_index</span></code>. The internal
+<code class="docutils literal notranslate"><span class="pre">info_detail::count_by_bin(ids)</span></code> maps each occupied bin to its count (a
+<code class="docutils literal notranslate"><span class="pre">FlatHashMap&lt;size_t,</span> <span class="pre">size_t&gt;</span></code>, see <a class="reference internal" href="utilities.html"><span class="std std-doc">utilities</span></a>), behind <code class="docutils literal notranslate"><span class="pre">Bin::ravel_counts</span></code>. <code class="docutils literal notranslate"><span class="pre">occupied_counts(ids,</span> <span class="pre">counts,</span> <span class="pre">out_of_range)</span></code> gives the same counts without the keys, for callers that only read the values.
+The last two count with <code class="docutils literal notranslate"><span class="pre">count_slots</span></code> while <code class="docutils literal notranslate"><span class="pre">counter_fits(n_bins,</span> <span class="pre">n)</span></code> (at most about four bins per row),
+and otherwise hash the ids (<code class="docutils literal notranslate"><span class="pre">info_detail::count_by_bin</span></code>) or count them as sparse keys (<code class="docutils literal notranslate"><span class="pre">occupied_counts</span></code>).
+<code class="docutils literal notranslate"><span class="pre">info_detail::count_sparse_keys(n,</span> <span class="pre">key_at,</span> <span class="pre">counts,</span> <span class="pre">keys)</span></code> is that sparse count, for keys far more
+numerous than the rows: the keys are scattered into buckets by a mixed hash (about
+<code class="docutils literal notranslate"><span class="pre">PARALLEL_GRAIN_BUCKET</span></code> keys each) and each bucket is counted in a small table a thread reuses,
+cleared only where touched. It returns the counts (and the keys, asked) in an order fixed by the data
+at any thread count; it keeps no first row and no map, which is what makes it 2.5-4x faster than
+<code class="docutils literal notranslate"><span class="pre">partitioned_tally</span></code> for a caller that needs only counts. <code class="docutils literal notranslate"><span class="pre">occupied_cell_counts(group_ids,</span> <span class="pre">ids,</span> <span class="pre">counts)</span></code>
+counts a table of two variables the same way: a counter over its cells where one fits, their keys
+<code class="docutils literal notranslate"><span class="pre">group</span> <span class="pre">*</span> <span class="pre">(bins</span> <span class="pre">+</span> <span class="pre">1)</span> <span class="pre">+</span> <span class="pre">id</span></code> counted sparse past it, no rows grouped (<code class="docutils literal notranslate"><span class="pre">tally_cells</span></code>’ walk when that key
+would not fit 64 bits). Its optional <code class="docutils literal notranslate"><span class="pre">cells_of_group</span></code> receives each group’s count of occupied cells.
+The same rule numbers joint keys: <code class="docutils literal notranslate"><span class="pre">info_detail::FirstSeenCodes(bound,</span> <span class="pre">n)</span></code> gives keys below <code class="docutils literal notranslate"><span class="pre">bound</span></code>
+codes 0, 1, … in the order they first appear, from a table of <code class="docutils literal notranslate"><span class="pre">bound</span></code> codes while
+<code class="docutils literal notranslate"><span class="pre">counter_fits(bound,</span> <span class="pre">n)</span></code>, else a <code class="docutils literal notranslate"><span class="pre">FlatHashMap</span></code>. The selectors’ refinements of a conditioning by a pick
+(<code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">*</span> <span class="pre">width</span> <span class="pre">+</span> <span class="pre">b</span></code>, bound <code class="docutils literal notranslate"><span class="pre">saturating_product(value_bound(a),</span> <span class="pre">width)</span></code>), their cross-fitted cell tallies,
+and <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code>’s root cell counts number their cells this way.
+<code class="docutils literal notranslate"><span class="pre">Bin::n_bins()</span></code> saturates at <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code>,
+which also means the joint index of <code class="docutils literal notranslate"><span class="pre">ravel_indices</span></code> has wrapped around: entropy and
+mutual information then group rows feature by feature instead of trusting it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">compute_grouped_counts</span></code> is the flat form of the conditional tally: one group per
+occupied conditioning bin in ascending order, in four flat buffers instead
+of a hash map per conditioning bin, and written into a caller-owned
+<code class="docutils literal notranslate"><span class="pre">GroupedCounts</span></code> so a hot loop allocates nothing per call. It uses a dense
+(cond × data) grid while that grid is small, and otherwise walks the rows
+grouped by conditioning bin (<code class="docutils literal notranslate"><span class="pre">group_rows_by_key</span></code>, see
+<a class="reference internal" href="indexing.html"><span class="std std-doc">indexing</span></a>); that grouping is memoized per conditioning index,
+so many computes against the same <code class="docutils literal notranslate"><span class="pre">condition_on</span></code> pay for it once.
+Its tally is <code class="docutils literal notranslate"><span class="pre">tally_cells</span></code> (above), the same one <code class="docutils literal notranslate"><span class="pre">EntropyChain</span></code> (behind <code class="docutils literal notranslate"><span class="pre">Entropy</span></code> and
+<code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code>) and <code class="docutils literal notranslate"><span class="pre">GroupEntropyGapSelector</span></code> build their tables with, so a
+<code class="docutils literal notranslate"><span class="pre">Histogram</span></code> count and an entropy over the same bins read the same cells. The conditional
+<code class="docutils literal notranslate"><span class="pre">compute()</span></code> scatters these cells into its dense per-group tensors, so it keys every
+out-of-range conditioning id as <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code> (one entry) and throws on a data index past the bins.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">PackedIndexPtr</span><span class="w"> </span><span class="n">idx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hist</span><span class="p">.</span><span class="n">data_flat_index</span><span class="p">();</span><span class="w">     </span><span class="c1">// shared_ptr&lt;const PackedIndex&gt;</span>
+<span class="n">other_hist</span><span class="p">.</span><span class="n">set_condition</span><span class="p">(</span><span class="n">some_bin</span><span class="p">,</span><span class="w"> </span><span class="n">idx</span><span class="p">);</span><span class="w">                     </span><span class="c1">// share, no copy</span>
+<span class="n">other_hist</span><span class="p">.</span><span class="n">set_data</span><span class="p">(</span><span class="n">some_bin</span><span class="p">,</span><span class="w"> </span><span class="n">idx</span><span class="p">);</span><span class="w">                           </span><span class="c1">// data-side twin of set_condition</span>
+</pre></div>
+</div>
+<p>Digitized indices are shared via <code class="docutils literal notranslate"><span class="pre">PackedIndexPtr</span></code> (an immutable,
+atomically-refcounted <code class="docutils literal notranslate"><span class="pre">shared_ptr&lt;const</span> <span class="pre">PackedIndex&gt;</span></code> — each index stored at
+the narrowest width that holds it, see <a class="reference internal" href="indexing.html#packed-per-row-indexes"><span class="std std-ref">indexing</span></a>;
+<code class="docutils literal notranslate"><span class="pre">Bin::ravel_packed(data,</span> <span class="pre">axes)</span></code> builds one directly, writing single-feature
+bins straight into that width) so the same
+per-sample digitization can be handed to many <code class="docutils literal notranslate"><span class="pre">Histogram</span></code> instances at
+once — e.g. one per feature, all conditioning on a shared column — without
+each one paying an O(n_samples) copy. <code class="docutils literal notranslate"><span class="pre">set_condition</span></code>/<code class="docutils literal notranslate"><span class="pre">set_data</span></code> adopt an
+already-built <code class="docutils literal notranslate"><span class="pre">Bin</span></code> plus its flat index directly, skipping <code class="docutils literal notranslate"><span class="pre">Bin::build</span></code>/
+<code class="docutils literal notranslate"><span class="pre">ravel</span></code> entirely when the caller already has both in hand.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">hist</span><span class="p">.</span><span class="n">set_condition_groups</span><span class="p">(</span><span class="n">group_index</span><span class="p">,</span><span class="w"> </span><span class="n">row_groups</span><span class="p">);</span><span class="w">   </span><span class="c1">// group_index-&gt;n_slots() groups; row_groups optional</span>
+<span class="n">hist</span><span class="p">.</span><span class="n">is_conditional</span><span class="p">();</span><span class="w">                                          </span><span class="c1">// any conditioning set</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">set_condition_groups</span></code> conditions on a row grouping instead of on binned
+data: <code class="docutils literal notranslate"><span class="pre">group_index[row]</span></code> is the row’s group id in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">n_groups)</span></code>, and the
+optional shared <code class="docutils literal notranslate"><span class="pre">row_groups</span></code> is the same grouping by rows (see
+<code class="docutils literal notranslate"><span class="pre">refine_row_groups</span></code> in <a class="reference internal" href="indexing.html"><span class="std std-doc">indexing</span></a>), so many histograms can
+tally against it without each re-sorting the rows. No <code class="docutils literal notranslate"><span class="pre">Bin</span></code> is involved —
+the conditional <code class="docutils literal notranslate"><span class="pre">Bin</span></code> is left unset, so test for a conditioning with
+<code class="docutils literal notranslate"><span class="pre">is_conditional()</span></code>.</p>
+</section>
+<section id="groupby-var-level-bin-backed">
+<h2><code class="docutils literal notranslate"><span class="pre">GroupBy</span></code> (var-level, <code class="docutils literal notranslate"><span class="pre">Bin</span></code>-backed)<a class="headerlink" href="#groupby-var-level-bin-backed" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">var</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="cm">/* values */</span><span class="p">;</span>
+<span class="n">var</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="cm">/* keys */</span><span class="p">;</span>
+
+<span class="n">GroupBy</span><span class="w"> </span><span class="nf">g</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="cm">/*use_exact=*/</span><span class="nb">false</span><span class="p">);</span><span class="w">     </span><span class="c1">// or: x.groupby(y, use_exact)</span>
+<span class="n">var</span><span class="w"> </span><span class="n">counts</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">count</span><span class="p">();</span>
+<span class="n">var</span><span class="w"> </span><span class="n">sums</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">sum</span><span class="p">();</span>
+<span class="n">var</span><span class="w"> </span><span class="n">means</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">mean</span><span class="p">();</span>
+<span class="n">var</span><span class="w"> </span><span class="n">medians</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">median</span><span class="p">();</span>
+<span class="n">var</span><span class="w"> </span><span class="n">variances</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">variance</span><span class="p">();</span>
+<span class="n">var</span><span class="w"> </span><span class="n">modes</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">mode</span><span class="p">();</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">GroupBy</span></code>’s constructor matches <code class="docutils literal notranslate"><span class="pre">keys</span></code>’s and <code class="docutils literal notranslate"><span class="pre">values</span></code>’s shapes via
+<code class="docutils literal notranslate"><span class="pre">findLongestConsecutiveMatch</span></code> to infer which axes of <code class="docutils literal notranslate"><span class="pre">values</span></code> are grouped
+per key-row versus which axes of <code class="docutils literal notranslate"><span class="pre">keys</span></code> form the composite key (throws
+<code class="docutils literal notranslate"><span class="pre">&quot;[GroupBy]</span> <span class="pre">incompatible</span> <span class="pre">values</span> <span class="pre">and</span> <span class="pre">keys</span> <span class="pre">dimensions&quot;</span></code> if no consistent
+match exists). It then builds an internal <code class="docutils literal notranslate"><span class="pre">Bin</span></code> over the key axes:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">GroupBy</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">keys</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">values</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">use_exact</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+<span class="n">GroupBy</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">keys</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">values</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">Bin</span><span class="o">&gt;</span><span class="w"> </span><span class="n">bin</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">use_exact=true</span></code> builds the internal <code class="docutils literal notranslate"><span class="pre">Bin</span></code> with <code class="docutils literal notranslate"><span class="pre">set_exact()</span></code> — grouping on
+every distinct key value regardless of cardinality, matching
+<code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code> semantics. The default (<code class="docutils literal notranslate"><span class="pre">use_exact=false</span></code>) uses ordinary
+binned grouping (subject to the same cardinality/reservoir behavior as any
+other <code class="docutils literal notranslate"><span class="pre">Bin</span></code>), which is appropriate when keys are effectively continuous or
+too high-cardinality to bin exactly.</p>
+<p>The second constructor lets a caller supply an already-built <code class="docutils literal notranslate"><span class="pre">Bin</span></code> (e.g.
+reused across several <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code> calls that share the same keys). <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code>
+takes <strong>shared ownership</strong> of it (not a copy) via the <code class="docutils literal notranslate"><span class="pre">shared_ptr</span></code>, so the
+<code class="docutils literal notranslate"><span class="pre">Bin</span></code> stays alive for as long as this <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code> does even if the caller
+drops its own reference — the constructor still validates that the <code class="docutils literal notranslate"><span class="pre">Bin</span></code> is
+not null, is already built (<code class="docutils literal notranslate"><span class="pre">bin-&gt;stage()</span> <span class="pre">&gt;=</span> <span class="pre">Bin::Stage::built</span></code>) and that its
+feature count matches the key axes.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">var</span><span class="w"> </span><span class="nf">GroupBy::apply</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">function</span><span class="o">&lt;</span><span class="n">var</span><span class="o">&amp;</span><span class="p">(</span><span class="n">var</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="p">)</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">agg_func</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">apply()</span></code> folds each group through <code class="docutils literal notranslate"><span class="pre">agg_func(acc,</span> <span class="pre">item)</span></code>: <code class="docutils literal notranslate"><span class="pre">acc</span></code> starts as
+<code class="docutils literal notranslate"><span class="pre">none</span></code>, the group’s items arrive in their order in <code class="docutils literal notranslate"><span class="pre">values</span></code>, and the final
+<code class="docutils literal notranslate"><span class="pre">acc</span></code> is the group’s result. One thread folds a whole group, so the result
+does not depend on the number of threads; different groups run on different
+threads when <code class="docutils literal notranslate"><span class="pre">values</span></code> is large enough, so <code class="docutils literal notranslate"><span class="pre">agg_func</span></code> must be safe to call
+concurrently on different accumulators. An exception thrown by <code class="docutils literal notranslate"><span class="pre">agg_func</span></code>
+reaches the caller. A step that finishes a result (a sum and a count into a
+mean, say) is applied by the caller to the returned map.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">var</span><span class="w"> </span><span class="n">maxes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">g</span><span class="p">.</span><span class="n">apply</span><span class="p">([](</span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">acc</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">item</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">acc</span><span class="p">.</span><span class="n">is_null</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">item</span><span class="p">.</span><span class="n">greater</span><span class="p">(</span><span class="n">acc</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">acc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">item</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">acc</span><span class="p">;</span>
+<span class="p">});</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">count()</span></code>, <code class="docutils literal notranslate"><span class="pre">sum()</span></code>, <code class="docutils literal notranslate"><span class="pre">mean()</span></code>, <code class="docutils literal notranslate"><span class="pre">median()</span></code>, <code class="docutils literal notranslate"><span class="pre">variance()</span></code>, and <code class="docutils literal notranslate"><span class="pre">mode()</span></code> return a
+<code class="docutils literal notranslate"><span class="pre">var</span></code> map from each group’s key value (recovered via <code class="docutils literal notranslate"><span class="pre">Bin::bin_at</span></code>) to its
+aggregated value — not a tensor or <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>. Each takes <code class="docutils literal notranslate"><span class="pre">skip_null</span></code>
+(default <code class="docutils literal notranslate"><span class="pre">false</span></code>); with it set, missing values (<code class="docutils literal notranslate"><span class="pre">none</span></code> and NaN) are skipped.</p>
+<p><strong>Definition.</strong> A group’s result is the <code class="docutils literal notranslate"><span class="pre">var</span></code> reduction over axis 0 of the
+group’s items stacked along a new axis 0, with the same <code class="docutils literal notranslate"><span class="pre">skip_null</span></code>:
+<code class="docutils literal notranslate"><span class="pre">g.sum(skip_null)</span></code> gives, per group, <code class="docutils literal notranslate"><span class="pre">stacked.sum(0,</span> <span class="pre">skip_null)</span></code> (likewise
+<code class="docutils literal notranslate"><span class="pre">mean</span></code>/<code class="docutils literal notranslate"><span class="pre">median</span></code>/<code class="docutils literal notranslate"><span class="pre">variance</span></code>/<code class="docutils literal notranslate"><span class="pre">mode</span></code>; <code class="docutils literal notranslate"><span class="pre">count</span></code> is the per-position number of
+items, or with <code class="docutils literal notranslate"><span class="pre">skip_null</span></code> of present values). With 1-D values each item is a
+scalar and the result a scalar. With N-D values each item is a slice and
+every aggregation is <strong>per position</strong>, shaped like one item: a <code class="docutils literal notranslate"><span class="pre">none</span></code> inside
+a row is skipped (or, with <code class="docutils literal notranslate"><span class="pre">skip_null=false</span></code>, propagated) at its own position
+only.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">var</span><span class="w"> </span><span class="n">keys</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">make_vector</span><span class="p">({</span><span class="n">var</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">var</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">var</span><span class="p">(</span><span class="mi">0</span><span class="p">)});</span>
+<span class="n">var</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_vector</span><span class="p">(</span><span class="n">make_vector</span><span class="p">(</span><span class="n">var</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">none</span><span class="p">),</span><span class="w"> </span><span class="n">make_vector</span><span class="p">(</span><span class="n">var</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="n">var</span><span class="p">(</span><span class="mi">5</span><span class="p">)),</span>
+<span class="w">                         </span><span class="n">make_vector</span><span class="p">(</span><span class="n">var</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="n">var</span><span class="p">(</span><span class="mi">1</span><span class="p">))).</span><span class="n">to_tensor</span><span class="p">();</span>
+<span class="n">GroupBy</span><span class="w"> </span><span class="nf">g</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span><span class="w"> </span><span class="n">values</span><span class="p">);</span>
+<span class="n">g</span><span class="p">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">true</span><span class="p">);</span><span class="w">     </span><span class="c1">// {{0}: [7, 6]}      == values.sum(0, true)</span>
+<span class="n">g</span><span class="p">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">false</span><span class="p">);</span><span class="w">    </span><span class="c1">// {{0}: [7, none]}</span>
+<span class="n">g</span><span class="p">.</span><span class="n">count</span><span class="p">(</span><span class="nb">true</span><span class="p">);</span><span class="w">   </span><span class="c1">// {{0}: [3, 2]}</span>
+</pre></div>
+</div>
+<p>Two paths compute it. The groups themselves (each one’s rows and key) are
+built once, at construction, from <code class="docutils literal notranslate"><span class="pre">Bin::ravel_indices</span></code> of the keys. When
+<code class="docutils literal notranslate"><span class="pre">values</span></code> is a plain 1-D tensor, a fast path gathers the values once in group
+order and reduces each group as a typed range (<code class="docutils literal notranslate"><span class="pre">data_detail::reduce_groups</span></code>;
+variance is the per-group std squared; <code class="docutils literal notranslate"><span class="pre">count</span></code> reads the group sizes). Otherwise
+(N-D values, a list, a view) the values are read as a tensor with the
+matched axes merged into one, and each group is <code class="docutils literal notranslate"><span class="pre">take()</span></code>n along that axis
+and reduced over it with the <code class="docutils literal notranslate"><span class="pre">var</span></code> axis reduction — the definition above,
+literally. Neither goes through <code class="docutils literal notranslate"><span class="pre">apply()</span></code>.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">GroupBy</span><span class="w"> </span><span class="nf">var::groupby</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">keys</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">use_exact</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span><span class="w">   </span><span class="c1">// convenience: x.groupby(y)</span>
+</pre></div>
+</div>
+<section id="not-the-same-type-as-dataframe-groupby">
+<h3>Not the same type as <code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code><a class="headerlink" href="#not-the-same-type-as-dataframe-groupby" title="Link to this heading">#</a></h3>
+<p>This <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code> is unrelated to the nested <code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code> class
+documented in <a class="reference internal" href="dataframe.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">dataframe.md</span></code></span></a>, beyond sharing a name and an
+<code class="docutils literal notranslate"><span class="pre">exact</span></code> grouping concept. Differences worth keeping straight:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">variate::GroupBy</span></code> (this page)</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Operates on</p></td>
+<td><p>raw <code class="docutils literal notranslate"><span class="pre">var</span></code> tensors (<code class="docutils literal notranslate"><span class="pre">keys</span></code>, <code class="docutils literal notranslate"><span class="pre">values</span></code>)</p></td>
+<td><p>a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>’s named columns</p></td>
+</tr>
+<tr class="row-odd"><td><p>Grouping mechanism</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Bin</span></code> (binned by default; <code class="docutils literal notranslate"><span class="pre">use_exact=true</span></code> for hash-like exact grouping)</p></td>
+<td><p>always exact hash map on row values</p></td>
+</tr>
+<tr class="row-even"><td><p>Aggregation API</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">apply()</span></code> / <code class="docutils literal notranslate"><span class="pre">count()</span></code> / <code class="docutils literal notranslate"><span class="pre">sum()</span></code> / <code class="docutils literal notranslate"><span class="pre">mean()</span></code> / <code class="docutils literal notranslate"><span class="pre">median()</span></code> / <code class="docutils literal notranslate"><span class="pre">variance()</span></code> / <code class="docutils literal notranslate"><span class="pre">mode()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">agg({{col,</span> <span class="pre">op},</span> <span class="pre">...})</span></code> / <code class="docutils literal notranslate"><span class="pre">count()</span></code>, more ops (<code class="docutils literal notranslate"><span class="pre">min</span></code>, <code class="docutils literal notranslate"><span class="pre">max</span></code>, <code class="docutils literal notranslate"><span class="pre">std</span></code>, <code class="docutils literal notranslate"><span class="pre">first</span></code>, <code class="docutils literal notranslate"><span class="pre">last</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Result type</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">var</span></code> map: key -&gt; aggregate</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>: key columns + <code class="docutils literal notranslate"><span class="pre">&quot;&lt;col&gt;_&lt;op&gt;&quot;</span></code> columns</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code> when working with a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>; use
+<code class="docutils literal notranslate"><span class="pre">variate::GroupBy</span></code> (or <code class="docutils literal notranslate"><span class="pre">Histogram</span></code>/<code class="docutils literal notranslate"><span class="pre">Bin</span></code> directly) when working with
+raw <code class="docutils literal notranslate"><span class="pre">var</span></code> tensors, especially when the grouping needs <code class="docutils literal notranslate"><span class="pre">Bin</span></code>’s
+approximate/streaming behavior for high-cardinality or continuous keys.</p>
+</section>
+</section>
+<section id="gotchas-worth-knowing">
+<h2>Gotchas worth knowing<a class="headerlink" href="#gotchas-worth-knowing" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Bin::build</span></code>/<code class="docutils literal notranslate"><span class="pre">tally_chunk</span></code>/<code class="docutils literal notranslate"><span class="pre">optimize</span></code> are staged (<code class="docutils literal notranslate"><span class="pre">Stage</span></code> enum) and most
+read-side methods assume a specific minimum stage; calling <code class="docutils literal notranslate"><span class="pre">ravel</span></code>/
+<code class="docutils literal notranslate"><span class="pre">locate</span></code>/<code class="docutils literal notranslate"><span class="pre">tally_chunk</span></code>/<code class="docutils literal notranslate"><span class="pre">optimize()</span></code> before <code class="docutils literal notranslate"><span class="pre">build()</span></code> will hit
+a precondition check rather than silently returning garbage. <code class="docutils literal notranslate"><span class="pre">optimize()</span></code>
+before <code class="docutils literal notranslate"><span class="pre">tally_chunk()</span></code> does not throw: with all weights 0 it merges nothing.</p></li>
+<li><p><strong>A <code class="docutils literal notranslate"><span class="pre">Bin</span></code> copy is shallow.</strong> Sub-bins, intervals and value sets are shared
+through <code class="docutils literal notranslate"><span class="pre">shared_ptr</span></code>, so <code class="docutils literal notranslate"><span class="pre">optimize</span></code>/<code class="docutils literal notranslate"><span class="pre">merge</span></code>/<code class="docutils literal notranslate"><span class="pre">extend</span></code> on a copy also change
+the original. Use <code class="docutils literal notranslate"><span class="pre">Bin::clone()</span></code> for an independent copy, e.g. before a
+supervised <code class="docutils literal notranslate"><span class="pre">optimize</span></code> of bins that are reused elsewhere. The per-feature
+resolved type and scale stay shared in a clone.</p></li>
+<li><p>Exact numeric value counts are kept natively, keyed by (dtype, value bits),
+not in a <code class="docutils literal notranslate"><span class="pre">var</span></code> map. Quantile edges are bit-identical to the old <code class="docutils literal notranslate"><span class="pre">var</span></code>-map
+implementation, and continuous columns build about 3× faster. The one
+visible difference: a value seen first as <code class="docutils literal notranslate"><span class="pre">-0.0</span></code> is reported as <code class="docutils literal notranslate"><span class="pre">0</span></code> in a
+discrete bin, since the two compare equal.</p></li>
+<li><p>The reservoir-based fallback is an <strong>approximation</strong> — once a feature’s
+cardinality exceeds the cap, <code class="docutils literal notranslate"><span class="pre">numeric_value_counts</span></code>/
+<code class="docutils literal notranslate"><span class="pre">discrete_value_counts</span></code> are dropped, so exact per-value counts are no
+longer available for that feature; only the reservoir-derived estimate
+is. This is the tradeoff that keeps memory bounded for
+effectively-unbounded value ranges.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PackedIndexPtr</span></code> sharing across instances assumes the shared
+data truly is the same underlying data; <code class="docutils literal notranslate"><span class="pre">set_data</span></code>/<code class="docutils literal notranslate"><span class="pre">set_condition</span></code> are
+trusted unconditionally (no validation): after <code class="docutils literal notranslate"><span class="pre">set_data</span></code>, a compute uses
+the adopted index for whatever <code class="docutils literal notranslate"><span class="pre">data</span></code> it is passed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GroupBy(keys,</span> <span class="pre">values,</span> <span class="pre">std::shared_ptr&lt;const</span> <span class="pre">Bin&gt;)</span></code> validates the external
+bin’s feature count against the key axes and takes shared ownership of
+it, so a <code class="docutils literal notranslate"><span class="pre">Bin</span></code> passed this way can no longer dangle out from under a live
+<code class="docutils literal notranslate"><span class="pre">GroupBy</span></code> (fixed; the constructor previously took a bare <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">Bin&amp;</span></code>
+with a documented-but-unenforced “must outlive this” contract).</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="dataframe.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">DataFrame &amp; I/O</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="indexing.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Indexing &amp; Broadcasting</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-streaming-binning">Why streaming binning</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tiered-hybrid-reservoir-sampling">Tiered-hybrid reservoir sampling</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bin-basics"><code class="docutils literal notranslate"><span class="pre">Bin</span></code> basics</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#histogram"><code class="docutils literal notranslate"><span class="pre">Histogram</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#groupby-var-level-bin-backed"><code class="docutils literal notranslate"><span class="pre">GroupBy</span></code> (var-level, <code class="docutils literal notranslate"><span class="pre">Bin</span></code>-backed)</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#not-the-same-type-as-dataframe-groupby">Not the same type as <code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gotchas-worth-knowing">Gotchas worth knowing</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/cpp/api/histogram.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

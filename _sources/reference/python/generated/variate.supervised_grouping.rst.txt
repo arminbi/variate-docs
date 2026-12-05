@@ -1,0 +1,6 @@
+﻿variate.supervised\_grouping
+============================
+
+.. currentmodule:: variate
+
+.. autofunction:: supervised_grouping

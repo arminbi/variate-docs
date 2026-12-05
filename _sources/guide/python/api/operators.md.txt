@@ -1,0 +1,207 @@
+# Arithmetic, Comparison & Logical Operators
+
+> Part of the [Python module map](../modules.md). See also [`math.md`](math.md).
+
+## Arithmetic operators
+
+All binary operators broadcast scalars across collections following NumPy-like rules.
+
+### Binary operators
+
+| Python syntax | Meaning |
+|--------------|---------|
+| `a + b` | addition |
+| `a - b` | subtraction |
+| `a * b` | multiplication |
+| `a / b` | true division (always floating; `x / 0` = ±inf, `0 / 0` = NaN) |
+| `a % b` | floor modulus as in Python/numpy (sign of the divisor: `-7 % 3` = 2); integer `x % 0` = 0 (numpy), float `x % 0` = NaN |
+| `a ** b` | power (int ** non-negative int is an exact int); `2 ** v` works too |
+| `a @ b` | matrix product, `a.matmul(b)` (numpy.matmul); `a.matmul(b, axes=(a_axes, b_axes))` contracts given axes (numpy.tensordot) |
+| `a // b` | floor division, Python semantics (`Var(-7) // 2` = `Var(-4)`); integer operands give an integer, integer `x // 0` raises ZeroDivisionError |
+| `-a` | negation |
+| `+a` | unary plus: a copy |
+| `abs(a)` | absolute value |
+| `~a` | numpy invert: logical not of a bool, bitwise not of an integer (`~Var(5)` = -6); TypeError for a float |
+
+```python
+x = Var(10)
+y = Var(3)
+(x + y).value()   # 13
+(x - y).value()   # 7
+(x * y).value()   # 30
+(x / y).value()   # 3.333...
+(x % y).value()   # 1
+(x ** y).value()  # 1000   (exact int)
+(-x).value()      # -10
+abs(Var(-7)).value() # 7
+Var(-5) % 3       # Var(1)   (floor modulus, as Python)
+(Var(1.0) / 0).value()  # inf
+(Var(0) / 0).value()    # nan
+```
+
+Integer ops keep the wider operand dtype (`int8 + int16` gives `int16`) and widen on
+overflow to the smallest type that fits (int8 → int16 → int → int64 → double). A
+tensor gets one result dtype for all its elements. `bool` counts as an int8 0/1
+(`True + True` is int8 2). `//` is the C++ `var::floordiv` (exact for integers: int8 `-128 // -1` is int16 128; floats as numpy, `1 // 0.1` is 9.0). NaN propagates through every
+operation, and indeterminate forms (`inf - inf`, `0 * inf`, `inf / inf`) give NaN.
+
+A plain Python `int` or `float` operand is a *weak scalar*, as in numpy: it takes the
+`Var`'s dtype instead of imposing its own. An int8 array `+ 1` stays int8, a float32
+array `* 0.5` stays float32, and an int8 array `+ 0.5` is float64. A literal too large
+for the dtype widens like an overflow (int8 `+ 1000` gives int16; numpy would raise), and
+ints beyond 32 bits are accepted. An int that fits the other operand's dtype exactly is
+boxed in that dtype (so a scalar `Var` int16 `+ 1` is an int16 op); otherwise it takes the
+smallest integer dtype that holds it — the result is the same either way. A `Var`, a numpy
+scalar (`np.int64(1)`) or a `bool` is strong: `x + Var(1)` with an int8 `x` gives int64.
+The comparison operators (`== != < <= > >=`) and `power()` take their operand the same
+way, and so does `Series` arithmetic and comparison (the int takes the column's dtype).
+
+An int64 beyond 2^53 mixed with a float is rounded, not rejected, by `+ - * % **`;
+`/` still raises for such a divisor.
+
+### In-place operators
+
+```python
+v = Var(10)
+v += 5    # 15
+v -= 3    # 12
+v *= 2    # 24
+v /= 4.0  # 6.0
+v //= 4   # 1.0   (floor division, as `//`)
+v.inc()   # 2.0   (adds 1 in place and returns v, C++ `++v`; `v.dec()` subtracts 1)
+```
+
+An in-place operator updates the `Var`'s elements while the broadcast result keeps its shape.
+When the `Var` is the *smaller* operand (`[3] += [2, 3]`, `[2, 1] += [1, 3]`) it takes the
+broadcast result instead, exactly as `v = v + other` (a list `Var` becomes a tensor when
+`other` is one).
+
+`Var("ab") * 3` repeats a string (`"ababab"`), element-wise against a list or tensor of counts.
+A negative or fractional count, a string, a `None`/NaN/inf count, or a result longer than a
+string can hold raises.
+
+### Vector/tensor arithmetic
+
+```python
+a = Var(np.array([1.0, 2.0, 3.0]))
+b = Var(np.array([4.0, 5.0, 6.0]))
+
+(a + b).to_numpy()   # [5. 7. 9.]
+(a * 2).to_numpy()   # [2. 4. 6.]
+(b - a).to_numpy()   # [3. 3. 3.]
+(a ** 2).to_numpy()  # [1. 4. 9.]
+
+a += b               # in-place, modifies a
+```
+
+### Right-side operators
+
+```python
+2 + Var(3)    # Var(5)
+10 / Var(4.0) # Var(2.5)
+7 % Var(3)    # Var(1)
+```
+
+### Conversion to Python numbers
+
+`float(v)` and `int(v)` take a numeric scalar (bool, integer, float, NaN, ±inf; `int` truncates
+toward zero and raises on NaN / inf, as Python's); anything else raises `TypeError`. An
+integer or bool scalar is also an index: `range(Var(3))`, `items[Var(1)]`.
+`round(v)` / `round(v, ndigits)` of a numeric scalar is Python's `round` of its value (halves to
+even), and `format(v, spec)` / `f"{v:.2f}"` formats a numeric or string scalar as its Python value.
+
+## Comparison and logical operations
+
+### Comparison operators (return `Var`, not `bool`)
+
+```python
+Var(5) == Var(5)   # Var(True)
+Var(5) != Var(3)   # Var(True)
+Var(3) <  Var(5)   # Var(True)
+Var(5) <= Var(5)   # Var(True)
+Var(6) >  Var(3)   # Var(True)
+Var(5) >= Var(5)   # Var(True)
+
+# with Python scalars
+Var(42) == 42      # Var(True)
+Var(3.0) < 4.0     # Var(True)
+Var("hi") == "hi"  # Var(True)
+
+# extract Python bool
+result = Var(5) == Var(5)
+bool(result)         # True
+result.value()       # True
+
+(Var(float('nan')) == Var(float('nan'))).value()  # False (IEEE)
+(Var(None) == None).value()   # True
+(Var(None) < 1).value()       # False -- every ordering comparison with None or NaN is false
+```
+
+### Bool-returning comparison helpers
+
+The operators build a `Var` and stay element-wise for tensors. When you want a
+single bool for the whole value, the named helpers answer directly — the same
+methods the C++ library prefers over the operators for this purpose:
+
+```python
+a, b = Var(5), Var(7)
+a.less(b)             # True    (a plain Python bool, not a Var)
+a.less_equal(5)       # True    (plain Python operands are accepted)
+a.greater(b)          # False
+a.greater_equal(5)    # True
+a.equal(5)            # True
+a.not_equal(b)        # True
+```
+
+`a.less(b)` and `bool(a < b)` agree; the helper just skips building the
+intermediate `Var`.
+
+### Element-wise comparison of collections
+
+```python
+a = Var([1, 2, 3])
+b = Var([1, 99, 3])
+(a == b).to_list()   # [True, False, True]
+(a < b).to_list()    # [False, True, False]
+```
+
+### Element-wise logical `&` and `|`
+
+`&` / `|` are element-wise logical and / or (C++ `var`'s `&&` / `||`), giving a
+boolean `Var` for tensors — the way to combine comparison masks. Python's
+`and` / `or` cannot be overloaded; use `&` / `|` with parentheses, as in numpy.
+
+```python
+x = Var(np.array([1.0, 2.0, 3.0, 4.0]))
+((x > 1.0) & (x < 4.0)).to_list()   # [False, True, True, False]
+((x < 2.0) | (x > 3.0)).to_list()   # [True, False, False, True]
+(x > 2.0).logical_not().to_list()   # [True, True, False, False]  (C++ var's !)
+```
+
+Python's `not x` is a single truth value (`bool(x)`), so the element-wise negation is the
+method `logical_not()`.
+
+### Logical reductions: `any` and `all`
+
+```python
+v = Var([True, False, True])
+bool(v.any())    # True   (at least one True)
+bool(v.all())    # False  (not all True)
+
+# along an axis (tensors)
+t = Var(np.array([[True, False], [True, True]]))
+t.any(axis=0).to_list()   # [True, True]   (any along rows)
+t.all(axis=1).to_list()   # [False, True]  (all along cols)
+
+# nested structures
+v = Var([[1, 0], [1, 1]])
+v.any_nested()   # True
+v.all_nested()   # False
+v.any_nested(depth=1)  # False (depth 1 stops at the inner lists; a collection counts as false)
+```
+
+An element counts as true when it is non-zero (negatives included) or ±inf;
+`None` and NaN count as false.
+
+See [`limitations.md`](../limitations.md) for why comparisons return `Var`
+rather than `bool`, and how that interacts with `if`/`bool()`.

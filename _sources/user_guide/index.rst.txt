@@ -1,0 +1,55 @@
+User guide
+==========
+
+The guide explains the library by topic, from an overview down to module-level detail. The
+:doc:`Python API reference </reference/python/index>` and the
+:doc:`C++ API reference </reference/cpp/index>` list every class and function.
+
+Python
+------
+
+New to variate? Start with the :doc:`Quickstart </guide/python/quickstart>`, then pick an example.
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Getting started
+
+   /guide/python/quickstart
+   /guide/python/examples/interop
+   /guide/python/examples/arrays_and_values
+   /guide/python/examples/tables
+   /guide/python/examples/information_theory
+   /guide/python/examples/models
+   /guide/python/examples/end_to_end
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Python guide
+
+   /guide/python/overview
+   /guide/python/modules
+   /guide/python/limitations
+   /guide/python/packaging
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Python topics
+   :glob:
+
+   /guide/python/api/*
+
+C++
+---
+
+.. toctree::
+   :maxdepth: 1
+
+   /guide/cpp/overview
+   /guide/cpp/modules
+
+.. toctree::
+   :maxdepth: 1
+   :caption: C++ topics
+   :glob:
+
+   /guide/cpp/api/*

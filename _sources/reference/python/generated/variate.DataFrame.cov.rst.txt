@@ -1,0 +1,6 @@
+﻿variate.DataFrame.cov
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.cov

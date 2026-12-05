@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.fit\_stump
+===============================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.fit_stump

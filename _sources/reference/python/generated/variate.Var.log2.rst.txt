@@ -1,0 +1,6 @@
+﻿variate.Var.log2
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.log2

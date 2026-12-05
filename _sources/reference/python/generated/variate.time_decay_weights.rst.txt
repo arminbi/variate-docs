@@ -1,0 +1,6 @@
+﻿variate.time\_decay\_weights
+============================
+
+.. currentmodule:: variate
+
+.. autofunction:: time_decay_weights

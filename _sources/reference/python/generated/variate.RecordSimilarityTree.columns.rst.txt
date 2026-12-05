@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.columns
+====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: RecordSimilarityTree.columns

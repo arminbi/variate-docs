@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.test\_loss\_history
+================================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: GradientBoostedTrees.test_loss_history

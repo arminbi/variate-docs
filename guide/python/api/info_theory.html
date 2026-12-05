@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Information Theory &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/api/info_theory';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Reading and Writing Files" href="io.html" />
+    <link rel="prev" title="Indexing &amp; Assignment" href="indexing.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../limitations.html">Limitations and Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../packaging.html">variate (Python) — PyPI Packaging</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/overview.html">variate (C++) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/modules.html">variate (C++) — Module Map</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">C++ topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/core.html">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/dataframe.html">DataFrame &amp; I/O</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/histogram.html">Histogram, BIN, and GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/indexing.html">Indexing &amp; Broadcasting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/info_theory.html"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/numeric_internals.html">Numeric Performance Internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../cpp/api/utilities.html">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Information Theory</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="information-theory">
+<h1>Information Theory<a class="headerlink" href="#information-theory" title="Link to this heading">#</a></h1>
+<blockquote>
+<div><p>Part of the <a class="reference internal" href="../modules.html"><span class="std std-doc">Python module map</span></a>. See also <a class="reference internal" href="dataframe.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">dataframe.md</span></code></span></a>.</p>
+</div></blockquote>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">variate</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vt</span>
+
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>                 <span class="c1"># data is one variable</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>         <span class="c1"># joint entropy of the features along axis 0</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">(</span><span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>  <span class="c1"># scaled to [0, 1]</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>                   <span class="c1"># joint entropy of a DataFrame's columns</span>
+
+<span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+<span class="c1"># either side may be a DataFrame (its columns jointly): joint I(y; S) of a selected set</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"miller_madow"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"y"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">df</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">picked</span><span class="p">))</span><span class="o">.</span><span class="n">value</span>
+
+<span class="c1"># every measure returns a Measure: value, n_rows, coverage, n_bins, n_inbound_bins, width_term</span>
+<span class="n">m</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<span class="n">m</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">n_rows</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">coverage</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">n_bins</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">n_inbound_bins</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">width_term</span>
+
+<span class="c1"># switch raw &lt;-&gt; normalized on one object</span>
+<span class="n">e</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">()</span>
+<span class="n">raw</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+<span class="n">e</span><span class="o">.</span><span class="n">normalize</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">h_norm</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+
+<span class="c1"># binning: max_bin_count / types / scales (None = library defaults),</span>
+<span class="c1"># merge_against_target=True (conditioning bins merged against the data), min_group_rows=1</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">(</span><span class="n">merge_against_target</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">min_group_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">df</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">(</span><span class="n">merge_against_target</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">min_group_rows</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">given</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>   <span class="c1"># H(x | given), the same options</span>
+
+<span class="c1"># Entropy estimator: 'miller_madow' (default), 'plugin', 'jackknife', 'chao_shen', 'nsb'</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"chao_shen"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"miller_madow"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MinEntropySelector</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"jackknife"</span><span class="p">)</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">GroupEntropyGapSelector</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">estimator</span><span class="o">=</span><span class="s2">"nsb"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The plug-in estimate is biased low when the sample is small relative to the
+number of bins (and conditional entropies suffer most, since each group is a
+small sample). The estimators are alternatives — exactly one is in effect;
+see the C++ <a class="reference internal" href="../../cpp/api/info_theory.html#estimators"><span class="std std-ref">info_theory</span></a> page for
+the formulas and trade-offs (<code class="docutils literal notranslate"><span class="pre">nsb</span></code> is much slower than the rest).</p>
+<p><code class="docutils literal notranslate"><span class="pre">Entropy.measure(x,</span> <span class="pre">given=c)</span></code> is the conditional entropy, and
+<code class="docutils literal notranslate"><span class="pre">MutualInformation.measure(x,</span> <span class="pre">y,</span> <span class="pre">given=c)</span></code> the conditional mutual information (the
+value within each value of <code class="docutils literal notranslate"><span class="pre">c</span></code>, weighted by its share of the rows; any side may
+be a DataFrame). With <code class="docutils literal notranslate"><span class="pre">merge_against_target=True</span></code> the side with more values is merged against the
+other side and <code class="docutils literal notranslate"><span class="pre">c</span></code> together, which removes the false information of a sparse table and
+costs a weak signal on few rows; the C++ docs have the measurements and memory cost.
+<code class="docutils literal notranslate"><span class="pre">measure(l,</span> <span class="pre">r)</span></code> equals <code class="docutils literal notranslate"><span class="pre">measure(r,</span> <span class="pre">l)</span></code> under every estimator and option. Each
+<code class="docutils literal notranslate"><span class="pre">measure</span></code> stands alone: only the bins given to
+<code class="docutils literal notranslate"><span class="pre">Entropy.set_bins(bin)</span></code> carry over, and data is digitized afresh on those every time.
+<code class="docutils literal notranslate"><span class="pre">axes</span></code> and <code class="docutils literal notranslate"><span class="pre">given_axes</span></code> (<code class="docutils literal notranslate"><span class="pre">axes_l</span></code>, <code class="docutils literal notranslate"><span class="pre">axes_r</span></code> and <code class="docutils literal notranslate"><span class="pre">given_axes</span></code> for <code class="docutils literal notranslate"><span class="pre">MutualInformation.measure(data_l,</span> <span class="pre">data_r)</span></code>)
+name the axes of a Var that enumerate its features; a DataFrame ignores them.</p>
+<p><code class="docutils literal notranslate"><span class="pre">measure</span></code> returns a <code class="docutils literal notranslate"><span class="pre">Measure</span></code>, whatever it measures:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Attribute</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">value</span></code></p></td>
+<td><p>H or I in bits; divided by <code class="docutils literal notranslate"><span class="pre">log2(n_inbound_bins)</span></code> when normalized</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">n_rows</span></code></p></td>
+<td><p>the rows (or counts) measured</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coverage</span></code></p></td>
+<td><p>Good-Turing coverage <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">f1</span> <span class="pre">/</span> <span class="pre">N</span></code> of the table behind <code class="docutils literal notranslate"><span class="pre">value</span></code> (f1 = its cells holding one row); NaN when nothing was counted</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">n_bins</span></code></p></td>
+<td><p>the bins of what is measured, out-of-bound bins included (two distinct values give 3): for an entropy the data’s, for an information the side with fewer in-bound bins</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">n_inbound_bins</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">n_bins</span></code> without the out-of-bound bins</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">width_term</span></code></p></td>
+<td><p>for an entropy or a cross-entropy, the part of <code class="docutils literal notranslate"><span class="pre">value</span></code> the bin widths add (see “Continuous columns” below; a cross-entropy’s over P’s rows), so <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">-</span> <span class="pre">width_term</span></code> is the bin labels’ quantity; 0 for an information, a divergence and for <code class="docutils literal notranslate"><span class="pre">counts=</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">merge_against_target=True</span></code> (the default in the selectors, off in <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code>), each
+conditioning feature’s bins are merged against the data being measured, so an independent single-type feature
+contributes exactly 0. A mixed column (numbers, strings and nulls together)
+keeps its numeric and non-numeric parts apart, so its noise estimate is small
+but not 0. This works best when the data side has few values (a target).
+Against a many-valued data side, the conditioning usually collapses to one
+bin. <code class="docutils literal notranslate"><span class="pre">min_group_rows</span></code> curbs the upward bias of a joint conditioning over many
+columns. See the C++ page for details.</p>
+<p><strong>Orientation is automatic under supervision.</strong> Merging a side’s bins
+against a many-valued side would collapse it, so <code class="docutils literal notranslate"><span class="pre">MutualInformation.measure</span></code>
+counts both sides’ occupied values and merges the side with more against the other.
+<code class="docutils literal notranslate"><span class="pre">measure(y,</span> <span class="pre">X)</span></code> and <code class="docutils literal notranslate"><span class="pre">measure(X,</span> <span class="pre">y)</span></code> are equal and recover I(y; X) for a binary target
+<code class="docutils literal notranslate"><span class="pre">y</span></code>. A normalized <code class="docutils literal notranslate"><span class="pre">Entropy</span></code> divides by log2 of the in-bound bin count
+(<code class="docutils literal notranslate"><span class="pre">Measure.n_inbound_bins</span></code>: the out-of-bound bins left out), so a uniform variable
+normalizes to 1, and a normalized <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code> by log2 of the smaller side’s.
+A normalized entropy leaves out the bin widths (below): it is the entropy of the bin labels.
+The selectors’ <code class="docutils literal notranslate"><span class="pre">h_norm</span></code>, their conditional-entropy pruning and the gap selector’s
+<code class="docutils literal notranslate"><span class="pre">h_target</span></code>/<code class="docutils literal notranslate"><span class="pre">h_baseline</span></code> divide by the same in-bound count.</p>
+<p>No estimator checks whether the data suits it: a sparse tally returns a number with
+no warning. <code class="docutils literal notranslate"><span class="pre">Measure.coverage</span></code> is the coverage <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">f1</span> <span class="pre">/</span> <span class="pre">N</span></code> (f1 = cells holding one
+row) of the table behind the value: for an entropy that of the data and any given, for
+an information that of both sides and any given. For a conditional entropy it is the
+N-weighted mean of the groups’ coverages.</p>
+<p><strong>Continuous columns: differential entropy.</strong> The entropy of a continuous column is the
+differential entropy estimate <code class="docutils literal notranslate"><span class="pre">h(X)</span> <span class="pre">≈</span> <span class="pre">Σ_i</span> <span class="pre">p_i</span> <span class="pre">log2(Δ_i</span> <span class="pre">/</span> <span class="pre">p_i)</span></code>, <code class="docutils literal notranslate"><span class="pre">Δ_i</span></code> the bin width: the
+entropy of the bin labels plus <code class="docutils literal notranslate"><span class="pre">Σ_i</span> <span class="pre">p_i</span> <span class="pre">log2</span> <span class="pre">Δ_i</span></code> (the measure’s <code class="docutils literal notranslate"><span class="pre">width_term</span></code>). A tie’s bin and every discrete bin count
+as point masses, <code class="docutils literal notranslate"><span class="pre">−p</span> <span class="pre">log2</span> <span class="pre">p</span></code>, so a column with 90% zeros keeps a finite value. With the
+default equal-count bins this is the m-spacing (Vasicek) estimator. It holds for <code class="docutils literal notranslate"><span class="pre">H(X)</span></code>, joint
+<code class="docutils literal notranslate"><span class="pre">H(X1,</span> <span class="pre">X2)</span></code> (widths add per feature) and <code class="docutils literal notranslate"><span class="pre">H(X</span> <span class="pre">|</span> <span class="pre">Y)</span></code> (the width term of <code class="docutils literal notranslate"><span class="pre">X</span></code>’s marginal). As for
+any differential entropy, <code class="docutils literal notranslate"><span class="pre">h(cX)</span> <span class="pre">=</span> <span class="pre">h(X)</span> <span class="pre">+</span> <span class="pre">log2</span> <span class="pre">c</span></code>: values depend on the units and can be
+negative. Mutual information is unchanged, since the widths cancel in <code class="docutils literal notranslate"><span class="pre">H(X)</span> <span class="pre">+</span> <span class="pre">H(Y)</span> <span class="pre">−</span> <span class="pre">H(X,</span> <span class="pre">Y)</span></code>.
+At N = 200,000 with default bins, N(0, 2²) reads 3.069 bits against 3.047 exact (the outer
+bins reach the sample extremes), Exp(0.5) 2.457 against 2.443, U(0, 8) 3.000 against 3.000.</p>
+<section id="information-beyond-chance-adjust-for-chance">
+<h2>Information beyond chance (<code class="docutils literal notranslate"><span class="pre">adjust_for_chance</span></code>)<a class="headerlink" href="#information-beyond-chance-adjust-for-chance" title="Link to this heading">#</a></h2>
+<p>On a sparse table the plain estimate reads information that is not there: with 5 columns of 10
+random values a side and 10,000 rows, nearly every row is unique on each side, so I reads about
+log2(N) = 13 bits where the truth is 0. <code class="docutils literal notranslate"><span class="pre">adjust_for_chance=True</span></code>, the default, reports what I holds beyond chance,
+<code class="docutils literal notranslate"><span class="pre">B</span> <span class="pre">*</span> <span class="pre">clip((I</span> <span class="pre">-</span> <span class="pre">E)</span> <span class="pre">/</span> <span class="pre">(B</span> <span class="pre">-</span> <span class="pre">E),</span> <span class="pre">0,</span> <span class="pre">1)</span></code>, with E the expected I of tables with these marginal counts and
+their rows paired at random (within each value of <code class="docutils literal notranslate"><span class="pre">given</span></code>) and B = min(H(l | given), H(r | given)).
+Unrelated sides read about 0, a side that fixes the other keeps B, and a table too sparse to tell a
+signal from chance reads low rather than high. E is exact for “plugin” and “miller_madow”, and only
+these adjust: “jackknife”, “chao_shen” and “nsb” report the plain I. Rows and <code class="docutils literal notranslate"><span class="pre">counts=</span></code> give the same
+value, and so does an <code class="docutils literal notranslate"><span class="pre">EntropyChain</span></code>, whose steps’ changes still add up. <code class="docutils literal notranslate"><span class="pre">adjust_for_chance=False</span></code> gives
+the plain estimate. The selectors keep the plain estimate, which their penalties and tests read.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">l_frame</span><span class="p">,</span> <span class="n">r_frame</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>                        <span class="c1"># about 0 if unrelated</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">(</span><span class="n">adjust_for_chance</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">l_frame</span><span class="p">,</span> <span class="n">r_frame</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>   <span class="c1"># about log2(N) here</span>
+</pre></div>
+</div>
+</section>
+<section id="entropychain">
+<h2>EntropyChain<a class="headerlink" href="#entropychain" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">H(X</span> <span class="pre">|</span> <span class="pre">Z)</span></code> and <code class="docutils literal notranslate"><span class="pre">I(X;</span> <span class="pre">Y</span> <span class="pre">|</span> <span class="pre">Z)</span></code> as variables join any of <code class="docutils literal notranslate"><span class="pre">X</span></code>, <code class="docutils literal notranslate"><span class="pre">Y</span></code> and <code class="docutils literal notranslate"><span class="pre">Z</span></code>, one step at a
+time. Each variable’s bins are fixed once, so all values come from one table, and the
+changes add up to the cumulative values.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">chain</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">EntropyChain</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>     <span class="c1"># the final count across X, Y and Z</span>
+<span class="n">chain</span><span class="o">.</span><span class="n">add_data</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>                   <span class="c1"># X grows: H(x)</span>
+<span class="n">chain</span><span class="o">.</span><span class="n">add_given</span><span class="p">(</span><span class="n">z1</span><span class="p">)</span>            <span class="c1"># Z grows: H(x | z1)</span>
+<span class="n">chain</span><span class="o">.</span><span class="n">add_given</span><span class="p">(</span><span class="n">z2</span><span class="p">)</span>            <span class="c1"># Z grows: H(x | z1, z2)</span>
+<span class="n">chain</span><span class="o">.</span><span class="n">add_target</span><span class="p">(</span><span class="n">y</span><span class="p">)</span>            <span class="c1"># Y grows: I(x; y | z1, z2)</span>
+
+<span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">chain</span><span class="o">.</span><span class="n">steps</span><span class="p">():</span>        <span class="c1"># the steps taken, in order, each a dict</span>
+    <span class="n">s</span><span class="p">[</span><span class="s2">"entropy"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>         <span class="c1"># H(X | Z) after the step, a Measure</span>
+    <span class="n">s</span><span class="p">[</span><span class="s2">"entropy_change"</span><span class="p">]</span>        <span class="c1"># what the step changed</span>
+    <span class="n">s</span><span class="p">[</span><span class="s2">"entropy"</span><span class="p">]</span><span class="o">.</span><span class="n">width_term</span>    <span class="c1"># the part of s["entropy"].value X's bin widths add</span>
+    <span class="n">s</span><span class="p">[</span><span class="s2">"information"</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>     <span class="c1"># I(X; Y | Z) after the step, a Measure</span>
+    <span class="n">s</span><span class="p">[</span><span class="s2">"information_change"</span><span class="p">]</span>
+    <span class="n">s</span><span class="p">[</span><span class="s2">"information"</span><span class="p">]</span><span class="o">.</span><span class="n">coverage</span>  <span class="c1"># of the step's full table</span>
+<span class="n">chain</span><span class="o">.</span><span class="n">peek_data</span><span class="p">(</span><span class="n">x2</span><span class="p">)</span>                 <span class="c1"># the dict the step add_data(x2) would record; also peek_given, peek_target</span>
+<span class="n">digits</span> <span class="o">=</span> <span class="n">chain</span><span class="o">.</span><span class="n">digitize</span><span class="p">(</span><span class="n">x2</span><span class="p">)</span>    <span class="c1"># bin once, then chain.peek_data(digits) or chain.add_data(digits) repeatedly</span>
+</pre></div>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>Change in <code class="docutils literal notranslate"><span class="pre">H(X</span> <span class="pre">|</span> <span class="pre">Z)</span></code></p></th>
+<th class="head"><p>Change in <code class="docutils literal notranslate"><span class="pre">I(X;</span> <span class="pre">Y</span> <span class="pre">|</span> <span class="pre">Z)</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">add_data(x)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">+H(x</span> <span class="pre">|</span> <span class="pre">X,</span> <span class="pre">Z)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">+I(x;</span> <span class="pre">Y</span> <span class="pre">|</span> <span class="pre">X,</span> <span class="pre">Z)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">add_given(z)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-I(X;</span> <span class="pre">z</span> <span class="pre">|</span> <span class="pre">Z)</span></code></p></td>
+<td><p>Either sign: <code class="docutils literal notranslate"><span class="pre">z</span></code> can explain shared information, or reveal an XOR</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">add_target(y)</span></code></p></td>
+<td><p>None</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">+I(X;</span> <span class="pre">y</span> <span class="pre">|</span> <span class="pre">Y,</span> <span class="pre">Z)</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each step dict holds <code class="docutils literal notranslate"><span class="pre">&quot;entropy&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">H(X</span> <span class="pre">|</span> <span class="pre">Z)</span></code>, a <code class="docutils literal notranslate"><span class="pre">Measure</span></code> whose coverage is that of the table
+of <code class="docutils literal notranslate"><span class="pre">X</span></code> and <code class="docutils literal notranslate"><span class="pre">Z</span></code>), <code class="docutils literal notranslate"><span class="pre">&quot;information&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">I(X;</span> <span class="pre">Y</span> <span class="pre">|</span> <span class="pre">Z)</span></code>, a <code class="docutils literal notranslate"><span class="pre">Measure</span></code> whose coverage is that of the table
+of <code class="docutils literal notranslate"><span class="pre">X</span></code>, <code class="docutils literal notranslate"><span class="pre">Y</span></code> and <code class="docutils literal notranslate"><span class="pre">Z</span></code>), <code class="docutils literal notranslate"><span class="pre">&quot;entropy_change&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;information_change&quot;</span></code> and the occupied group counts <code class="docutils literal notranslate"><span class="pre">&quot;n_groups_z&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;n_groups_xz&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;n_groups_yz&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;n_groups_xyz&quot;</span></code>.</p>
+<p>Values equal <code class="docutils literal notranslate"><span class="pre">Entropy</span></code> and <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code> on the same bins, to rounding, under every
+estimator. <code class="docutils literal notranslate"><span class="pre">plugin</span></code>, <code class="docutils literal notranslate"><span class="pre">miller_madow</span></code> and <code class="docutils literal notranslate"><span class="pre">jackknife</span></code> are sums of joint entropies; <code class="docutils literal notranslate"><span class="pre">chao_shen</span></code> and
+<code class="docutils literal notranslate"><span class="pre">nsb</span></code> do not add up, so they estimate within each value of <code class="docutils literal notranslate"><span class="pre">Z</span></code>. Values are raw and unclipped.</p>
+<p><strong>Deep chains:</strong> as <code class="docutils literal notranslate"><span class="pre">Z</span></code> grows, its groups shrink, <code class="docutils literal notranslate"><span class="pre">H(X</span> <span class="pre">|</span> <span class="pre">Z)</span></code> falls whatever the truth is, and
+<code class="docutils literal notranslate"><span class="pre">I(X;</span> <span class="pre">Y</span> <span class="pre">|</span> <span class="pre">Z)</span></code> shows information that is not there. Each step’s <code class="docutils literal notranslate"><span class="pre">s[&quot;information&quot;].coverage</span></code> is
+the warning. On a 6-state
+Markov chain with a <code class="docutils literal notranslate"><span class="pre">y</span></code> independent of everything (<code class="docutils literal notranslate"><span class="pre">profile_entropy_accuracy</span> <span class="pre">chainrule</span></code>, one
+data shape), <code class="docutils literal notranslate"><span class="pre">miller_madow</span></code> reported about <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">coverage</span></code> bits of false information at any N,
+down to coverage 0.8: 0.02 bits at 0.99, 0.11 at 0.9, 0.2 at 0.8. Below that it stops
+growing, so a small value at low coverage proves nothing. <code class="docutils literal notranslate"><span class="pre">nsb</span></code>, whose alphabet there is small
+and fully seen, stays within 0.04 bits of <code class="docutils literal notranslate"><span class="pre">H(x</span> <span class="pre">|</span> <span class="pre">d</span> <span class="pre">columns)</span></code> up to 7 columns at N = 1000, where
+<code class="docutils literal notranslate"><span class="pre">miller_madow</span></code> is 0.9 bits low, and reports at most 0.02 bits of false information.</p>
+<p><code class="docutils literal notranslate"><span class="pre">chain.peek_many(variables)</span></code> peeks at <code class="docutils literal notranslate"><span class="pre">digitize</span></code> results in parallel, and <code class="docutils literal notranslate"><span class="pre">chain.tally(bin,</span> <span class="pre">ids)</span></code>
+takes a column binned elsewhere and tallies it for the chain. A <code class="docutils literal notranslate"><span class="pre">digitize</span></code> result (an <code class="docutils literal notranslate"><span class="pre">EntropyChainVariable</span></code>) carries its
+<code class="docutils literal notranslate"><span class="pre">bin</span></code>, <code class="docutils literal notranslate"><span class="pre">ids</span></code>, <code class="docutils literal notranslate"><span class="pre">n_bins</span></code>, <code class="docutils literal notranslate"><span class="pre">n_inbound_bins</span></code>, <code class="docutils literal notranslate"><span class="pre">n_groups</span></code>, <code class="docutils literal notranslate"><span class="pre">entropy</span></code> and <code class="docutils literal notranslate"><span class="pre">coverage</span></code>, and <code class="docutils literal notranslate"><span class="pre">chain.degrees_of_freedom(x)</span></code> is the
+degrees of freedom of the table <code class="docutils literal notranslate"><span class="pre">peek_data(x)</span></code> measures (what <code class="docutils literal notranslate"><span class="pre">GainPenalty</span></code> charges). A step also holds the occupied group counts, and
+<code class="docutils literal notranslate"><span class="pre">min_group_rows</span></code> pools small bins within each group. A chain holds group ids, at 1 to 4 bytes per
+row and partition, plus a row list at 4 bytes per row where a partition is too sparse for a dense
+counter or is pooled. A chain of one variable holds no per-row state of its own.</p>
+<p>Bins come from <code class="docutils literal notranslate"><span class="pre">n_variables</span></code> by default, a <code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> gives them, and
+<code class="docutils literal notranslate"><span class="pre">types=&quot;discrete&quot;,</span> <span class="pre">scales=&quot;singleton&quot;,</span> <span class="pre">max_bin_count=vt.UNCAPPED</span></code> bins exactly.
+Per-feature parameters are read by <code class="docutils literal notranslate"><span class="pre">chain.digitize(column,</span> <span class="pre">feature=f)</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">chain.digitize_many(columns)</span></code> bins many columns in parallel, column <code class="docutils literal notranslate"><span class="pre">f</span></code> by entry <code class="docutils literal notranslate"><span class="pre">f</span></code>.</p>
+<p>A step never merges bins against another variable, since that breaks the sums. The
+supervised merge of <code class="docutils literal notranslate"><span class="pre">Entropy</span></code> and <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code> (<code class="docutils literal notranslate"><span class="pre">merge_against_target</span></code>) happens
+before the steps:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">chain.digitize_merged(columns,</span> <span class="pre">against)</span></code> bins each column and merges its bins against
+the joint value of the <code class="docutils literal notranslate"><span class="pre">digitize</span></code> results in <code class="docutils literal notranslate"><span class="pre">against</span></code>, as <code class="docutils literal notranslate"><span class="pre">Entropy</span></code> bins a given
+against the data. The results are untallied.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">chain.add_merged(data,</span> <span class="pre">target,</span> <span class="pre">given=())</span></code> fills an empty chain, merging the side with
+more occupied joint values against the other side and <code class="docutils literal notranslate"><span class="pre">given</span></code>. Categories that
+<code class="docutils literal notranslate"><span class="pre">digitize</span></code> grouped into one bin stay grouped here, where <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code> splits
+them first.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">Entropy</span></code>, <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code>, <code class="docutils literal notranslate"><span class="pre">KLDivergence</span></code>, <code class="docutils literal notranslate"><span class="pre">CrossEntropy</span></code> and the selectors take the same <code class="docutils literal notranslate"><span class="pre">types</span></code>,
+<code class="docutils literal notranslate"><span class="pre">scales</span></code> and <code class="docutils literal notranslate"><span class="pre">n_table_variables</span></code>. <code class="docutils literal notranslate"><span class="pre">vt.default_bin_count(n_rows,</span> <span class="pre">n_table_variables)</span></code> gives the
+inferred count.</p>
+</section>
+<section id="measuring-a-table-of-counts-counts">
+<h2>Measuring a table of counts (<code class="docutils literal notranslate"><span class="pre">counts=</span></code>)<a class="headerlink" href="#measuring-a-table-of-counts-counts" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span><span class="o">.</span><span class="n">value</span>                     <span class="c1"># 1.0 bit</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">(</span><span class="n">normalize</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">value</span>   <span class="c1"># 0.5</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">coverage</span>                  <span class="c1"># 1 - f1/N = 0.75</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">Entropy</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">]])</span><span class="o">.</span><span class="n">value</span>           <span class="c1"># H(x | given) = 0.0</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="p">[[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">]])</span><span class="o">.</span><span class="n">value</span> <span class="c1"># 1.0 bit</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"miller_madow"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="n">table</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>      <span class="c1"># bias-corrected</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="n">cube</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>                               <span class="c1"># cube[l][r][given]</span>
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">counts=</span></code> keyword measures a table of counts in place of rows. It gives what
+<code class="docutils literal notranslate"><span class="pre">Entropy</span></code> and <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code> give for rows binned into those cells, with the same
+<code class="docutils literal notranslate"><span class="pre">estimator</span></code> and <code class="docutils literal notranslate"><span class="pre">normalize</span></code> options and through the same core as rows. Counts must be
+non-negative integers; a table is a nested list or a numpy array. The result is a
+<code class="docutils literal notranslate"><span class="pre">Measure</span></code> whose <code class="docutils literal notranslate"><span class="pre">n_rows</span></code> is the total count and <code class="docutils literal notranslate"><span class="pre">coverage</span></code> that of the table’s cells.</p>
+<ul class="simple">
+<li><p><strong>Shapes:</strong> <code class="docutils literal notranslate"><span class="pre">Entropy.measure</span></code> reads shape <code class="docutils literal notranslate"><span class="pre">(x,)</span></code> for H(x) or <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">given)</span></code> for
+H(x | given); <code class="docutils literal notranslate"><span class="pre">MutualInformation.measure</span></code> reads <code class="docutils literal notranslate"><span class="pre">(l,</span> <span class="pre">r)</span></code> for I(l; r) or
+<code class="docutils literal notranslate"><span class="pre">(l,</span> <span class="pre">r,</span> <span class="pre">given)</span></code> for I(l; r | given). Other shapes raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, as does passing
+both data and <code class="docutils literal notranslate"><span class="pre">counts</span></code>.</p></li>
+<li><p><strong>Alphabet:</strong> zeros are allowed, so the shape is the alphabet: <code class="docutils literal notranslate"><span class="pre">&quot;nsb&quot;</span></code> reads the
+length of x, and <code class="docutils literal notranslate"><span class="pre">normalize</span></code> divides by its <code class="docutils literal notranslate"><span class="pre">log2</span></code> (for an information, by <code class="docutils literal notranslate"><span class="pre">log2</span></code> of
+the smaller of l’s and r’s lengths). <code class="docutils literal notranslate"><span class="pre">n_bins</span></code> and <code class="docutils literal notranslate"><span class="pre">n_inbound_bins</span></code> are that length.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">n_inbound_bins=</span></code>:</strong> with <code class="docutils literal notranslate"><span class="pre">counts</span></code>, each dimension’s in-bound count (an int, or a list with one
+entry per dimension), which a normalized value divides by <code class="docutils literal notranslate"><span class="pre">log2</span></code> of instead of the length: for a
+table of a <code class="docutils literal notranslate"><span class="pre">Bin</span></code>’s cells, its <code class="docutils literal notranslate"><span class="pre">n_inbound_bins()</span></code>. None means each dimension’s length.</p></li>
+<li><p><strong>Not binned:</strong> the binning options (and <code class="docutils literal notranslate"><span class="pre">Entropy.set_bins</span></code>) must be left unset;
+otherwise <code class="docutils literal notranslate"><span class="pre">measure</span></code> raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>.</p></li>
+<li><p>The values are not clipped: a bias-corrected <code class="docutils literal notranslate"><span class="pre">estimator</span></code> can come out slightly
+below 0 for a near-independent table.</p></li>
+</ul>
+</section>
+<section id="interaction-information">
+<h2>Interaction information<a class="headerlink" href="#interaction-information" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">r</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">interaction_information</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="c1"># interaction_information(a, b, y, estimator="miller_madow", min_coverage=0.99, seed=0, heldout_repeats=5,</span>
+<span class="c1">#                         groups=None, max_bin_count=None, types=None, scales=None, n_table_variables=0)</span>
+<span class="c1"># {"ii", "coverage", "coverage_rare_class", "ii_heldout", "is_reliable"}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">II</span> <span class="pre">=</span> <span class="pre">I(y;</span> <span class="pre">a,</span> <span class="pre">b)</span> <span class="pre">-</span> <span class="pre">I(y;</span> <span class="pre">a)</span> <span class="pre">-</span> <span class="pre">I(y;</span> <span class="pre">b)</span></code>, in bits: above 0 synergy, below 0 redundancy. All seven entropies come
+from one table, but where cells hold single rows <code class="docutils literal notranslate"><span class="pre">ii</span></code> still looks like synergy, even for a random <code class="docutils literal notranslate"><span class="pre">y</span></code>.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>When</p></th>
+<th class="head"><p>Read</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">r[&quot;is_reliable&quot;]</span></code> (both coverages at least <code class="docutils literal notranslate"><span class="pre">min_coverage</span></code>, 0.99)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r[&quot;ii&quot;]</span></code></p></td>
+<td><p>The value</p></td>
+</tr>
+<tr class="row-odd"><td><p>Not reliable, <code class="docutils literal notranslate"><span class="pre">r[&quot;ii_heldout&quot;]</span></code> above 0</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">r[&quot;ii_heldout&quot;]</span></code></p></td>
+<td><p>Synergy exists, and is larger than this</p></td>
+</tr>
+<tr class="row-even"><td><p>Not reliable, <code class="docutils literal notranslate"><span class="pre">r[&quot;ii_heldout&quot;]</span></code> at or below 0</p></td>
+<td><p>Nothing</p></td>
+<td><p>The data can’t tell</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ii_heldout</span></code> averages <code class="docutils literal notranslate"><span class="pre">heldout_repeats</span></code> random two-fold splits, seeded by <code class="docutils literal notranslate"><span class="pre">seed</span></code>, and is NaN unless <code class="docutils literal notranslate"><span class="pre">y</span></code> has two values.
+The bin arguments bin <code class="docutils literal notranslate"><span class="pre">a</span></code> and <code class="docutils literal notranslate"><span class="pre">b</span></code>; <code class="docutils literal notranslate"><span class="pre">y</span></code> is read by exact value. When rows repeat an entity, pass <code class="docutils literal notranslate"><span class="pre">groups=</span></code>, a column of entities,
+to keep its rows in one fold: otherwise a label shared within an entity carries over between the folds, and
+coverage can’t see that. The measurements are in the
+<a class="reference internal" href="../../cpp/api/info_theory.html#interaction-information"><span class="std std-ref">C++ page</span></a>.</p>
+</section>
+<section id="two-samples-kl-divergence-and-cross-entropy">
+<h2>Two samples: KL divergence and cross-entropy<a class="headerlink" href="#two-samples-kl-divergence-and-cross-entropy" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">kl</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">KLDivergence</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">)</span>
+<span class="n">kl</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="p">[[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">]])</span><span class="o">.</span><span class="n">value</span>                    <span class="c1"># log2(3)/2 bits; rows are cells, columns (P, Q)</span>
+<span class="n">kl</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">df_ref</span><span class="p">[</span><span class="s2">"x"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">df_new</span><span class="p">[</span><span class="s2">"x"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">KLDivergence</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"jackknife"</span><span class="p">,</span> <span class="n">smoothing</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">df_ref</span><span class="p">,</span> <span class="n">df_new</span><span class="p">)</span>   <span class="c1"># joint, same columns</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">KLDivergence</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">X_ref</span><span class="p">,</span> <span class="n">X_new</span><span class="p">,</span> <span class="n">axes_p</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">axes_q</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># a Var's features, paired by position</span>
+
+<span class="n">vt</span><span class="o">.</span><span class="n">CrossEntropy</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">)</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">counts</span><span class="o">=</span><span class="p">[[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">]])</span><span class="o">.</span><span class="n">value</span>      <span class="c1"># H(P) + D(P‖Q)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">KLDivergence</span></code> measures <code class="docutils literal notranslate"><span class="pre">D(P‖Q)</span></code> and <code class="docutils literal notranslate"><span class="pre">CrossEntropy</span></code> measures <code class="docutils literal notranslate"><span class="pre">H(P,</span> <span class="pre">Q)</span> <span class="pre">=</span> <span class="pre">−Σ</span> <span class="pre">P</span> <span class="pre">log2</span> <span class="pre">Q</span></code>, in
+bits. They are built like <code class="docutils literal notranslate"><span class="pre">Entropy</span></code> and <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code>: the same <code class="docutils literal notranslate"><span class="pre">estimator</span></code> and bin
+parameters, and a <code class="docutils literal notranslate"><span class="pre">measure</span></code> that takes the samples (<code class="docutils literal notranslate"><span class="pre">data_p</span></code>, <code class="docutils literal notranslate"><span class="pre">data_q</span></code>, <code class="docutils literal notranslate"><span class="pre">axes_p</span></code>,
+<code class="docutils literal notranslate"><span class="pre">axes_q</span></code>) or <code class="docutils literal notranslate"><span class="pre">counts=</span></code> and returns a <code class="docutils literal notranslate"><span class="pre">Measure</span></code>. There is no <code class="docutils literal notranslate"><span class="pre">normalize</span></code>, since neither
+has an upper bound to divide by. Neither is symmetric, and both are <code class="docutils literal notranslate"><span class="pre">inf</span></code> when a cell has
+<code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> and <code class="docutils literal notranslate"><span class="pre">q</span> <span class="pre">=</span> <span class="pre">0</span></code>, unless <code class="docutils literal notranslate"><span class="pre">smoothing</span></code> is positive.</p>
+<ul class="simple">
+<li><p><strong>Smoothing:</strong> a count added to each of <strong>Q’s</strong> cells only, so a cell P occupies and Q
+does not stays finite, while P stays the sample it is.</p></li>
+<li><p><strong>Estimators:</strong> <code class="docutils literal notranslate"><span class="pre">&quot;miller_madow&quot;</span></code> (the default; bias-corrected, can be slightly below
+0, unsmoothed only), <code class="docutils literal notranslate"><span class="pre">&quot;plugin&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;jackknife&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">&quot;chao_shen&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;nsb&quot;</span></code> raise.</p></li>
+<li><p><strong>One path:</strong> <code class="docutils literal notranslate"><span class="pre">CrossEntropy</span></code> is <code class="docutils literal notranslate"><span class="pre">Entropy</span></code>’s H(P) on P’s counts plus <code class="docutils literal notranslate"><span class="pre">KLDivergence</span></code>’s
+D(P‖Q) on the same cells, so <code class="docutils literal notranslate"><span class="pre">H(P,</span> <span class="pre">Q)</span> <span class="pre">=</span> <span class="pre">H(P)</span> <span class="pre">+</span> <span class="pre">D(P‖Q)</span></code> holds exactly under every
+estimator.</p></li>
+<li><p><strong>Bins:</strong> each feature pair is cut into one set of bins learned on the two samples
+together, with the bin parameters as for <code class="docutils literal notranslate"><span class="pre">Entropy</span></code>. <code class="docutils literal notranslate"><span class="pre">NaN</span></code> is a cell of its own.</p></li>
+<li><p><strong>Several features:</strong> two DataFrames need the same columns, in any order; two Vars
+along axes need as many features. Each pair is binned on its own, and the pairs are
+combined into joint cells.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">Measure</span></code>:</strong> <code class="docutils literal notranslate"><span class="pre">n_rows</span></code> is P’s rows, <code class="docutils literal notranslate"><span class="pre">coverage</span></code> Q’s, and <code class="docutils literal notranslate"><span class="pre">n_bins</span></code> the pooled bins.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">counts=</span></code>:</strong> shape <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">2)</span></code>, column 0 P’s counts and column 1 Q’s; <code class="docutils literal notranslate"><span class="pre">n_inbound_bins=</span></code> as above,
+reported as <code class="docutils literal notranslate"><span class="pre">Measure.n_inbound_bins</span></code>.</p></li>
+<li><p><strong>The bins themselves:</strong> <code class="docutils literal notranslate"><span class="pre">vt.pooled_digits(a,</span> <span class="pre">b)</span></code> returns the shared digitization (<code class="docutils literal notranslate"><span class="pre">ids</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span></code>’s
+rows then <code class="docutils literal notranslate"><span class="pre">b</span></code>’s, <code class="docutils literal notranslate"><span class="pre">n_bins</span></code>, <code class="docutils literal notranslate"><span class="pre">n_inbound_bins</span></code>, <code class="docutils literal notranslate"><span class="pre">log2_widths</span></code>).</p></li>
+</ul>
+<p>See the C++ <a class="reference internal" href="../../cpp/api/info_theory.html"><span class="std std-doc">info_theory</span></a> page for the formulas.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">iv</span></code> that <code class="docutils literal notranslate"><span class="pre">GroupEntropyGapSelector</span></code> reports is <code class="docutils literal notranslate"><span class="pre">D(T‖B)</span> <span class="pre">+</span> <span class="pre">D(B‖T)</span></code> with
+smoothing 0.5, in bits.</p>
+</section>
+<section id="feature-selectors">
+<h2>Feature selectors<a class="headerlink" href="#feature-selectors" title="Link to this heading">#</a></h2>
+<p>Three feature selectors are available. Each accepts <strong>either</strong> a raw <code class="docutils literal notranslate"><span class="pre">Var</span></code>
+(with axis arguments) <strong>or</strong> a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> (with column names); the form is
+chosen by the type of the first argument. While they run they draw a progress
+bar on stderr; <code class="docutils literal notranslate"><span class="pre">vt.set_show_progress(False)</span></code> turns the bars off for the whole
+process (<code class="docutils literal notranslate"><span class="pre">vt.is_progress_shown()</span></code> reads the setting).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">sel</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">MinEntropySelector</span><span class="p">()</span>
+<span class="n">sel</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"f1"</span><span class="p">,</span><span class="s2">"f2"</span><span class="p">],</span> <span class="n">y_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"y"</span><span class="p">])</span>   <span class="c1"># DataFrame form</span>
+<span class="n">sel</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">feature_axes</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">y</span><span class="o">=</span><span class="n">y</span><span class="p">,</span> <span class="n">y_axes</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>         <span class="c1"># Var form</span>
+<span class="n">sel</span><span class="o">.</span><span class="n">scores</span>
+
+<span class="n">vt</span><span class="o">.</span><span class="n">MaxMutualInformationSelector</span><span class="p">()</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">x_columns</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">],</span> <span class="n">y_columns</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">])</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MaxMutualInformationSelector</span><span class="p">(</span><span class="n">scoring</span><span class="o">=</span><span class="s2">"crossfit"</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"y"</span><span class="p">],</span>
+                                                          <span class="n">groups</span><span class="o">=</span><span class="n">card_ids</span><span class="p">)</span>   <span class="c1"># must also hold on unseen entities</span>
+<span class="c1"># MaxMutualInformationSelector(min_normalized_entropy=0.05, min_gain=1e-10,</span>
+<span class="c1">#                              estimator="miller_madow", adjust_for_chance=False,</span>
+<span class="c1">#                              penalty="none", false_pick_rate=0.05,</span>
+<span class="c1">#                              merge_against_target=True, min_group_rows=1, refinement="whole_feature",</span>
+<span class="c1">#                              max_bin_count=None,</span>
+<span class="c1">#                              target_bin_params=None, types=None, scales=None,</span>
+<span class="c1">#                              n_table_variables=0, scoring=None, min_coverage=0.99,</span>
+<span class="c1">#                              history_end=None, score_begin=None, score_end=inf,</span>
+<span class="c1">#                              missing="backoff", search="total", max_key_size=0,</span>
+<span class="c1">#                              min_relative_gain=0.05)</span>
+<span class="c1">#   history_end given -&gt; history mode (entity key search, see below); otherwise cell mode</span>
+<span class="c1"># MinEntropySelector(min_normalized_entropy=0.05, use_mrmr_pruning=False, use_cond_entropy_pruning=False,</span>
+<span class="c1">#                    redundancy_threshold=0.05, filter_sample_fraction=1.0, estimator="plugin", max_bin_count=None,</span>
+<span class="c1">#                    merge_against_target=True, min_group_rows=1, target_bin_params=None): its "mi"</span>
+<span class="c1">#   relevance follows the binning -- with merge_against_target=True (default) it equals</span>
+<span class="c1">#   MutualInformation(merge_against_target=True).measure(y, x).value</span>
+<span class="c1"># max_bin_count / types / scales may be per-feature (a list, or a dict keyed by</span>
+<span class="c1">#   candidate position); then give the target its own parameters, keyed as Bin.params:</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">MaxMutualInformationSelector</span><span class="p">(</span><span class="n">max_bin_count</span><span class="o">=</span><span class="p">[</span><span class="mi">50</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span> <span class="n">target_bin_params</span><span class="o">=</span><span class="p">{</span><span class="s2">"types"</span><span class="p">:</span> <span class="s2">"discrete"</span><span class="p">})</span>
+<span class="c1"># GroupEntropyGapSelector(max_target_entropy, apply_unconditioned_filter=False, min_normalized_entropy=0.0,</span>
+<span class="c1">#                         estimator="plugin", max_bin_count=None)</span>
+<span class="c1"># false_pick_rate: how often a round may pick a feature carrying nothing beyond the picks (both</span>
+<span class="c1">#   modes); each pick is tested against the round redone ceil(1 / false_pick_rate) - 1 times</span>
+<span class="c1">#   (19 by default) on null copies: every candidate's codes shuffled within each group of the</span>
+<span class="c1">#   picks so far (whole entities at a time with select()'s groups, else rows; one shuffle for all</span>
+<span class="c1">#   the candidates of a null round, so correlated columns cost no power), scored as the</span>
+<span class="c1">#   round scored it; 1 selects without the test</span>
+<span class="c1"># scoring: "plugin" (in sample, less penalty) or "crossfit" (log-loss saved on the other fold of</span>
+<span class="c1">#   select()'s groups, else of the rows; history mode: of the key groups); "automatic" (None, the</span>
+<span class="c1">#   default) means "crossfit" in history mode and when select() has groups, else "plugin"; scores</span>
+<span class="c1">#   carry "null_gain" (what the search finds on data carrying nothing) and "gain_beyond_null"</span>
+<span class="c1"># min_coverage: whole-feature rounds, in-sample scoring: a candidate whose table with y and the picks</span>
+<span class="c1">#   has Good-Turing coverage below it is out of the round, and so is a null copy of the pick test (0 turns it</span>
+<span class="c1">#   off). groups makes the test fair when rows repeat</span>
+<span class="c1">#   an entity (under either scoring); with "crossfit" it also requires a gain on entities the</span>
+<span class="c1">#   counts did not come from. "crossfit" with refinement="single_cut" raises.</span>
+<span class="c1"># refinement: 'whole_feature' (a round picks a feature, split by all its bins) or 'single_cut' (a round</span>
+<span class="c1">#   picks one label-aware cut of a feature; scores carry "threshold" or "left_values")</span>
+<span class="c1"># estimator / adjust_for_chance: how each gain I(X; y | picked) is estimated, as MutualInformation's</span>
+<span class="c1">#   (default "miller_madow", unadjusted: adjustment costs 5x per round); a step's "gain" is then MutualInformation's value given the picks</span>
+<span class="c1"># penalty: 'none', 'aic', 'bic' on the table's degrees of freedom (see the C++ docs, api/info_theory.md)</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">GroupEntropyGapSelector</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">target_values</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">baseline_values</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                                       <span class="n">x_columns</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">],</span> <span class="n">y_columns</span><span class="o">=</span><span class="p">[</span><span class="o">...</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>All three return the selected features (column names for the <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> form, indices
+for the <code class="docutils literal notranslate"><span class="pre">Var</span></code> form), best first, up to <code class="docutils literal notranslate"><span class="pre">k</span></code>.
+<code class="docutils literal notranslate"><span class="pre">sel.scores</span></code> holds the last call’s per-feature detail as a vector of maps:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Selector</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">scores</span></code> keys</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MinEntropySelector</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;index&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;h_norm&quot;</span></code>, plus <code class="docutils literal notranslate"><span class="pre">&quot;mi&quot;</span></code> when <code class="docutils literal notranslate"><span class="pre">y</span></code> is given</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;index&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;gain&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;cumulative_gain&quot;</span></code> (per pick), plus <code class="docutils literal notranslate"><span class="pre">&quot;p_value&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;null_gain&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;gain_beyond_null&quot;</span></code> when <code class="docutils literal notranslate"><span class="pre">false_pick_rate</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>, and <code class="docutils literal notranslate"><span class="pre">&quot;coverage&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;n_bins&quot;</span></code> of the step’s table (whole-feature rounds, in-sample scoring), or <code class="docutils literal notranslate"><span class="pre">&quot;threshold&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;left_values&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">refinement=&quot;single_cut&quot;</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroupEntropyGapSelector</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;index&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;h_target&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;h_baseline&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;gap&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;iv&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;rank_iv&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;rank_gap&quot;</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">&quot;index&quot;</span></code> is always a position: along <code class="docutils literal notranslate"><span class="pre">feature_axes</span></code> for the <code class="docutils literal notranslate"><span class="pre">Var</span></code> form, or
+within the resolved <code class="docutils literal notranslate"><span class="pre">x_columns</span></code> for the <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> form.</p>
+<p><strong>Migration (breaking).</strong> <code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code>’s <code class="docutils literal notranslate"><span class="pre">min_heldout_gain</span></code> keyword is gone,
+and <code class="docutils literal notranslate"><span class="pre">scores</span></code> no longer has <code class="docutils literal notranslate"><span class="pre">&quot;heldout_gain&quot;</span></code>. It ranked candidates in sample and then tried the
+best ones held out; now the gain itself is cross-fitted:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Before</p></th>
+<th class="head"><p>After</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector(min_heldout_gain=g)</span></code> + <code class="docutils literal notranslate"><span class="pre">groups=</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector(min_gain=g,</span> <span class="pre">scoring=&quot;crossfit&quot;)</span></code> + <code class="docutils literal notranslate"><span class="pre">groups=</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">false_pick_rate</span></code> now defaults to <code class="docutils literal notranslate"><span class="pre">0.05</span></code> (was <code class="docutils literal notranslate"><span class="pre">0.01</span></code>), in both modes.</p>
+</section>
+<section id="entity-keys-and-per-entity-aggregates">
+<h2>Entity keys and per-entity aggregates<a class="headerlink" href="#entity-keys-and-per-entity-aggregates" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code> has a second mode, <strong>history mode</strong>: it finds
+the columns whose joint value identifies an entity (a client, a card) whose
+label carries over from past rows to future ones. Passing <code class="docutils literal notranslate"><span class="pre">history_end</span></code>
+selects it (<code class="docutils literal notranslate"><span class="pre">score_begin</span></code> is then required). <code class="docutils literal notranslate"><span class="pre">EntityAggregateRanker</span></code> then
+ranks per-entity aggregates by what they add beyond that label history. Both
+work on a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> only. History rows have <code class="docutils literal notranslate"><span class="pre">time</span> <span class="pre">&lt;</span> <span class="pre">history_end</span></code>; the
+scored rows have <code class="docutils literal notranslate"><span class="pre">score_begin</span> <span class="pre">&lt;=</span> <span class="pre">time</span> <span class="pre">&lt;</span> <span class="pre">score_end</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">y</span></code> holds class labels: numbers, finite on the history and scored rows, two
+classes or more. The key groups’ label distributions get a
+Dirichlet-multinomial prior fitted to the history (beta-binomial for two
+classes).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">sel</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">MaxMutualInformationSelector</span><span class="p">(</span><span class="n">history_end</span><span class="o">=</span><span class="n">history_end</span><span class="p">,</span> <span class="n">score_begin</span><span class="o">=</span><span class="n">score_begin</span><span class="p">,</span>
+                                      <span class="n">score_end</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="s2">"inf"</span><span class="p">),</span> <span class="n">missing</span><span class="o">=</span><span class="s2">"backoff"</span><span class="p">,</span>
+                                      <span class="n">search</span><span class="o">=</span><span class="s2">"total"</span><span class="p">,</span> <span class="n">max_key_size</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">min_relative_gain</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
+<span class="n">key</span> <span class="o">=</span> <span class="n">sel</span><span class="o">.</span><span class="n">select_key</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="p">[</span><span class="s2">"card1"</span><span class="p">,</span> <span class="s2">"addr1"</span><span class="p">,</span> <span class="s2">"D1"</span><span class="p">],</span> <span class="s2">"isFraud"</span><span class="p">,</span> <span class="s2">"TransactionDT"</span><span class="p">,</span>
+                 <span class="n">counter_columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"D1"</span><span class="p">],</span> <span class="n">counter_unit</span><span class="o">=</span><span class="mf">86400.0</span><span class="p">)</span>   <span class="c1"># e.g. ["card1", "D1n", "addr1"]</span>
+<span class="n">sel</span><span class="o">.</span><span class="n">scores</span>                                                       <span class="c1"># per select_key() step</span>
+<span class="n">sel</span><span class="o">.</span><span class="n">entity_id_candidates</span>     <span class="c1"># single columns whose rho exceeds the key's: column, mi, coverage, rho</span>
+<span class="n">sel</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="p">[</span><span class="s2">"card1"</span><span class="p">,</span> <span class="s2">"addr1"</span><span class="p">,</span> <span class="s2">"D1n"</span><span class="p">],</span> <span class="s2">"isFraud"</span><span class="p">,</span> <span class="s2">"TransactionDT"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"D1"</span><span class="p">],</span> <span class="mf">86400.0</span><span class="p">)</span>
+<span class="c1"># read the frame once for many selectors (window layouts, searches):</span>
+<span class="n">cols</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">EntityKeyColumns</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="p">[</span><span class="s2">"card1"</span><span class="p">,</span> <span class="s2">"addr1"</span><span class="p">,</span> <span class="s2">"D1n"</span><span class="p">],</span> <span class="s2">"isFraud"</span><span class="p">,</span> <span class="s2">"TransactionDT"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"D1"</span><span class="p">],</span> <span class="mf">86400.0</span><span class="p">)</span>
+<span class="n">sel</span><span class="o">.</span><span class="n">select_key</span><span class="p">(</span><span class="n">cols</span><span class="p">);</span> <span class="n">sel</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="p">[</span><span class="s2">"card1"</span><span class="p">,</span> <span class="s2">"D1n"</span><span class="p">])</span>    <span class="c1"># cols.columns: the names, in the order given</span>
+<span class="c1"># binary y -&gt; mi, coverage, rate_unseen, rate_clean, rate_positive, n_keys, n_states,</span>
+<span class="c1">#             prior_a, prior_b, rho</span>
+<span class="c1"># more classes -&gt; mi, coverage, n_keys, n_states, rho,</span>
+<span class="c1">#                 rate_unseen (list: unseen rows' class rates), prior_alpha (list, per class)</span>
+
+<span class="n">ranker</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">EntityAggregateRanker</span><span class="p">(</span><span class="n">history_end</span><span class="p">,</span> <span class="n">score_begin</span><span class="p">,</span> <span class="n">score_end</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="s2">"inf"</span><span class="p">),</span>
+                                  <span class="n">missing</span><span class="o">=</span><span class="s2">"backoff"</span><span class="p">,</span> <span class="n">min_relative_gain</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span> <span class="n">max_key_size</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">ranker</span><span class="o">.</span><span class="n">rank_aggregates</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">key</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span> <span class="p">[</span><span class="s2">"TransactionAmt"</span><span class="p">,</span> <span class="s2">"C1"</span><span class="p">],</span> <span class="s2">"isFraud"</span><span class="p">,</span>
+                           <span class="s2">"TransactionDT"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"D1"</span><span class="p">],</span> <span class="mf">86400.0</span><span class="p">,</span> <span class="n">row_mode</span><span class="o">=</span><span class="s2">"transductive"</span><span class="p">)</span>
+<span class="n">r</span><span class="p">[</span><span class="s2">"ranking"</span><span class="p">]</span>   <span class="c1"># per aggregate: name, column, agg, cmi, mi, cmi_unseen, cmi_miller_madow, n_bins</span>
+<span class="n">r</span><span class="p">[</span><span class="s2">"picked"</span><span class="p">]</span>    <span class="c1"># greedy, non-redundant picks: name, cmi, total_mi</span>
+<span class="n">key</span> <span class="o">=</span> <span class="n">ranker</span><span class="o">.</span><span class="n">select_with_aggregates</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="p">[</span><span class="s2">"card1"</span><span class="p">,</span> <span class="s2">"addr1"</span><span class="p">,</span> <span class="s2">"D1"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"TransactionAmt"</span><span class="p">,</span> <span class="s2">"C1"</span><span class="p">],</span> <span class="s2">"isFraud"</span><span class="p">,</span>
+                                    <span class="s2">"TransactionDT"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"D1"</span><span class="p">],</span> <span class="mf">86400.0</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">ranker</span><span class="o">.</span><span class="n">scores</span>  <span class="c1"># per candidate key: score fields, columns, agg_gain, criterion = mi + agg_gain</span>
+</pre></div>
+</div>
+<p>The cell-mode parameters (<code class="docutils literal notranslate"><span class="pre">min_normalized_entropy</span></code> through <code class="docutils literal notranslate"><span class="pre">n_table_variables</span></code>) are not used
+in history mode, and the history ones not in cell mode; <code class="docutils literal notranslate"><span class="pre">penalty</span></code>,
+<code class="docutils literal notranslate"><span class="pre">false_pick_rate</span></code> and <code class="docutils literal notranslate"><span class="pre">scoring</span></code> serve both, as do <code class="docutils literal notranslate"><span class="pre">estimator</span></code> and <code class="docutils literal notranslate"><span class="pre">adjust_for_chance</span></code> under
+<code class="docutils literal notranslate"><span class="pre">scoring=&quot;plugin&quot;</span></code>. In history mode, <code class="docutils literal notranslate"><span class="pre">scoring=&quot;crossfit&quot;</span></code>
+(the default) cross-fits each key’s score per entity; <code class="docutils literal notranslate"><span class="pre">&quot;plugin&quot;</span></code> cuts and
+measures it on every scored row, under <code class="docutils literal notranslate"><span class="pre">estimator</span></code>, less <code class="docutils literal notranslate"><span class="pre">penalty</span></code>. Every pick, under every
+<code class="docutils literal notranslate"><span class="pre">search</span></code> (the seed included), passes the <code class="docutils literal notranslate"><span class="pre">false_pick_rate</span></code> test, and its
+<code class="docutils literal notranslate"><span class="pre">scores</span></code> entry carries <code class="docutils literal notranslate"><span class="pre">&quot;p_value&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;null_gain&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;gain_beyond_null&quot;</span></code> when <code class="docutils literal notranslate"><span class="pre">false_pick_rate</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>. Each mode’s methods
+raise on a selector of the other mode.</p>
+<p><code class="docutils literal notranslate"><span class="pre">counter_columns</span></code> add derived <code class="docutils literal notranslate"><span class="pre">&quot;&lt;name&gt;n&quot;</span></code> candidates (<code class="docutils literal notranslate"><span class="pre">floor(time</span> <span class="pre">/</span> <span class="pre">counter_unit)</span> <span class="pre">-</span> <span class="pre">round(value)</span></code>). <code class="docutils literal notranslate"><span class="pre">row_mode</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;transductive&quot;</span></code> (every row before
+<code class="docutils literal notranslate"><span class="pre">score_end</span></code>), <code class="docutils literal notranslate"><span class="pre">&quot;history&quot;</span></code> (history rows only) or <code class="docutils literal notranslate"><span class="pre">&quot;online&quot;</span></code> (per row, the
+entity’s strictly earlier rows). <code class="docutils literal notranslate"><span class="pre">missing</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;backoff&quot;</span></code> (default: a missing key
+value takes the history of the rows agreeing on the present key columns),
+<code class="docutils literal notranslate"><span class="pre">&quot;as_value&quot;</span></code> (a group of its own) or <code class="docutils literal notranslate"><span class="pre">&quot;unseen&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">search</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;total&quot;</span></code> (default:
+the best pair by score, then the column that raises the score most),
+<code class="docutils literal notranslate"><span class="pre">&quot;beyond_parts&quot;</span></code> (each step must add information beyond the key’s parts, so a
+segment shared with a part earns nothing) or <code class="docutils literal notranslate"><span class="pre">&quot;beyond_parts_rho&quot;</span></code>
+(<code class="docutils literal notranslate"><span class="pre">&quot;beyond_parts&quot;</span></code>, then a single column with a larger <code class="docutils literal notranslate"><span class="pre">rho</span></code> replaces the key).
+The scores, the cross-fitted gain, the searches and the three <code class="docutils literal notranslate"><span class="pre">row_mode</span></code> values are
+described in the C++ docs
+(<a class="reference internal" href="../../cpp/api/info_theory.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">../../cpp/api/info_theory.md</span></code></span></a>,
+<code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code> history mode and <code class="docutils literal notranslate"><span class="pre">EntityAggregateRanker</span></code>).</p>
+<p><strong>Migration (breaking).</strong> <code class="docutils literal notranslate"><span class="pre">vt.EntityKeySelector</span></code> no longer exists:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Before</p></th>
+<th class="head"><p>After</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">vt.EntityKeySelector(history_end=2,</span> <span class="pre">score_begin=2)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vt.MaxMutualInformationSelector(history_end=2,</span> <span class="pre">score_begin=2)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sel.select(...)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sel.select_key(...)</span></code> (on a history-mode selector <code class="docutils literal notranslate"><span class="pre">select</span></code> raises)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sel.score(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">sel.scores</span></code></p></td>
+<td><p>unchanged on the history-mode selector</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sel.rank_aggregates(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">sel.select_with_aggregates(...)</span></code></p></td>
+<td><p>the same calls on <code class="docutils literal notranslate"><span class="pre">vt.EntityAggregateRanker(history_end,</span> <span class="pre">score_begin,</span> <span class="pre">...)</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="indexing.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Indexing &amp; Assignment</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="io.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Reading and Writing Files</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#information-beyond-chance-adjust-for-chance">Information beyond chance (<code class="docutils literal notranslate"><span class="pre">adjust_for_chance</span></code>)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#entropychain">EntropyChain</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#measuring-a-table-of-counts-counts">Measuring a table of counts (<code class="docutils literal notranslate"><span class="pre">counts=</span></code>)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#interaction-information">Interaction information</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-samples-kl-divergence-and-cross-entropy">Two samples: KL divergence and cross-entropy</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-selectors">Feature selectors</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#entity-keys-and-per-entity-aggregates">Entity keys and per-entity aggregates</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/python/api/info_theory.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

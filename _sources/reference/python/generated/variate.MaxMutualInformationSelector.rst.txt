@@ -1,0 +1,32 @@
+﻿variate.MaxMutualInformationSelector
+====================================
+
+.. currentmodule:: variate
+
+.. autoclass:: MaxMutualInformationSelector
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~MaxMutualInformationSelector.__init__
+      ~MaxMutualInformationSelector.score
+      ~MaxMutualInformationSelector.select
+      ~MaxMutualInformationSelector.select_key
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~MaxMutualInformationSelector.entity_id_candidates
+      ~MaxMutualInformationSelector.scores
+   
+   

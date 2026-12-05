@@ -1,0 +1,520 @@
+# `Var` — Core Reference
+
+> Part of the [Python module map](../modules.md). See also
+> [`indexing.md`](indexing.md), [`operators.md`](operators.md).
+
+## Core concepts
+
+### `Var` — the universal dynamic type
+
+Every value, whether a number, string, list, or N-dimensional array, is represented as
+a `Var` object. Internally `Var` wraps the C++ `var` class, which uses
+`std::variant` to hold one of 20 possible types.
+
+```
+null   ninf  bool  int8  int16  int  int64  sizet
+float  double inf   nan  string  wstring  interval
+vector  tensor  tensorview  map  uset
+```
+
+`v.type` spells two of them differently: `'size_t'` and `'unordered_set'`.
+
+Python `int` → C++ `int64`, Python `float` → C++ `double`, Python `list` → C++ vector,
+Python `dict` → C++ map, `numpy.ndarray` → C++ tensor.
+
+### Copy semantics
+
+| Operation | Result |
+|-----------|--------|
+| `Var(other_var)`, `v.copy()`, `copy.copy(v)`, `copy.deepcopy(v)` | **Deep copy** — independent data (as C++ `var` copies) |
+| `pickle.loads(pickle.dumps(v))` | Deep copy through `vt.serialize` (a view comes back owned) |
+| `Var.from_pyvar(other)` | **Shallow copy** — shares underlying C++ shared_ptr |
+| `a = b` (Python assignment) | Python reference to same Var object |
+
+### Comparison returns Var, not bool
+
+All comparison operators (`==`, `<`, etc.) return a **`Var`** holding the result.
+For scalars this is a `Var(bool)`. For collections it is element-wise.
+
+```python
+result = Var(5) == Var(5)    # Var(True)
+bool(result)                 # True
+```
+
+Use `bool()` or `.value()` to extract a Python bool from scalar comparisons.
+`bool()` of a multi-element result raises `RuntimeError` (ambiguous, as in numpy);
+reduce it with `.all()` / `.any()` first.
+
+## Types and construction
+
+### Scalars
+
+```python
+Var(None)              # null
+Var(True)              # bool
+Var(False)             # bool
+Var(42)                # int64  (Python int always maps to int64)
+Var(3.14)              # double
+Var("hello")           # string (UTF-8)
+Var(float('inf'))      # +infinity
+Var(float('-inf'))     # -infinity
+Var(float('nan'))      # NaN (distinct from null)
+```
+
+### Vectors (heterogeneous lists)
+
+```python
+v = Var([1, 2.0, "three", None])       # from Python list
+v = vt.make_vector()                    # empty
+v = vt.make_vector([1, 2, 3])          # from iterable
+v = vt.make_vector(size=3, init=0)     # [0, 0, 0] (size alone: nulls)
+
+# append / extend
+v = vt.make_vector()
+v.append(10)           # append one element
+v(20)(30)              # chained append using __call__
+v.extend(Var([40, 50]))
+
+# nested vectors
+nested = Var([[1, 2, 3], [4, 5, 6]])
+```
+
+### Tensors (homogeneous N-dimensional arrays)
+
+```python
+# from numpy
+t = Var(np.array([[1, 2, 3], [4, 5, 6]]))
+
+# from factory functions
+t = vt.make_tensor([2, 3])          # shape [2,3], every element None
+t = vt.make_tensor([2, 3], 0)       # shape [2,3], filled with 0
+
+# filled tensors (compact; numeric dtypes as Var.cast names)
+t = vt.full(1.5, (2, 3))                          # double; full(7, n) is int64, full("a", n) classic
+z = vt.zeros((2, 3))                              # dtype default "int", as C++ (numpy: float64)
+o = vt.ones(4, dtype="double")
+t = vt.linspace(0.0, 1.0, 5)                      # [0, 0.25, 0.5, 0.75, 1.0]
+
+# from a nested list (a vector) or by joining tensors
+t = Var([[1, 2], [3, 4]]).to_tensor()             # 2x2 tensor; make_compact=True for typed storage
+t = vt.concatenate([t, Var(np.array([[5, 6]]))])  # numpy.concatenate: 3x2, axis=0 default
+w = vt.where(t > 2, t, 0)                         # numpy.where; a Python 0 is a weak scalar
+```
+
+### Maps (dict-like)
+
+```python
+m = Var({'a': 1, 'b': 2})             # from Python dict
+m = vt.make_map()                      # empty
+m = vt.make_map('key', 'value')        # with one entry
+
+m.add('x', 42)                         # insert, or replace the value of an existing key
+m('y', 99)                             # insert via __call__
+m['z'] = 3.14                          # insert via __setitem__
+```
+
+### Unordered sets
+
+```python
+s = Var({1, 2, 3})                     # from Python set
+s = vt.make_uset()                     # empty
+s = vt.make_uset([1, 2, 3])           # from iterable
+s.append(4)
+```
+
+See [`collections.md`](collections.md) for the rest of the `make_*` factory
+functions and collection-manipulating methods.
+
+## Type system reference
+
+### Type name and code
+
+```python
+v = Var(42)
+v.type             # 'int64'    (string property)
+v.type_code()      # 5          (integer, compare against module constants)
+```
+
+### Module-level type-code constants
+
+```python
+from variate import (
+    NULL_TYPE, NINF, BOOL, INT8, INT16, INT, INT64, SIZET,
+    FLOAT, DOUBLE, INF, NAN, STRING, WSTRING, INTERVAL,
+    VECTOR, TENSOR, TENSORVIEW, MAP, USET
+)
+# NAN is the type code; the NaN value is NAN_VAR
+
+v.type_code() == INT64   # True
+```
+
+### Type predicates
+
+```python
+v = Var([1, 2, 3])
+
+v.is_null()         # True if null
+v.is_inf()          # True if +∞
+v.is_ninf()         # True if -∞
+v.is_nan()          # True if NaN
+v.is_bool()         # True if bool
+v.is_int8()         # True if 8-bit int
+v.is_int16()        # True if 16-bit int
+v.is_int()          # True if 32-bit int (type_int, not int64)
+v.is_int64()        # True if 64-bit int
+v.is_sizet()        # True if size_t (unsigned 64-bit)
+v.is_float()        # True if 32-bit float
+v.is_double()       # True if 64-bit float
+v.is_string()       # True if UTF-8 string
+v.is_wstring()      # True if wide string
+v.is_interval()     # True if interval (pair)
+v.is_vector()       # True if vector
+v.is_tensor()       # True if owned tensor
+v.is_tensorview()   # True if tensor view (a non-owning view of a tensor)
+v.is_tensor_like()  # True if tensor or tensorview
+v.is_map()          # True if map (unordered)
+v.is_uset()         # True if unordered set
+
+v.is_missing()          # None or NaN
+v.is_close(w, rtol=1e-05, atol=1e-08, treat_nan_as_equal=False)   # one bool, as numpy.allclose; recurses
+v.is_close(w, ignore_dtype=True, max_edit_distance=0, ignore_case=False)   # the other options: strings may differ by that many edits
+
+# composite predicates
+v.is_numeric()      # True for int/float types and inf, ninf, nan (not bool)
+v.is_arithmetic()   # True for is_numeric() plus bool
+v.is_finite()       # True for bool and int/float types (not inf, ninf, nan)
+v.is_extendedtypes()# True for null, inf, ninf, nan
+v.is_collection()   # True for vector, tensor, tensorview, map, uset
+v.is_string_type()  # True for string or wstring
+v.is_vector_tensor()# True for a vector with uniform nesting, or a scalar (False for a tensor)
+```
+
+### Length and shape
+
+```python
+v = Var([1, 2, 3])
+len(v)              # 3         (Python __len__)
+v.len               # 3         (property)
+v.count()           # 3         (total element count)
+v.count(depth=1)    # count to given nesting depth
+v.count(max_count=2)  # stop counting at 2
+v.ndims()           # 1
+
+t = Var(np.zeros((2, 3, 4)))
+t.shape.value()     # [2, 3, 4]
+t.ndims()           # 3
+t.ndims(depth=1)    # 2 (the first depth + 1 dims)
+t.empty()           # False
+```
+
+## Data type optimisation
+
+The library can infer and compress element types within a collection.
+
+```python
+v = Var(["1", "2", "3", "4"])     # all strings
+v.optimize_dtype(modify_in_place=True)    # converts to numeric if possible
+v.dtype()                         # 'int8'  (smallest fitting type)
+
+v = Var([1, "1", "1.1", 5])
+v.optimize_dtype(modify_in_place=True)
+v.dtype()                         # 'double'  (mixed int/float strings → double)
+
+# non-modify_in_place
+v2 = v.optimize_dtype()
+
+# element-wise optimisation (each element independently)
+v.optimize_dtype_elementwise(modify_in_place=True)
+
+# inspect types
+v.dtypes()                        # Var vector of type strings per element
+v.dtypes().to_list()              # ['int8', 'double', ...]
+v.dtypes(depth=1)                 # to given depth
+
+v.dtype()                         # unified type as string
+v.dtype(depth=1)                  # at given depth
+v.dtype(skip_null=True)            # skip null and NaN elements (the default)
+v.dtype(depth=1, skip_null=True)
+```
+
+> **Deprecated:** `is_dtype_optimized()` and `is_element_dtype_optimized()`
+> have been removed. Inspect the result of `dtype()` / `dtypes()` instead.
+
+## Changing the element dtype — `cast`
+
+`optimize_dtype()` picks the narrowest dtype that fits the data; `cast()` converts
+to a dtype **you** name, preserving structure — a tensor stays a tensor, a map
+stays a map, only the elements change.
+
+```python
+v = Var([1.0, 2.0, 3.0])
+v.cast("int").to_list()          # [1, 2, 3]   (v itself is untouched)
+v.cast(INT8, modify_in_place=True)       # mutates v, returns v
+v.cast_inplace("double")         # alias for modify_in_place=True
+
+Var([1, 2, 3]).cast("string").to_list()   # ['1', '2', '3']
+```
+
+A cast is lossless and all or nothing: if any value does not fit the dtype it
+raises (with `ignore_error=True` that value stays as it is) and `v` is left
+unchanged. Strings that spell numbers convert as those numbers would
+(`"9223372036854775807"` to int64 is exact; `"1.5"` to int raises). Set
+elements or map keys that would become equal (`"1"` and `"01"`) raise; with
+`ignore_error=True`, and in `optimize_dtype()`, they keep their original
+values.
+
+The target accepts a name, a Python type (`float` is double, `int` is int64,
+`bool`, `str`), a NumPy dtype or scalar type (`np.float32`, `np.dtype("int16")`)
+or one of the module type-code constants. Names are case-insensitive: those
+`dtype()` returns, plus the obvious aliases:
+
+| accepted | dtype |
+|---|---|
+| `"bool"` | `BOOL` |
+| `"int8"`, `"int16"` | `INT8`, `INT16` |
+| `"int"`, `"int32"` | `INT` |
+| `"int64"`, `"long"` | `INT64` |
+| `"sizet"`, `"size_t"` | `SIZET` |
+| `"float"`, `"float32"` | `FLOAT` |
+| `"double"`, `"float64"` | `DOUBLE` |
+| `"string"`, `"str"` | `STRING` |
+
+so `v.cast(v.dtype())` round-trips. Another name, type or type code raises
+`ValueError` (a target that is none of these kinds, `TypeError`) — `cast`
+only targets the variant's own stored types.
+
+**`cast` is lossless-strict.** A value with no exact representation in the target
+raises rather than silently truncating:
+
+```python
+Var([1.7]).cast("int")                      # RuntimeError: element out of range
+Var([1.7]).cast("int", ignore_error=True)   # per-element failures swallowed
+```
+
+Pass `is_mapkey=True` to convert a map's keys instead of its values.
+
+### Promotion internals
+
+`optimize_dtype()` is the friendly entry point; `promote()` exposes the engine
+beneath it — cast every element to the smallest common dtype that fits them all.
+
+```python
+Var([1, 2, 3]).promote()              # rank computed for you
+Var([1, 2, 3]).promote(modify_in_place=True)  # mutates, returns self
+v.optimize_dtype_single_element()     # scalar counterpart, in place
+v.is_type_compatible()                # elements combinable without a type error
+v.is_type_compatible(other)           # ... against another value
+v.reserve(1000)                       # pre-size a vector-backed Var
+```
+
+`promote()`'s `rank` argument is a type-rank bitmask. Omitted, it is computed for
+you — with the container form for a collection and the scalar form otherwise;
+passing the scalar bitmask for a collection would promote everything to string.
+
+## Callbacks
+
+Six methods take a plain Python callable. The callable receives one element and
+returns its replacement (or, for `loc`/`loc_assign`, a truthy value to select it).
+
+```python
+v = Var([1.0, 2.0, 3.0])
+
+v.apply(lambda x: x * 2)              # new Var: [2.0, 4.0, 6.0]
+v.map(lambda x: x + 10)               # in place, returns self
+v.loc(lambda x: x > 1.5)              # select: [2.0, 3.0]
+v.loc_assign(lambda x: x > 1.5, 0.0)  # assign where true, returns self
+
+d = Var({'a': 1, 'b': 2})
+d.apply_map_key(lambda k: k.upper())  # new map with transformed keys
+d.map_map_key(lambda k: k.upper())        # same, in place
+```
+
+**These are an escape hatch, not a fast path.** Every element is converted to a
+Python object and back, so a callback costs roughly a thousand times a native
+elementwise operation. Anything expressible with the operators, `fillna`,
+`replace`, `cast` or a reduction should use those instead:
+
+```python
+v.apply(lambda x: x * 2)    # slow
+v * 2                       # same result, typed C++ kernel
+```
+
+Exceptions raised inside a callback propagate normally, with their original type
+and traceback — including on large vectors, where the C++ side runs the loop
+on OpenMP worker threads. `map` and `map_map_key` mutate in place, so a callback
+that raises part-way leaves earlier elements already updated; `apply`,
+`apply_map_key` and `loc` build a new value and leave the source untouched, and
+`loc_assign` runs its predicate on every element before it assigns anything, so
+a predicate that raises leaves the value unchanged.
+
+The `parallelApply` / `parallelMap` / `parallelReduce` variants are not exposed —
+see [`limitations.md`](../limitations.md).
+
+## Conversion to Python
+
+### `value(return_numpy=False)` — convert to native Python object
+
+| C++ type | Python result (`return_numpy=False`) | with `return_numpy=True` |
+|---------|----------------------------------|----------------------|
+| null | `None` | `None` |
+| inf | `float('inf')` | `float('inf')` |
+| ninf | `float('-inf')` | `float('-inf')` |
+| nan | `float('nan')` | `float('nan')` |
+| bool | `bool` | `bool` |
+| int8/16/32/64/sizet | `int` | `int` |
+| float/double | `float` | `float` |
+| string | `str` | `str` |
+| vector | `list` | `np.ndarray` (a ragged vector stays a `list`) |
+| tensor/tensorview | `list` (nested) | `np.ndarray` |
+| map | `dict` | `dict` |
+| uset | `set` | `set` |
+| interval | 2-`tuple` | 2-`tuple` |
+
+```python
+Var(42).value()                # 42
+Var("hi").value()              # 'hi'
+Var([1, 2, 3]).value()         # [1, 2, 3]
+Var({'a': 1}).value()          # {'a': 1}
+Var({1, 2, 3}).value()         # {1, 2, 3}
+
+t = Var(np.array([[1.0, 2.0], [3.0, 4.0]]))
+t.value()                      # [[1.0, 2.0], [3.0, 4.0]]
+t.value(return_numpy=True)         # np.ndarray, shape (2, 2)
+```
+
+### Convenience methods
+
+```python
+v.to_list()     # equivalent to v.value()
+m.to_dict()     # equivalent to m.value() for maps
+s.to_set()      # equivalent to s.value() for usets
+t.to_numpy()    # returns np.ndarray (a scalar gives a 0-d array)
+v.to_tensor()   # a Var tensor (make_compact=False, dict_max_ratio=0.5, as C++ var::to_tensor)
+```
+
+### `bool()` conversion
+
+```python
+bool(Var(None))           # False
+bool(Var(float('nan')))   # False
+bool(Var(0))              # False
+bool(Var(-1))             # True   (any non-zero number)
+bool(Var(float('inf')))   # True
+bool(Var("hi"))           # True   (non-empty string)
+bool(Var([]))             # False  (empty collection)
+bool(Var([5]))            # True   (one element: that element's truth value)
+bool(Var([1, 2]))         # raises RuntimeError (ambiguous, like numpy)
+```
+
+`not v`, `any()`, `all()`, `&` and `|` follow the same rule. Maps and sets are
+true when non-empty.
+
+### Numeric scalars as Python numbers
+
+```python
+float(Var(3))             # 3.0    (a bool, an integer, a float, NaN or ±inf; else TypeError)
+int(Var(-2.9))            # -2     (truncates toward zero; NaN / ±inf raise as int(float('nan')))
+range(Var(3))             # an integer or bool scalar is an index (__index__); a float raises TypeError
+f"{Var(3.14159):.2f}"     # '3.14' (a numeric or string scalar; an empty spec is str(v))
+round(Var(2.666), 2)      # 2.67   (Python's round of the value; a container: v.round())
+```
+
+## NumPy integration
+
+### Creating a `Var` from a numpy array
+
+```python
+import numpy as np
+
+arr1d = np.array([1.0, 2.0, 3.0])
+t1 = Var(arr1d)            # 1-D tensor, shape [3]
+
+arr2d = np.array([[1, 2, 3], [4, 5, 6]])
+t2 = Var(arr2d)            # 2-D tensor, shape [2, 3]
+
+arr3d = np.zeros((2, 3, 4))
+t3 = Var(arr3d)            # 3-D tensor, shape [2, 3, 4]
+```
+
+Supported numpy dtypes:
+
+| numpy dtype | C++ var type |
+|-------------|-------------|
+| `bool_` | bool |
+| `int8` | int8 |
+| `int16` | int16 |
+| `int32`, `intc` | int |
+| `int64`, `intp` | int64 |
+| `float16`, `float32` | float |
+| `float64` | double |
+| `uint64` | sizet |
+| `str_` | string |
+
+### Converting back to numpy
+
+```python
+t = Var(np.array([[1.0, 2.0], [3.0, 4.0]]))
+arr = t.to_numpy()                    # np.ndarray, shape (2, 2)
+arr = t.value(return_numpy=True)          # same
+arr = np.asarray(t)                   # the to_numpy() array, always a copy (copy=False raises ValueError)
+```
+
+### Arithmetic preserves tensor type
+
+```python
+a = Var(np.array([1.0, 2.0, 3.0]))
+b = Var(np.array([4.0, 5.0, 6.0]))
+
+(a + b).to_numpy()          # array([5., 7., 9.])
+(a * 2.0).to_numpy()        # array([2., 4., 6.])
+a.sqrt().to_numpy()         # array([1., 1.41, 1.73])
+a.sum(axis=0).value()       # 6.0
+```
+
+### Special numpy values
+
+| numpy value | becomes |
+|------------|---------|
+| `np.nan` | NaN (not null) |
+| `np.inf` | +infinity |
+| `-np.inf` | -infinity |
+
+A float array's NaN and ±inf are kept raw in the compact buffer and read back as
+NaN / inf / -inf, not as null.
+
+### Compact storage is kept
+
+A tensor from numpy, a file or a typed operation is usually held in compact storage (one
+typed buffer, or a string dictionary plus codes, with a mask for missing values). Reading
+it never converts it to one `Var` per element: iteration, indexing, `to_numpy()`,
+reductions (axis forms included), sorting, `median`/`quantile`, comparisons, `unique`,
+`take`, slicing and filtering a `Series` all leave it compact, and typed arithmetic
+(`+ - * /`, including `+=`; float32 `+ - * /` stay float32) returns compact results.
+Only callbacks that write elements in place (`map`) and writes into the tensor convert
+it. This affects memory and speed only, never values.
+## Module constants
+
+```python
+from variate import null, INF_VAR, NINF_VAR, NAN_VAR
+
+null.is_null()         # True
+INF_VAR.is_inf()       # True
+NINF_VAR.is_ninf()     # True
+NAN_VAR.is_nan()       # True
+
+null.value()           # None
+INF_VAR.value()        # float('inf')
+NINF_VAR.value()       # float('-inf')
+NAN_VAR.value()        # float('nan')
+```
+
+Type code constants (compare with `v.type_code()`):
+
+```python
+from variate import (
+    NULL_TYPE, NINF, BOOL, INT8, INT16, INT, INT64, SIZET,
+    FLOAT, DOUBLE, INF, NAN, STRING, WSTRING, INTERVAL,
+    VECTOR, TENSOR, TENSORVIEW, MAP, USET,
+)
+# NAN is the type code; the NaN value is NAN_VAR
+```

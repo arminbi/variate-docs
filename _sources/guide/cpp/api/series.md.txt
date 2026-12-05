@@ -1,0 +1,265 @@
+# Series
+
+Header: `c++/include/variate/data/series.hpp`
+Source: `c++/src/variate/data/series.cpp`
+
+`Series` is a polars-style **named 1-D column**: a `std::string` name plus an
+owned 1-D `Tensor<var>` held behind a `shared_ptr<var>`. That is byte-for-byte
+the representation a [`DataFrame`](dataframe.md) column already uses, which is
+what lets `DataFrame::get_column()` hand back a `Series` in O(1) by sharing the
+column rather than copying it.
+
+Nearly every method delegates to the matching `var` operation, so `Series` is a
+naming and frame-interop layer — not a second numeric engine.
+
+## No index
+
+There is **no row index**, matching `DataFrame` (and polars). Rows are
+positional. Two consequences:
+
+- Binary operations between two `Series` require **equal length** and throw
+  otherwise; they never align on labels. A `var` operand broadcasts instead.
+- There is no `.loc`-style label lookup — `operator[](size_t)` is positional.
+
+## Storage and copy semantics
+
+```cpp
+std::shared_ptr<var> _data;    // owned 1-D Tensor<var>
+std::string _name;
+```
+
+| Operation | Storage behavior |
+|---|---|
+| `DataFrame::get_column`, copy-construction, copy-assignment | O(1); **shares** the column with the source |
+| `clone()` | Deep copy; **detaches** |
+| `head`, `tail`, `slice`, `filter`, `take`, and every computed result | Materialize a new owned column, so the result never aliases the source |
+
+Because a copy shares storage, an in-place element write through one handle is
+visible through the other — the same rule `DataFrame::select` follows:
+
+```cpp
+Series a = df.get_column("amount");
+a.values()[0] = var(99.0);            // df["amount"][0] is now 99.0 as well
+Series b = df.get_column("amount").clone();
+b.values()[0] = var(-1.0);            // df is untouched
+```
+
+> **Implementation note.** `shared_ptr` does not propagate constness: inside a
+> `const` member, `_data->reverse()` selects `var`'s **non-const** overload and
+> mutates the column in place. Every read-only delegation therefore goes through
+> the private `_col()` accessor, which returns `const var&`. Keep new methods on
+> that path.
+
+## Construction
+
+```cpp
+Series s(make_vector({1.0, 2.0, 3.0}), "x");   // vector materialized to a 1-D tensor
+Series t(make_tensor({1.0, 2.0, 3.0}), "t");   // owned 1-D tensor adopted as-is
+Series empty;                                  // length 0, no name
+```
+
+The input must be column-shaped — a 1-D tensor, tensorview, or vector; views
+and vectors are materialized. Anything else, or any input with `ndims() != 1`,
+throws. That rule lives in one internal function, `data_detail::to_column_tensor()`
+(series.hpp), which `DataFrame` calls too.
+
+A column built from a vector (a Python list, `make_vector`) is stored as a
+NumPy array's column is, with the same values and dtypes:
+
+- values of one numeric dtype (nulls, NaN and ±inf allowed) are stored compact;
+- strings (nulls allowed) are dictionary-encoded when at most half of them
+  are distinct. A sample of up to 65536 evenly strided rows decides first, so
+  a mostly-distinct string column costs no wasted pass;
+- anything else, such as mixed dtypes, stays classic.
+
+A tensor passed in is adopted as it is.
+
+## Metadata
+
+| Method | Returns |
+|---|---|
+| `name()` | the column name |
+| `rename(name)` | `Series&`, re-labelled |
+| `len()` | element count |
+| `count()` | number of non-missing values (`len() - null_count()`) |
+| `empty()` | `len() == 0` |
+| `shape()` | vector `var` `{len}` |
+| `dtypes()` | per-element type names |
+| `values()` | `const var&` / `var&` — the underlying column |
+
+## Access and row operations
+
+```cpp
+const var v = s[2];                   // element (positional; throws out of range)
+Series sub = s[Slice(1, 4)];          // sliced Series
+Series h   = s.head(5), t = s.tail(5);
+Series w   = s.slice(offset, length); // clamped, never throws on overrun
+Series f   = s.filter(s.values() > var(3.0));   // 1-D boolean mask, len() long
+Series g   = s.take({4, 0, 2});       // gather by row position
+Series r   = s.reverse();
+```
+
+`take()` is the primitive under the row operations and preserves a compact
+column (`Tensor::take` gathers on the typed buffer); slicing and `filter`
+(its mask read by `mask_true_rows`, so a compact mask is not promoted
+either) go through it.
+
+`operator[](size_t)` returns a **`const var` by value**. By value because a
+compact column stores typed scalars rather than materialized `var`s, so there
+is nothing to reference; `const` because that turns `s[0] = v` — which would
+assign to a temporary and silently do nothing — into a compile error. Write
+through `values()`: `s.values()[0] = v`, or on a frame, `df.column("x")[0] = v`.
+
+## Transforms
+
+`apply(fn)` / `map_elements(fn)`, `cast<T>()`, `abs()`, `sqrt()`, `exp()`,
+`log()`, `round()`, `clip(lo, hi)`, `power(exponent)`, `cut(breaks, labels)` (right-closed
+labeled buckets; the same labeler as `Expr::cut`). All keep the name.
+
+## Nulls
+
+"Missing" means `none` or NaN (`var::is_missing()`).
+
+| Method | Meaning |
+|---|---|
+| `is_null()` | boolean-mask `Series` of missing cells (a compact `bool` column) |
+| `null_count()` | number of missing cells |
+| `fillna(value)` | `none` and NaN replaced |
+| `drop_nulls()` | rows with `none` or NaN removed |
+
+`is_null()`, `null_count()` and `drop_nulls()` read the missing flags
+straight from the column's storage, so a compact column of any kind is
+never promoted just to be inspected.
+
+## Reductions
+
+`sum`, `prod`, `mean`, `min`, `max`, `std`, `variance`, `median`, `mode`,
+`skewness`, `kurtosis`, `quantile(q)` — each taking `skip_null` (skipping `none` and NaN;
+`kurtosis(use_excess = true, skip_null = true)` takes it second), plus
+`nunique()`, `count()`. An empty Series, or with `skip_null` an all-missing one, gives `none`
+(`sum` 0, `prod` 1, `count()` 0). `std` and `variance` also take `ddof` (default 0, numpy's: divisor
+`n - ddof`), and `covariance(other, ddof)` defaults to `ddof = 1`.
+
+Two deliberate differences from the underlying `var` methods:
+
+- **`skip_null` defaults to `true`** here (`var` defaults to `false`), matching
+  `DataFrame::GroupBy::agg` and pandas/polars expectations.
+- **`quantile(double q)` takes a fraction in `[0, 1]` and returns a single
+  interpolated value**, the pandas/polars meaning. It delegates straight to
+  `var::quantile(double)`, which shares that definition; it is *not*
+  `var::quantile_edges(float)`, which returns the whole curve of `q + 1` cut
+  points (`var::quantile_edges(4)` gives the five quartile boundaries).
+  Either way it interpolates linearly between the bracketing order statistics
+  via `var::nth_element`, so it partial-sorts rather than sorting the column.
+
+## Ordering and distinct
+
+```cpp
+Series sorted = s.sort(/*is_ascending=*/true);
+var perm      = s.argsort(true);        // stable row positions
+bool ordered  = s.is_sorted();
+Series ranked = s.rank();
+Series u      = s.unique();             // first-appearance order
+Series us     = s.unique(/*sort_result=*/true);   // value order, missing values last
+var counts    = s.value_counts();       // map: value -> count
+```
+
+`unique()` deliberately does **not** delegate to `var::unique()`, which returns
+a `uset` with unspecified iteration order. A `Series` is ordered, so it keeps
+first-appearance order (pandas' `unique()` semantics) and gathers through
+`take()`, preserving a compact column. A nullable-dictionary-encoded string
+column gets its own first-appearance tally (mirroring the compact-string one,
+plus a `seen_null` flag since the dictionary carries no null entry) rather
+than falling through to `take()`'s generic path.
+
+A compact column with few distinct values (at most one per 8 rows, any
+compact kind, nulls and NaN included) reads its cached factorization instead
+(see "Factorization cache" in [`core.md`](core.md)). The rows are scanned only
+until every distinct value has been seen, to rebuild first-appearance order.
+`unique()` and `factorize()` on such a column cost about one pass the first
+time and almost nothing after. `sort_result = true` sorts only the distinct
+values.
+
+```cpp
+auto [codes, uniques] = s.factorize();          // first-appearance order
+auto [sorted_codes, sorted_uniques] = s.factorize(/*sort_result=*/true);
+```
+
+`factorize(sort = false)` returns dense integer codes and the distinct values
+they index: `codes` is a 1-D int64 tensor with `codes[i]` in
+`[0, uniques.len())`, and `uniques[codes[i]]` is row `i`'s value. Values match
+as `unique()` matches them (`var::is_same`: exactly, by value across dtypes,
+so `5` and `5.0` are one value, `0.1f` and `0.1` two), except that every
+missing value (`none` or NaN) shares one code, whose unique is the first
+missing value. With `sort = false` the codes follow first appearance (pandas'
+`factorize`); with `sort = true` they follow value order
+(`var::less_var_key`), the missing code last. A dictionary-encoded string
+column is coded from its dictionary codes, and a compact numeric column is
+hashed on its typed buffer, so neither is boxed into `var`s. Digitizing with
+an exact `Bin` (`BinParams::exact()`, [`histogram.md`](histogram.md)) also
+gives one code per distinct value, but in bin order and keeping dtypes apart;
+use `factorize` when all you need are codes.
+
+## Cumulative and pairwise
+
+`cumsum`, `cumprod`, `cummax`, `cummin` (each taking `skip_null`), `diff(n)`,
+plus `covariance(other)` and `correlation(other, method)` — the pairwise pair
+being length-checked like the operators.
+
+## Operators
+
+Arithmetic `+ - * /` comes in three forms:
+`Series op Series` (length-checked), `Series op var`, and `var op Series`
+(broadcast). A native number operand (`s + 1`, `2.0 * s`) is a weak scalar
+(`var::weak_scalar`) that takes the column's dtype, so an `int8` column `+ 1`
+stays `int8`. Comparisons `== != < <= > >=` have only the Series-on-the-left
+forms (`Series op Series`, `Series op var`). Comparisons stay **element-wise** and yield a boolean `Series` —
+use `var`'s bool-returning helpers (`less`, `equal`, …) when a single `bool` is
+what you want. Logical `&&` / `||` (`Series op Series`, `Series op var`)
+combine masks element-wise through `var`'s `&&` / `||` (no short circuit):
+`df.filter(((df["t"] >= var(t1)) && (df["t"] < var(t2))).values())`. Unary
+`!s` (logical not) and `~s` (numpy invert: a missing value stays missing, a
+float column throws, as `var`'s `~`; Python's `~s`) negate a mask under the
+same name. The
+result takes the `Series` operand's name; with two of them, the left one wins.
+
+## Printing
+
+```cpp
+std::cout << s;
+// shape: (5,)
+// +---+
+// | n |
+// +---+
+// | 1 |
+// ...
+```
+
+A tall `Series` collapses to head/tail halves with an ellipsis row. The limits
+are the process-wide `print_max_rows` / `print_max_cell` declared in this
+header, reachable under their historical names `DataFrame::max_print_rows` /
+`_cols` / `_cell` (which are references bound to them) and settable for a scope
+with `DataFrame::PrintConfig`. `Series` and `DataFrame` therefore always print
+under one setting, through the shared `data_detail::render_box` renderer.
+
+## DataFrame interop
+
+`DataFrame::operator[](name)` returns a Series too — `get_column` is just the
+explicit spelling of it.
+
+```cpp
+Series col = df["amount"];                   // O(1), shares storage
+Series same = df.get_column("amount");       // identical
+Series c2  = df.get_column(1);               // by position
+df.with_column((col * var(2.0)).rename("amount_x2"));   // add or replace by name
+DataFrame built(std::vector<Series>{a, b});  // frame from Series, each named
+```
+
+`with_column` throws on an unnamed `Series` or a height mismatch; the
+`std::vector<Series>` constructor gives an unnamed column the positional
+default `"column_i"` (or its first free variant `"column_i_1"`, ... when a named
+Series already uses that name).
+
+The dependency edge is one-way — `dataframe.hpp` includes `series.hpp`, never
+the reverse — which keeps `series.cpp` free of Apache Arrow, so `Series` builds
+and tests in an Arrow-less configuration.

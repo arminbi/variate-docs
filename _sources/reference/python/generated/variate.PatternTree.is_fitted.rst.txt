@@ -1,0 +1,6 @@
+﻿variate.PatternTree.is\_fitted
+==============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PatternTree.is_fitted

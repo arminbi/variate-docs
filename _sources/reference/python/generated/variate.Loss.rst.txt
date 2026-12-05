@@ -1,0 +1,32 @@
+﻿variate.Loss
+============
+
+.. currentmodule:: variate
+
+.. autoclass:: Loss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Loss.__init__
+      ~Loss.gradients
+      ~Loss.loss
+      ~Loss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Loss.name
+      ~Loss.params
+   
+   

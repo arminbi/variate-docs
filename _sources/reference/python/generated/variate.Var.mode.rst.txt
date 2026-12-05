@@ -1,0 +1,6 @@
+﻿variate.Var.mode
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.mode

@@ -1,0 +1,67 @@
+﻿variate.DataFrame
+=================
+
+.. currentmodule:: variate
+
+.. autoclass:: DataFrame
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~DataFrame.__init__
+      ~DataFrame.argsort
+      ~DataFrame.clone
+      ~DataFrame.column
+      ~DataFrame.concat_columns
+      ~DataFrame.concat_rows
+      ~DataFrame.corrcoef
+      ~DataFrame.cov
+      ~DataFrame.drop
+      ~DataFrame.factorize
+      ~DataFrame.filter
+      ~DataFrame.from_io
+      ~DataFrame.from_pandas
+      ~DataFrame.from_polars
+      ~DataFrame.from_series
+      ~DataFrame.get_column
+      ~DataFrame.groupby
+      ~DataFrame.has_column
+      ~DataFrame.head
+      ~DataFrame.height
+      ~DataFrame.join
+      ~DataFrame.read_csv
+      ~DataFrame.read_parquet
+      ~DataFrame.rename
+      ~DataFrame.row
+      ~DataFrame.save_csv
+      ~DataFrame.save_parquet
+      ~DataFrame.select
+      ~DataFrame.slice
+      ~DataFrame.sort
+      ~DataFrame.stratified_split
+      ~DataFrame.tail
+      ~DataFrame.take
+      ~DataFrame.to_pandas
+      ~DataFrame.to_polars
+      ~DataFrame.to_tensor
+      ~DataFrame.value_counts
+      ~DataFrame.width
+      ~DataFrame.with_column
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~DataFrame.columns
+      ~DataFrame.shape
+   
+   

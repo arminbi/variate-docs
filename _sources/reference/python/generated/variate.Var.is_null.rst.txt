@@ -1,0 +1,6 @@
+﻿variate.Var.is\_null
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_null

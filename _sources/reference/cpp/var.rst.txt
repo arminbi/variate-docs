@@ -1,0 +1,273 @@
+The var type
+============
+
+The dynamic value type and its factories: ``#include <variate/core/var.hpp>``.
+
+A ``var`` holds a scalar (bool, an integer or floating dtype, ``+-inf``, ``NaN``, ``none``, a
+string), an interval, a vector, a tensor or tensor view, a map or an unordered set. Arithmetic,
+comparisons, reductions and statistics are element-wise on collections, with NumPy broadcasting.
+A missing value is ``none`` or ``NaN``: every ordering comparison with one is false, and the
+reductions take a ``skip_null`` flag that skips them.
+
+Conventions worth knowing:
+
+- Comparisons: the operators (``==``, ``<``, ...) build a ``var`` and stay element-wise on
+  tensors. When only a ``bool`` is needed, use ``less()``, ``less_equal()``, ``greater()``,
+  ``greater_equal()``, ``equal()`` and ``not_equal()``. ``operator bool()`` is explicit.
+- Iterators: the axis, cross-axis and flatten iterators share one set of coordinate accessors,
+  ``coordinates()`` (full N-d), ``positions()`` (one per iterated axis), ``axes()`` (the iterated
+  axes) and ``linearPosition()`` (the flat cursor).
+- Conversion: ``get_value_as<T>()`` extracts a native value (lossless-checked);
+  ``cast<T>()`` changes the element dtype and keeps the structure; ``to_tensor()``,
+  ``to_vector()``, ``to_tensorview()`` and ``to_interval()`` change the container kind.
+- ``make_tensor({2, 3})`` is the 1-D tensor ``{2, 3}``; an empty 2x3 tensor is
+  ``make_tensor(std::vector<size_t>{2, 3})``.
+
+var
+---
+
+.. doxygenclass:: variate::var
+   :members:
+
+Lazy comparison iterator
+------------------------
+
+.. doxygenclass:: variate::BinaryOperatorIterator
+   :members:
+
+Predefined values
+-----------------
+
+.. doxygenvariable:: variate::none
+
+.. doxygenvariable:: variate::NaN
+
+.. doxygenvariable:: variate::inf
+
+.. doxygenvariable:: variate::ninf
+
+.. doxygenvariable:: variate::epsilon_float
+
+.. doxygenvariable:: variate::epsilon_double
+
+Vector factories
+----------------
+
+.. doxygenfunction:: variate::make_vector()
+
+.. doxygenfunction:: variate::make_vector(const var&)
+
+.. doxygenfunction:: variate::make_vector(const T)
+
+.. doxygenfunction:: variate::make_vector(const std::initializer_list<T>&)
+
+.. doxygenfunction:: variate::make_vector(const std::initializer_list<std::initializer_list<T>>&)
+
+.. doxygenfunction:: variate::make_vector(const std::initializer_list<std::initializer_list<std::initializer_list<T>>>&)
+
+.. doxygenfunction:: variate::make_vector(const Args&...)
+
+.. doxygenfunction:: variate::make_vector_sized(size_t)
+
+.. doxygenfunction:: variate::make_vector_sized(size_t, const var&)
+
+.. doxygenfunction:: variate::make_vector_like
+
+.. doxygenfunction:: variate::make_vector_tensor(const std::vector<size_t>&)
+
+.. doxygenfunction:: variate::make_vector_tensor(const std::vector<size_t>&, const var&)
+
+.. doxygenfunction:: variate::make_vector_tensor(const var&)
+
+.. doxygenfunction:: variate::make_vector_tensor(const var&, const var&)
+
+.. doxygenfunction:: variate::concat(const var&)
+
+.. doxygenfunction:: variate::concat(const var&, const Args&...)
+
+Tensor factories
+----------------
+
+.. doxygenfunction:: variate::make_tensor(const std::vector<size_t>&)
+
+.. doxygenfunction:: variate::make_tensor(const std::vector<size_t>&, const var&)
+
+.. doxygenfunction:: variate::make_tensor(const S&)
+
+.. doxygenfunction:: variate::make_tensor(const S&, const var&)
+
+.. doxygenfunction:: variate::make_tensor(const var::tensor_type&)
+
+.. doxygenfunction:: variate::make_tensor(const var::tensorview_type&)
+
+.. doxygenfunction:: variate::make_tensor(const std::initializer_list<T>&)
+
+.. doxygenfunction:: variate::make_tensor(const std::initializer_list<std::initializer_list<T>>&)
+
+.. doxygenfunction:: variate::make_tensor(const std::initializer_list<std::initializer_list<std::initializer_list<T>>>&)
+
+.. doxygenfunction:: variate::make_tensor_like
+
+.. doxygenfunction:: variate::concatenate
+
+.. doxygenfunction:: variate::full(const T&, std::vector<size_t>)
+
+.. doxygenfunction:: variate::full(const T&, size_t, const Args...)
+
+.. doxygenfunction:: variate::zeros(std::vector<size_t>)
+
+.. doxygenfunction:: variate::zeros(size_t, const Args...)
+
+.. doxygenfunction:: variate::ones(std::vector<size_t>)
+
+.. doxygenfunction:: variate::ones(size_t, const Args...)
+
+.. doxygenfunction:: variate::from_buffer
+
+.. doxygenfunction:: variate::zerosWithShape
+
+.. doxygenfunction:: variate::onesWithShape
+
+.. doxygenfunction:: variate::linspace
+
+Map, set and interval factories
+-------------------------------
+
+.. doxygenfunction:: variate::make_map()
+
+.. doxygenfunction:: variate::make_map(const var&)
+
+.. doxygenfunction:: variate::make_map(const var&, const var&)
+
+.. doxygenfunction:: variate::make_map(const T&, const var&)
+
+.. doxygenfunction:: variate::make_map(const var&, const U&)
+
+.. doxygenfunction:: variate::make_map(const T&, const U&)
+
+.. doxygenfunction:: variate::make_map(const std::map<T, U>&)
+
+.. doxygenfunction:: variate::make_uset()
+
+.. doxygenfunction:: variate::make_uset(const var&)
+
+.. doxygenfunction:: variate::make_uset(const T)
+
+.. doxygenfunction:: variate::make_uset(const std::vector<T>&)
+
+.. doxygenfunction:: variate::make_uset(const std::initializer_list<T>&)
+
+.. doxygenfunction:: variate::make_uset(const Args&...)
+
+.. doxygenfunction:: variate::make_uset_sized
+
+.. doxygenfunction:: variate::make_interval()
+
+.. doxygenfunction:: variate::make_interval(const var&, const var&)
+
+.. doxygenfunction:: variate::make_interval(const T&, const U&)
+
+Conversion to standard containers
+---------------------------------
+
+.. doxygenfunction:: variate::to_std_vector
+
+.. doxygenfunction:: variate::to_std_map
+
+Sorting
+-------
+
+.. doxygenfunction:: variate::sort(const var&, bool)
+
+.. doxygenfunction:: variate::sort(const var&, const std::function<var(const var&)>&, bool)
+
+.. doxygenfunction:: variate::sort(const var&, int, bool)
+
+.. doxygenfunction:: variate::sort(const var&, int, const std::function<var(const var&)>&, bool)
+
+.. doxygenfunction:: variate::sort(const var&, const std::vector<int>&, bool)
+
+.. doxygenfunction:: variate::sort(const var&, const std::vector<int>&, const std::function<var(const var&)>&, bool)
+
+.. doxygenfunction:: variate::argsort(const var&, bool)
+
+.. doxygenfunction:: variate::argsort(const var&, const std::function<var(const var&)>&, bool)
+
+.. doxygenfunction:: variate::argsort(const var&, int, bool)
+
+.. doxygenfunction:: variate::argsort(const var&, int, const std::function<var(const var&)>&, bool)
+
+.. doxygenfunction:: variate::argsort(const var&, const std::vector<int>&, bool)
+
+.. doxygenfunction:: variate::argsort(const var&, const std::vector<int>&, const std::function<var(const var&)>&, bool)
+
+Statistics
+----------
+
+.. doxygenfunction:: variate::min(const var&, const var&)
+
+.. doxygenfunction:: variate::max(const var&, const var&)
+
+.. doxygenfunction:: variate::min(const var&, const T&)
+
+.. doxygenfunction:: variate::min(const T&, const var&)
+
+.. doxygenfunction:: variate::max(const var&, const T&)
+
+.. doxygenfunction:: variate::max(const T&, const var&)
+
+.. doxygenfunction:: variate::covariance(const var&, const var&)
+
+.. doxygenfunction:: variate::correlation(const var&, const var&, const std::string&)
+
+.. doxygenfunction:: variate::cov(const var&)
+
+.. doxygenfunction:: variate::corrcoef(const var&)
+
+.. doxygenfunction:: variate::value_counts
+
+Printing
+--------
+
+.. doxygenfunction:: variate::operator<<(std::ostream&, const var&)
+
+.. doxygenfunction:: variate::operator<<(std::wostream&, const var&)
+
+Operators with a native left operand
+------------------------------------
+
+At global scope: ``value OP v`` for a native ``value``. Comparisons box ``value`` as
+``var(value)``; arithmetic boxes it as a weak scalar (``var::weak_scalar()``), so ``1 + x`` keeps
+``x``'s dtype. The compound assignments update the native value with ``v.get_value_as<T>()``.
+
+.. doxygenfunction:: operator==(const T&, const variate::var&)
+
+.. doxygenfunction:: operator!=(const T&, const variate::var&)
+
+.. doxygenfunction:: operator<(const T&, const variate::var&)
+
+.. doxygenfunction:: operator<=(const T&, const variate::var&)
+
+.. doxygenfunction:: operator>(const T&, const variate::var&)
+
+.. doxygenfunction:: operator>=(const T&, const variate::var&)
+
+.. doxygenfunction:: operator+(const T&, const variate::var&)
+
+.. doxygenfunction:: operator-(const T&, const variate::var&)
+
+.. doxygenfunction:: operator*(const T&, const variate::var&)
+
+.. doxygenfunction:: operator/(const T&, const variate::var&)
+
+.. doxygenfunction:: operator%(const T&, const variate::var&)
+
+.. doxygenfunction:: operator+=(T&, const variate::var&)
+
+.. doxygenfunction:: operator-=(T&, const variate::var&)
+
+.. doxygenfunction:: operator*=(T&, const variate::var&)
+
+.. doxygenfunction:: operator/=(T&, const variate::var&)
+
+.. doxygenfunction:: operator%=(T&, const variate::var&)

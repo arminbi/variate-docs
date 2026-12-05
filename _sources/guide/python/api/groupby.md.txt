@@ -1,0 +1,57 @@
+# GroupBy
+
+> Part of the [Python module map](../modules.md). See also [`dataframe.md`](dataframe.md) for `DataFrame.groupby`.
+
+Group a set of values by a matching set of keys.
+
+```python
+import variate as vt
+from variate import Var, GroupBy
+
+keys   = Var(["a", "b", "a", "b"])
+values = Var([1.0, 10.0, 2.0, 20.0])
+
+g = GroupBy(keys, values)
+g.sum()      # {frozenset({'a'}): 3.0, frozenset({'b'}): 30.0}
+g.mean()
+g.count()
+g.median()
+g.variance()
+g.mode()
+```
+
+`sum`/`mean`/`count`/`median`/`variance`/`mode` all take an optional
+`skip_null` keyword (default `False`); it skips NaN
+values as well as null, and a group (or position) whose values are all missing then
+behaves as an empty one: `sum` 0, `count` 0, the others None. NaN keys form one group of
+their own, separate from `None`.
+
+**N-D values.** A group's result is the `Var` reduction over axis 0 of the
+group's items stacked, with the same `skip_null`. When each item is a row (or
+any slice), every aggregation — `count` included — is per position, and a
+`None` inside a row only affects its own position:
+
+```python
+g = GroupBy(["a", "a", "a"], [[1, None], [2, 5], [4, 1]])
+g.sum().value()               # {frozenset({'a'}): [7, None]}
+g.sum(skip_null=True).value()  # {frozenset({'a'}): [7, 6]}, as Var(rows).sum(axis=0, skip_null=True)
+g.count(skip_null=True).value()  # {frozenset({'a'}): [3, 2]}
+```
+
+Pass `use_exact=True` to group on every distinct key value regardless of
+cardinality, rather than using the default binned behaviour, or `bin=` a built
+`Bin` to group by its bins (the GroupBy keeps a copy):
+
+```python
+ages = Var([1.0, 2.0, 3.0, 4.0])
+b = vt.Bin(types="continuous", max_bin_count=2).ingest_data(ages)
+g = GroupBy(ages, values, bin=b)   # 2 groups
+```
+
+**Result shape.** The result is a *map keyed by each group's key set*, so
+converting it to Python yields `frozenset` keys. Container-valued map keys are
+converted to hashable equivalents (`uset` → `frozenset`, vector/tensor →
+`tuple`) because a Python `set` or `list` cannot key a `dict`.
+
+> `GroupBy` retains references to the keys and values it was built from. The
+> binding keeps them alive for you, so building one from temporaries is safe.

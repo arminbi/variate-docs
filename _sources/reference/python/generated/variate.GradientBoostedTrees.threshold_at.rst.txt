@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.threshold\_at
+==========================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.threshold_at

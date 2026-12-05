@@ -1,0 +1,6 @@
+﻿variate.precision\_recall\_curve
+================================
+
+.. currentmodule:: variate
+
+.. autofunction:: precision_recall_curve

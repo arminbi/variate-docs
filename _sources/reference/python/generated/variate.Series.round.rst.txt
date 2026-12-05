@@ -1,0 +1,6 @@
+﻿variate.Series.round
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.round

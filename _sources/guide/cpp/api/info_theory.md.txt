@@ -1,0 +1,1502 @@
+# `info_theory` — Entropy, Mutual Information & Feature Selection
+
+Header: `c++/include/variate/info/info_theory.hpp`
+Source: `c++/src/variate/info/info_theory.cpp`
+
+This module builds Shannon-entropy and mutual-information primitives on top
+of `Histogram`/`Bin` (see [`api/histogram.md`](histogram.md)), then uses
+them to implement three feature selectors aimed at different jobs:
+picking a low-redundancy feature subset (`MinEntropySelector`), greedily
+maximizing joint mutual information with a target
+(`MaxMutualInformationSelector`), and ranking columns by how sharply their
+distribution narrows for one group versus a baseline
+(`GroupEntropyGapSelector`). `MaxMutualInformationSelector` also has a
+*history mode*, which searches for a grouping key (a set of columns
+identifying an entity such as a client) whose label carries over from past
+rows to future ones; `EntityAggregateRanker` then ranks that key's
+per-entity aggregates.
+
+## Entropy and MutualInformation primitives
+
+### `Entropy`
+
+`Entropy` bins its input and measures Shannon entropy, in bits, over
+whatever data it's pointed at. `measure()` returns a `Measure`:
+
+```cpp
+Entropy ent({/*normalize=*/true});
+double H = ent.measure(X).value;           // H(X): X is one variable
+double H0 = ent.measure({X, {0}}).value;   // joint H of the features along axis 0
+double Hdf = ent.measure(df).value;        // joint H of a DataFrame's columns
+double raw = ent.set_normalized(false).measure(X).value;   // switch back to raw bits
+Measure m = ent.measure(X, C);             // H(X | C), with its rows, coverage and bins
+```
+
+Each argument is a `Variates`: a `var` along axes, or a `DataFrame`'s columns jointly. A
+`var` or a `DataFrame` converts to one implicitly, so `measure(x)` and `measure(df, y)`
+need no `Variates` written out; `{x, axes}` names the axes that enumerate the features. A
+`Variates` holds pointers, so what it is made from must outlive the call. `v.features()`
+lists the features it stands for (the frame's columns, or the var split along its axes, the
+split parts held by the `Variates` itself, which must outlive the list); `v.n_features()`
+counts them and `v.n_rows()` gives their rows, both without building the list. `measure()` also
+takes a `CountTable` in place of rows (see "Measuring a table of counts" below).
+
+`Entropy` and `MutualInformation` take two option structs:
+
+```cpp
+struct EstimatorOptions {                 // how counts become a number
+    bool normalize = false;              // divide by log2(Measure::n_inbound_bins)
+    EntropyEstimator estimator = EntropyEstimator::miller_madow;
+    bool adjust_for_chance = true;          // informations: report I beyond chance (see below)
+};
+struct BinningOptions {                   // how inputs are binned
+    BinParams bin_params;                 // Bin parameters of every data/conditioning bin (histogram.md)
+    bool merge_against_target = false;    // merge conditioning bins against the data
+    size_t min_group_rows = 1;            // pool smaller conditioning bins per group
+    std::optional<BinParams> target_bin_params;  // selectors only: the target's bins (unset: bin_params); the other classes throw if set
+    const BinParams& target_params() const;      // target_bin_params, else bin_params (not per-feature)
+    static BinningOptions target_merged_bins();     // merge_against_target on: the selectors' default
+};
+
+Entropy(const EstimatorOptions& = {}, const BinningOptions& = {});
+MutualInformation(const EstimatorOptions& = {}, const BinningOptions& = {});
+```
+
+Both classes have `set_normalized` / `get_normalized` for switching between raw
+and normalized values on one object; the other options are set at construction.
+Each `measure()` is `const`, stands alone and changes nothing: it keeps no reference
+to its arguments, and only the bins given to `Entropy::set_bins(bin)` carry over. With
+those, var data is digitized afresh on those bins on every call. So one `Entropy` or
+`MutualInformation` can measure from several threads at once.
+
+- **Continuous features: differential entropy.** For a continuous feature the
+  entropy is the differential entropy estimate
+  `h(X) ≈ Σ_i p_i log2(Δ_i / p_i)`, `Δ_i` the bin width
+  (`Bin::leaf_log2_widths()`): the estimate from the counts plus
+  `Σ_i p_i log2 Δ_i`, which the returned `Measure` reports as `width_term`. A tie's bin `[v, nextafter(v))` (a tie next to another reads as an interval of their spacing, the same on integers) and every discrete leaf
+  count as point masses, `−p log2 p` (entropy against Lebesgue measure on the
+  intervals plus counting measure on the points), so a column with 90% zeros
+  keeps a finite value. With the default equal-count bins this is the
+  m-spacing (Vasicek) estimator. It holds for `H(X)`, for joint `H(X1, X2)`
+  (widths add per feature) and for `H(X | Y)`, which takes the same width term
+  from `X`'s marginal. As for any differential entropy, `h(cX) = h(X) + log2 c`:
+  values depend on `X`'s units and can be negative. Mutual information is
+  unchanged: the width terms cancel exactly in `H(X) + H(Y) − H(X, Y)`, so
+  `I = H + H − H` still holds across `Entropy` and `MutualInformation`.
+  Measured at N = 200,000 with default bins (Miller-Madow): N(0, 2²) 3.069
+  vs 3.047 bits closed form (the two outer bins reach the sample extremes and
+  read flat: the end-spacing bias of spacing estimators); Exp(0.5) 2.457 vs
+  2.443; U(0, 8) 3.000 vs 3.000; half exact zeros + half U(1, 2) 1.0007 vs
+  1.0 (`tests/c++/info/test_differential_entropy.cpp`).
+- `normalize=true` divides the raw entropy by `log2(Measure::n_inbound_bins)`, giving a
+  value in `[0, 1]` independent of how many bins the data happened to
+  digitize into; a uniform variable gives exactly 1. An entropy is divided
+  without its bin widths (the entropy of the bin labels): a differential
+  entropy has no bound. `n_inbound_bins` is
+  `Bin::n_inbound_bins()`: the bins the data can occupy, i.e. `Measure::n_bins`
+  without the out-of-bound leaves (a discrete feature's "Unknown" leaf, a
+  continuous feature's two outer leaves). For a DataFrame, both counts are
+  products over its columns. The selectors' `h_norm`, their conditional-entropy
+  pruning and `GroupEntropyGapSelector`'s `h_target`/`h_baseline` divide by the same
+  in-bound count, so a balanced binary feature scores 1 in all of them.
+- `measure(data, given)` (either `Variates` may be a var along axes or a DataFrame) is a
+  *conditional* entropy `H(X | C) = sum_c P(c) * H(X | C=c)`; its coverage is that of
+  the table of data and given.
+- **Conditioning bins** (`BinningOptions`):
+  - `merge_against_target` (off by default; on by default in the selectors) bins each conditioning feature on its own and merges
+    its bins against the data being measured (`Bin::optimize(leaf_index,
+    y_index)`, a BIC dynamic program), so a feature splits the
+    conditioning into only as many pieces as the data supports. A single-type
+    noise column collapses to one bin, so its contribution is exactly 0. Unless
+    `scales` or `max_bin_count` are given, the merge starts from one leaf per
+    category, so frequency grouping cannot mix what the target tells apart.
+    **Mixed columns** (numbers, strings and nulls in one column) are handled by
+    `Bin` itself: continuous and discrete leaves are merged only within their
+    own type, null and NaN are ordinary discrete values, and ±inf falls in
+    the outer continuous bins. A mixed noise column
+    therefore keeps a numeric piece and a non-numeric piece. Its estimate is at
+    least I(target; numeric-or-not), a small plug-in bias rather than 0, plus
+    any chance split the BIC dynamic program keeps. Supervision pays off when the
+    data side has few values, e.g. a binary target. Against a high-cardinality
+    or multi-feature data side, the BIC per-group cost grows with the number of
+    data cells, and the conditioning usually collapses entirely. For a
+    conditional entropy that is the caller's choice (H(X | C) is asymmetric by
+    definition); `MutualInformation` orients itself automatically (see below).
+  - `min_group_rows > 1` pools, within each conditioning group, a feature bin
+    covering fewer rows into the feature's out-of-range bin
+    (`refine_row_groups`' `min_rows`). This curbs the upward bias of a joint
+    conditioning over many features, where almost every row would otherwise
+    become its own group.
+  - With `merge_against_target`, `min_group_rows > 1` or a DataFrame on either side, the
+    features are combined as a row grouping (`refine_row_groups`), never as one
+    joint `Bin`. With `merge_against_target = false` and `min_group_rows = 1`, a var
+    conditioning is binned jointly as before (`Histogram::condition_on`).
+- `Entropy`, `MutualInformation` and the selectors all read their values from `EntropyChain`, so a
+  quantity has one implementation. `measure(CountTable)` applies the same formulas to a given
+  table, and `drift_report` reads them. Binary refinement is the one exception: it scores every cut of
+  a column in one incremental pass, where a chain per cut would be far slower, and `test_one_path`
+  holds it to the chain's answer. The selectors reuse digitizations across rounds as
+  `BinnedColumn`: this is their main performance lever.
+- **`Measure`** is what every entropy and information returns: `Entropy::measure()`,
+  `MutualInformation::measure()` and each `EntropyChain::Step` (its `entropy` and
+  `information`). Its fields:
+
+  | Field | Meaning |
+  |---|---|
+  | `value` | H or I in bits; divided by `log2(n_inbound_bins)` when normalized |
+  | `n_rows` | the rows measured (from a `CountTable`, the total count) |
+  | `coverage` | Good-Turing coverage `1 - f1 / N` of the table behind `value` (f1 = its cells holding one row); for an entropy the table of the data and any given, for an information that of both sides and any given; NaN when nothing was counted |
+  | `n_bins` | the bins of what is measured, out-of-bound leaves included: for an entropy the data's, for an information the side with fewer in-bound bins; products over a side's features, saturating |
+  | `n_inbound_bins` | `n_bins` without the out-of-bound leaves, the bins the data can occupy |
+  | `width_term` | for an entropy or a cross-entropy, the part of `value` the bin widths add (`Σ_i p_i log2 Δ_i`, summed over the data's features; for a cross-entropy over P's rows), so `value − width_term` is the bin labels' quantity; 0 for an information, a divergence and for a `CountTable` |
+
+  Each value has one route: rows (binned into a tally) and a `CountTable` reach the same
+  core. One function turns a tally into an entropy, and one copy of the additive formulas,
+  `H(X | Z) = H(X, Z) - H(Z)` and `I(X; Y | Z) = H(X, Z) + H(Y, Z) - H(X, Y, Z) - H(Z)`,
+  serves both the chain and the count tables; `chao_shen` and `nsb` share one kernel over
+  grouped counts.
+- Entropy is computed from the bin counts alone, each tally summed in **ascending
+  count order**, and the per-group terms of a within-group estimate (`chao_shen`,
+  `nsb`) added in ascending group order, specifically so the result doesn't depend
+  on `unordered_map` iteration order — without that, two features tied to ~1e-12
+  could rank differently from one run to the next.
+- A row with a value matching no bin (bins reused on other data, e.g. a NaN against
+  a continuous feature built without one) keeps its other features: on a
+  multi-feature bin it counts by the features it does have, in one cell per missing
+  pattern, the same cells bins built on that data would give. So one column gone
+  entirely missing doesn't erase the others. `Bin::ravel_indices()` itself still
+  marks such a row `SIZE_MAX`; only entropy and mutual information look past it.
+- Mutual information has one implementation behind every surface (`measure(CountTable)`,
+  `MutualInformation`, the selectors' relevance and redundancy). Under `plugin`,
+  `miller_madow` and `jackknife` it is the additive sum of joint entropies above;
+  `chao_shen` and `nsb` take `H(D) - H(D | C)` as the mean of conditioning on each
+  side, within each value of a `given` weighted by its share of the rows. Values are not clipped: a bias-corrected estimate can
+  come out below 0.
+- No estimator checks whether the data suits it: a sparse tally returns a number
+  with no warning (all singletons give `log2 N` under `plugin`). To judge a result,
+  read the `Measure`'s `coverage`, `1 - f1 / N` (f1 = cells holding one row) of the
+  table behind the value. For a conditional entropy it is over all the (group, bin)
+  cells, the N-weighted mean of the groups' coverages.
+- `info_theory.cpp` and the entropy-style scans elsewhere (tree splits, supervised
+  and uniformity binning, period segmentation, the calibration gate's likelihood)
+  compile under `VARIATE_STRICT_FP`: no reassociation and no fused multiply-add,
+  whatever the build flags. A loop's rounding no longer depends on its shape, and
+  the debug, prod and Python builds give the same values, so near-tied rankings do
+  not depend on the build. Long sums are compensated (Neumaier).
+
+#### Estimators
+
+```cpp
+Entropy ent({/*normalize=*/false, EntropyEstimator::chao_shen});
+MutualInformation mi({/*normalize=*/false, EntropyEstimator::miller_madow});
+MinEntropySelector sel(0.05, false, false, 0.05, 1.0, EntropyEstimator::jackknife);
+GroupEntropyGapSelector gap(0.5, false, 0.0, EntropyEstimator::nsb);
+```
+
+The plug-in (maximum-likelihood) estimate `-Σ p log2 p` is biased low by
+about `(m − 1) / (2 N ln 2)` bits (`m` occupied bins, `N` samples). That is
+negligible when `N ≫ m`, but not for small samples, high-cardinality
+features, or — above all — the groups of a conditional entropy, where the
+effective `N` is each group's size and the resulting MI bias points *up*.
+`EntropyEstimator` picks how H is estimated from the bin counts:
+
+| Estimator | Estimate |
+|---|---|
+| `plugin` | `-Σ p log2 p` — bit-for-bit the historical result |
+| `miller_madow` (default) | plug-in `+ (m − 1) / (2 N ln 2)`; a normalized result stops at 1 |
+| `jackknife` | `N·Ĥ − (N−1)/N · Σᵢ Ĥ₋ᵢ` (leave-one-out; computed in O(distinct counts)) |
+| `chao_shen` | coverage-adjusted Horvitz–Thompson (Chao & Shen 2003): `p → C·p`, `C = 1 − f₁/N`, each term divided by `1 − (1 − C·p)^N` |
+| `nsb` | Nemenman–Shafee–Bialek: posterior mean of H under a mixture of Dirichlet priors nearly flat in H |
+
+They are **alternatives, not stackable corrections**: each is a complete
+estimator of the same quantity, and the bias-corrected ones already remove
+plug-in's first-order bias in their own way, so exactly one is in effect.
+Under `plugin`, `miller_madow` and `jackknife` a conditional entropy is
+`H(X, C) - H(C)`; `chao_shen` and `nsb`, which do not add up, apply the estimator
+within each conditioning group and weight the groups by their sample share.
+`measure(CountTable)` (below) takes the same `EstimatorOptions` and applies the
+same math to counts that are already tallied.
+
+Two `constexpr` predicates tell the estimators apart:
+`is_additive(estimator)` is true for `plugin`, `miller_madow` and `jackknife`,
+under which a conditional entropy is a difference of joint entropies, and
+`has_exact_chance_expectation(estimator)` for `plugin` and `miller_madow`, the
+ones `adjust_for_chance` applies to.
+
+- `nsb` needs the alphabet size `K` (the number of *possible* bins); `Entropy`
+  passes its data bins' count (`Measure::n_bins`), a `CountTable` the length of
+  its first dimension. It integrates over the Dirichlet
+  concentration numerically (~770 evaluations per tally), so it is far
+  slower than the others — noticeable for a conditional entropy over many
+  groups.
+- Corrected estimates can exceed `log2(n_inbound_bins)` slightly; a normalized
+  value stops at 1, and the raw value is not clamped.
+- `MinEntropySelector`'s conditional-entropy pruning skips pairs using
+  `H(Xi|Xj) ≥ H(Xi) − H(Xj)`, which holds exactly only for plug-in; with any
+  other estimator every pair is tallied.
+- All estimators work from the bin-count tally, so they inherit the
+  tallying's compact-tensor paths unchanged: a compact column gives the same
+  result, bit for bit, as the classic one and is not promoted.
+- `MaxMutualInformationSelector` reads its gains from `EntropyChain::peek_many`
+  under its own `EstimatorOptions`; `GainPenalty` adds AIC or BIC on top.
+
+### `MutualInformation`
+
+```cpp
+MutualInformation mi;
+double I = mi.measure(X, Y).value;   // I(X;Y) = H(X) - H(X|Y)
+
+// Joint I(y; S) of a target and a set of columns; S's bins merged against y
+var picked = selector.select(df, {}, {"y"});
+Measure I_set = MutualInformation({false, EntropyEstimator::miller_madow},
+                                  BinningOptions::target_merged_bins())
+                    .measure(df.column("y"), df.select(picked));
+
+BinningOptions pooled;
+pooled.min_group_rows = 50;    // curb the joint-conditioning bias
+double I_pooled = MutualInformation({}, pooled).measure(df.column("y"), df.select(picked)).value;
+```
+
+Either side is a `Variates`: a `var` (with axes, as for `Entropy`: `{x, axes}`) or a
+`DataFrame` (its columns jointly), in every combination. The `Measure` holds the
+rows, the coverage of the table of both sides, and the bins of the side with fewer
+in-bound bins, before any supervised merge.
+**Orientation is automatic.** MI is symmetric, but the supervised estimate
+isn't. Merging one side's bins against the other costs about
+`(K − 1)/2 · log2(N)` bits (BIC) per extra group, where `K` is the number of
+distinct values of the side merged against. The gain is at most
+`N · H(merged side)` bits. With N = 5000 and a binary target y:
+
+| estimate | merged side | merged against (K) | cost per extra group | max gain | result |
+|---|---|---|---|---|---|
+| H(y) − H(y \| X) | X's columns | y (2) | ≈ 6 bits | ≈ 4000 bits per informative column | ≈ I(y; X) |
+| H(X) − H(X \| y) | y | X (~4000 occupied cells) | ≈ 24,600 bits | ≤ N · H(y) ≈ 4000 bits | y collapses, 0 |
+
+So with `merge_against_target`, `measure(l, r)` first counts both sides' **occupied**
+values: bins, or joint groups for several features or a DataFrame, and merges the
+side with more values against the other; a tie is decided by the rows.
+`measure(y, X)` and `measure(X, y)` therefore both return ≈ I(y; X).
+
+- `normalize` divides by log2 of the smaller side's in-bound bin count, so swapping the
+  sides changes nothing.
+- **Runtime:** each side is binned and digitized exactly once, with the features
+  binned in parallel. That one digitization gives the side's value count, and the
+  value is read from one `EntropyChain` over the digitized sides.
+- If both sides have many values, orientation picks the cheaper merge, but
+  the conditioning may still collapse; use `merge_against_target = false` with
+  `min_group_rows` instead.
+- Unsupervised, no reorientation happens (the plug-in estimate is symmetric),
+  but it carries the usual upward bias of a fine conditioning.
+
+Internally the value is the chain's `I(X; Y | Z)` with one side as `X` and the other as
+`Y`: see the numeric notes above.
+
+`mi.measure(l, r, given)` is the conditional `I(l; r | given)`: the value within each value
+of `given`, weighted by its share of the rows, each side binned on its own; its coverage is
+that of the table of l, r and given. `mi.measure(y, frame, {g, {0}})` takes any mix of vars
+and frames, each a `Variates`.
+
+The options choose what a sparse table costs. With `merge_against_target`, the side with more values
+is merged against the other side and `given` together, and a `given`'s categories stay one
+leaf each. Merging against the other side alone would be wrong: `l = r XOR given` looks like
+noise to it. With `min_group_rows`, rare joint values of `given` go to one cell, and within
+each of its groups rare values of l and of r go to that group's one cell.
+
+`mi.measure(l, r)` equals `mi.measure(r, l)` under every estimator and option: `chao_shen` and `nsb`
+take the mean of conditioning on each side, a supervised tie is decided by the rows, and `normalize`
+divides by the smaller side. Reordering a side's or a `given`'s columns changes nothing either. Under
+pooling, `Entropy` and each `EntropyChain::Step::entropy` read `x` unpooled given pooled `z`, since pooling
+what is measured would read near 0, so `H(x | z) - H(x | y, z)` is not exactly `I(x; y | z)`.
+
+Miller-Madow, mean of 20 seeds, categorical sides and a binary `y`, with `x` of 100 values on
+noise and 8 otherwise (`profile_entropy_open_items`):
+
+| Case | Truth | Default bins | + `merge_against_target` | Exact bins | + `merge_against_target` | + `min_group_rows = 5` |
+|---|---|---|---|---|---|---|
+| Noise, N = 1000 | 0 | -0.000 | 0.000 | 0.049 | 0.000 | 0.014 |
+| Noise, `given` of 50 values, N = 1000 | 0 | 0.002 | 0.000 | 0.868 | 0.000 | 0.000 |
+| `y = x XOR given`, N = 20000 | 1 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| The same, `given` of 50 values | 1 | 0.281 | 1.000 | 1.000 | 1.000 | 1.000 |
+| The same, N = 2000 | 1 | 0.151 | 0.999 | 0.999 | 0.999 | 0.769 |
+| `y` follows `x`, `given` of 50 values, N = 2000 | 0.278 | 0.282 | 0.282 | 0.357 | 0.282 | 0.257 |
+| Weak signal, N = 2000 | 0.007 | 0.0065 | 0.0014 | 0.0065 | 0.0014 | 0.0065 |
+
+So default bins are safe on noise but lose an effect that needs a `given` of many categories, and
+exact bins read false information on a sparse table. `merge_against_target` handles both, and costs a weak
+signal on few rows. The chain rule doesn't hold across merged bins. Each column of the merged side
+is merged alone, so an effect that needs two of its columns together reads 0, as it does without a
+`given`. On continuous inputs it matched default bins in the cases measured.
+
+**Cost:** the merge allocates about three tables of (leaves x occupied values of the other side
+and `given`). `x` of 1000 values and a `given` of 1000 at N = 100000 took 2.2 s, and `x` of 20000 and
+a `given` of 5000 took 50 s at a 5.9 GB peak.
+
+
+#### Information beyond chance (`adjust_for_chance`)
+
+On a sparse table the plain estimate reads information that is not there. With 5 columns of 10
+random values a side and 10,000 rows, nearly every row is a cell of its own on each side, so
+`H(l) ≈ H(r) ≈ H(l, r) ≈ log2 N` and `I ≈ log2 N`, about 13 bits, where the truth is 0. No estimator
+corrects this: it is not a bias of one entropy but of how the cells pair up. `adjust_for_chance`,
+on by default, reports what `I` holds beyond chance:
+
+    I_adj = B * clip((I - E) / (B - E), 0, 1)
+
+- `E` is the expected `I` of tables with the same marginal counts, their rows paired at random:
+  each cell's count is hypergeometric, `P(m) = C(n_x, m) C(N - n_x, n_y - m) / C(N, n_y)`, and `E`
+  sums `P(m) (m / N) log2(N m / (n_x n_y))` over cells and counts (plus Miller-Madow's correction,
+  under miller_madow). With a `given`, rows are paired within each of its values and the values
+  weighted by their rows. It is exact for `plugin` and `miller_madow`, and only these adjust:
+  `jackknife`, `chao_shen` and `nsb` report the plain `I`, and `Entropy` ignores the option (an
+  entropy has no chance part).
+- `B = min(H(l | given), H(r | given))` is the most `I` can be.
+
+So unrelated sides read about 0, a side that fixes the other keeps `B`, and a table too sparse to
+tell a signal from chance reads low rather than high. This is the adjusted mutual information of
+Vinh, Epps & Bailey (JMLR 2010) with the denominator `min`, multiplied by `B` to stay in bits.
+`normalize` divides the adjusted value. A CountTable and rows give the same value, and so do an
+`EntropyChain` built with the option: each step's information is adjusted, and its change is the
+difference of adjusted values, so the changes still add up. `H(X | Z) - H(X | Y, Z)` then differs
+from the step's information.
+
+Set it to `false` for the plain estimate. The selectors, drift's MI and `interaction_information`
+build their chains without it: their gain penalties and tests read the plain estimate.
+
+Measured over 5 seeds (`tests/c++/profile/profile_chance_adjusted.cpp`): on unrelated sides the
+adjusted value stays within 0.012 bits of 0 where the plain one reads up to 4.9 bits; on categorical
+cases with a known `I` its mean error is 0.026 bits under miller_madow (plain 0.100, supervised 0.154);
+it costs at most 1.17x the plain estimate at 1M rows.
+
+```cpp
+double beyond = MutualInformation().measure(l_frame, r_frame).value;    // about 0 for unrelated frames
+double plain  = MutualInformation(EstimatorOptions{false, EntropyEstimator::miller_madow, /*adjust_for_chance=*/false})
+                    .measure(l_frame, r_frame).value;                  // about log2 N here
+```
+
+### `EntropyChain`
+
+`H(X | Z)` and `I(X; Y | Z)` as variables join any of `X`, `Y` and `Z`, one step at
+a time. Each variable's bins are fixed once, so all values come from one table.
+
+```cpp
+EntropyChain chain(n_variables, est, bins);   // n_variables: the final count across X, Y and Z
+chain.add_data(x);          // X grows: H(x)
+chain.add_given(z1);   // Z grows: H(x | z1)
+chain.add_given(z2);   // Z grows: H(x | z1, z2)
+chain.add_target(y);   // Y grows: I(x; y | z1, z2)
+
+for (const EntropyChain::Step& s : chain.steps()) {
+    s.entropy.value;        // H(X | Z) after the step
+    s.entropy_change;       // what the step changed
+    s.entropy.width_term;   // the part of s.entropy.value X's bin widths add
+    s.information.value;    // I(X; Y | Z) after the step
+    s.information_change;
+    s.information.coverage; // of the step's full table
+}
+```
+
+The constructor is `EntropyChain(n_variables, EstimatorOptions est = {}, BinParams bins = {},
+size_t min_group_rows = 1)`; `est.normalize = true` throws. `steps()` lists the steps
+taken, in order. Each `Step` holds two `Measure`s: `entropy`, `H(X | Z)` with the coverage
+of the table of `X` and `Z` and `X`'s bins, and `information`, `I(X; Y | Z)` (0 while `X`
+or `Y` is empty) with the coverage of the table of `X`, `Y` and `Z` and the bins of the
+side with fewer in-bound bins. `entropy.width_term` is the width part of `entropy.value`
+(`Σ` over `X`'s features of `Σ_i p_i log2 Δ_i`). `peek_data(x)`, `peek_given(z)` and `peek_target(y)` return the
+`Step` a variable would record, without taking it. `digitize(column)` bins a column once
+for repeated peeks; `digitize(column, feature)` reads entry `feature` of per-feature Bin
+parameters, and `digitize(columns)` bins many columns in parallel, column `f` by entry `f`.
+
+| Step | Change in `H(X \| Z)` | Change in `I(X; Y \| Z)` |
+|---|---|---|
+| `add_data(x)` | `+H(x \| X, Z)` | `+I(x; Y \| X, Z)` |
+| `add_given(z)` | `-I(X; z \| Z)` | Either sign: `z` can explain shared information, or reveal an XOR |
+| `add_target(y)` | None | `+I(X; y \| Y, Z)` |
+
+Under `plugin`, `miller_madow` and `jackknife`, every value is a sum of joint entropies,
+`H(X | Z) = H(X, Z) - H(Z)` and `I(X; Y | Z) = H(X, Z) + H(Y, Z) - H(X, Y, Z) - H(Z)`.
+`chao_shen` and `nsb` do not add up, so they estimate within each value of `Z` and weight
+by its share of the rows. Under every estimator the values equal `Entropy` and
+`MutualInformation` on the same bins, to rounding, changes add up to cumulative values, and
+the order of the steps does not change where a chain ends. The table's meanings are exact
+under the first three.
+
+`MutualInformation`'s `given`, `MaxMutualInformationSelector`'s `whole_feature` rounds and
+`MinEntropySelector`'s mRMR and conditional-entropy pruning run on it. A chain holds only each
+partition's group ids, at 1 to 4 bytes per row, and a partition of one variable shares that
+variable's digitization, so a chain of one variable holds no per-row state. Partitions too sparse
+for a dense counter, and pooled ones, also keep a row list at 4 bytes per row. `chao_shen` and
+`nsb` build row lists for each step that needs them.
+`tally(bin, ids)` takes a column binned elsewhere and tallies it for the chain.
+A tallied `BinnedColumn` carries the result in `tally`, a `TallyMeasure` (`entropy`, `coverage`,
+`n_groups`; `n_groups` 0 means not tallied yet), measured under its `estimator`. A merge or a
+re-binning of the column clears it. Its `ids` must be bounded by its bins (`ids->n_slots() ==
+bin.n_bins()`, as `digitize` and `Bin::ravel_packed` make them): `tally` throws otherwise.
+A `BinnedColumn` can also carry its width term (`width_term`, read when `has_width_term`): a chain
+then reads it in place of a pass over the rows, for a caller that peeks at one column many times.
+It must be the value of the column's own bins and ids; a copy with its rows shuffled keeps it, and
+a merge or a re-binning clears it. `MaxMutualInformationSelector` counts each candidate's once.
+`peek_many(xs)` peeks at candidates in parallel, and a `Step` also holds the occupied group
+counts `n_groups_z`, `n_groups_xz`, `n_groups_yz` and `n_groups_xyz`.
+`degrees_of_freedom(x)` is the degrees of freedom of the table `peek_data(x)` measures.
+`peek_data(x, &df)` and `peek_many(xs, &dfs)` also report it, the same value: on a chain that holds
+no data and does not pool, it is read off the table the peek counts, with no pass of its own.
+`track_degrees_of_freedom()` keeps `Y`'s groups per value of `Z` current after every step, for a
+caller that asks for many of them; the values do not change.
+
+- **Bins:** `n_variables` sets the default count for the final table. Null parameters
+  infer the bins, a `max_bin_count` gives them, and `BinParams::exact()` bins exactly.
+  Per-feature parameters are read by `digitize`. A step never merges bins against another
+  variable, which would change a bin per step and break the sums; the two supervised merges
+  happen before the steps.
+- **Supervised merge:** the one binning step `Entropy` and `MutualInformation` use under
+  `merge_against_target`.
+  - `digitize_merged(columns, against)` bins each column and merges its bins against the
+    rows' joint value of the already-binned `against` columns: how `Entropy` bins a given
+    against the data. One parallel task bins and merges a column. The result is untallied.
+  - `add_merged(data, target, given)` fills an empty chain: the side with more occupied joint
+    values is merged, each column alone, against the other side and `given` together (on a
+    tie the rows decide, so swapping the sides changes nothing). The columns passed in are
+    not changed.
+  - `add_all(given, data, target)` fills an empty chain with every column at once, for a caller
+    that reads only the last step (`Entropy`, `MutualInformation`, `interaction_information`
+    do). With an additive estimator, no pooling, three columns or more and a joint key that fits
+    64 bits, each table the last step needs (Z, XZ, YZ, XYZ) is counted directly from one
+    mixed-radix key per row -- no step-by-step row groups -- and one step is recorded, equal to
+    the bit to the last step of the columns added one by one (its changes are measured from the
+    empty chain); a chance adjustment reads its per-group marginals off the counted cells. The
+    chain then takes no further step: adding, peeking and `degrees_of_freedom` throw. In every
+    other case the columns are added one by one, a step each. `add_merged(..., add_at_once =
+    true)` adds its merged columns this way. Joint entropy of 4 to 12 columns: 1.3-4.4x on one
+    thread, up to 23x on 18.
+  - Both merge against unpooled groups, whatever `min_group_rows` is, and first rebuild
+    inferred bins that group categories with one leaf per category (`add_merged` needs the
+    column's `source` set for that).
+- **Pooling:** `min_group_rows > 1` sends a joint value of Z on fewer rows to one cell, and within
+  each group of Z, a joint value of X, and of Y, as `refine_row_groups` does. Each set is pooled from
+  its own columns alone, so step order does not matter. A step's information comes from the pooled
+  table; its entropy reads X unpooled given pooled Z, so under pooling H(X | Z) - H(X | Y, Z) is not
+  exactly I(X; Y | Z).
+- **Raw and unclipped:** a corrected estimate can dip below 0, which keeps the sums exact.
+
+**Deep chains:** as `Z` grows, its groups shrink, `H(X | Z)` falls whatever the truth is, and
+`I(X; Y | Z)` shows information that is not there. Each step's `information.coverage` is
+the warning. On a 6-state
+Markov chain with a `y` independent of everything (`profile_entropy_accuracy chainrule`, one
+data shape), `miller_madow` reported about `1 - coverage` bits of false information at any N,
+down to coverage 0.8: 0.02 bits at 0.99, 0.11 at 0.9, 0.2 at 0.8. Below that it stops
+growing, so a small value at low coverage proves nothing. `nsb`, whose alphabet there is small
+and fully seen, stays within 0.04 bits of `H(x | d columns)` up to 7 columns at N = 1000, where
+`miller_madow` is 0.9 bits low, and reports at most 0.02 bits of false information.
+
+### Measuring a table of counts (`CountTable`)
+
+```cpp
+Measure h = Entropy({false, EntropyEstimator::plugin}).measure(CountTable({2, 2}, {2}));   // H = 1.0 bit, n = 4
+double hn = Entropy({true, EntropyEstimator::plugin})
+                .measure(CountTable({2, 2, 0, 0}, {4})).value;                           // 0.5
+
+// A 2 x 2 table, row-major, shape {l, r}
+MutualInformation plugin({false, EntropyEstimator::plugin});
+Measure i = plugin.measure(CountTable({2, 0, 0, 2}, {2, 2}));                            // I = 1.0 bit, n = 4
+double hc = Entropy({false, EntropyEstimator::plugin})
+                .measure(CountTable({2, 0, 0, 2}, {2, 2})).value;                        // H(x | given) = 0.0
+double mm = MutualInformation({false, EntropyEstimator::miller_madow})
+                .measure(CountTable(table, {2, 2})).value;
+
+// Three-way, shape {l, r, given}: I(l; r | given)
+double ic = plugin.measure(CountTable({2, 0, 0, 2, 0, 2, 2, 0}, {2, 2, 2})).value;         // 1.0 bit
+```
+
+`CountTable(counts, shape, n_inbound_bins = {})` stands in for rows: each count is a cell's rows. Measured,
+it gives what `Entropy` / `MutualInformation` give for rows binned into those cells,
+with the same `EstimatorOptions` (`normalize`, `estimator`), through the same core
+as rows (see the numeric notes above). The `Measure`'s `n_rows` is the total count and its
+`coverage` that of the table's cells.
+
+- **Shapes:** `Entropy::measure` reads shape `{x}` for `H(x)` or `{x, given}` for
+  `H(x | given)`; `MutualInformation::measure` reads `{l, r}` for `I(l; r)` or
+  `{l, r, given}` for `I(l; r | given)`. Other ranks throw.
+- **Layout:** the cells are row-major: cell `(i, j, k)` at
+  `(i * shape[1] + j) * shape[2] + k`. The constructor throws if the shape is empty,
+  a dimension is 0, the product of the dimensions is not `counts.size()`, or
+  `n_inbound_bins` is given without one count per dimension, each from 1 to its length.
+- **Alphabet and normalization:** zeros are allowed, so the shape is the alphabet.
+  `nsb` reads it, and `normalize` divides by log2 of a dimension's in-bound count:
+  `x`'s for an entropy, and the smaller of `l`'s and `r`'s for an information. A
+  dimension's in-bound count is its length unless the constructor's `n_inbound_bins`
+  gives it (for a table of a `Bin`'s cells, `Bin::n_inbound_bins()`). The `Measure`'s
+  `n_bins` is that dimension's length and its `n_inbound_bins` that count. To reproduce
+  a class's `nsb` value pad `x` with zeros up to the class's `Measure::n_bins`; to
+  reproduce its normalized value too, pass its `n_inbound_bins` as the in-bound count.
+- **Conditional entropy:** `H(x | given)`, under `plugin`, `miller_madow` and
+  `jackknife` the difference `H(x, given) - H(given)`, under `chao_shen` and `nsb`
+  `Σ_g P(g) · H(x | given = g)` over an alphabet of the length of `x`, as `Entropy`
+  does under a conditioning.
+- **Mutual information:** under the first three estimators, the sum of entropies
+  of the margins and the table; under `chao_shen` and `nsb`, the mean of conditioning
+  on each side, so the transposed table gives the same value. A conditional table is
+  measured one `given` slice at a time under the last two, weighted by each slice's
+  share of the counts.
+- **Unclipped:** a bias-corrected estimate can come out below 0 for a near-independent
+  table. A table with no counts gives 0.
+- **Not binned:** counts are already binned, so the binning options, and `set_bins()`
+  on an `Entropy`, must be unset; otherwise `measure(CountTable)` throws.
+
+### Two samples (`KLDivergence`, `CrossEntropy`)
+
+```cpp
+KLDivergence kl(EstimatorOptions{false, EntropyEstimator::plugin});
+
+// From aligned counts: a CountTable {x, 2}, column 0 P's counts, column 1 Q's
+Measure d = kl.measure(CountTable({3, 1, 1, 3}, {2, 2}));              // log2(3)/2 bits
+
+// Between two samples, a var's features along axes, or two frames' joint distributions
+double d_x  = kl.measure(X_ref.column("x"), X_new.column("x")).value;
+double d_xy = KLDivergence(EstimatorOptions{false, EntropyEstimator::jackknife}, {}, 0.5).measure(X_ref, X_new).value;
+
+// Cross-entropy: H(P, Q) = H(P) + D(P‖Q), the same arguments
+double h = CrossEntropy().measure(X_ref.column("x"), X_new.column("x")).value;
+```
+
+`D(P‖Q) = Σᵢ P(i) log2(P(i)/Q(i))` and `H(P, Q) = −Σᵢ P(i) log2 Q(i)`, in bits.
+Neither is symmetric, and both are `+inf` when a cell has `p > 0` and `q = 0`.
+They take the constructor and `measure()` of `Entropy` and `MutualInformation`:
+`EstimatorOptions` (estimator only; `normalize` throws, since neither has an
+upper bound, and `adjust_for_chance` is not read), `BinningOptions` (only
+`bin_params`; `merge_against_target`, `min_group_rows > 1` or `target_bin_params` throw),
+and a third argument, `smoothing`. `smoothing` adds that count to each of
+**Q's** cells (0.5 Jeffreys, 1 Laplace), so a cell P occupies and Q does not
+stays finite, while P stays the sample it is.
+
+| estimator | D(P‖Q) (N = Σp, M = Σq) |
+|---|---|
+| `plugin` | `Σᵢ (pᵢ/N) log2((pᵢ/N) / ((qᵢ + s)/(M + K s)))` |
+| `miller_madow` (the default) | unsmoothed only (with `smoothing > 0` the constructor throws: the correction is not derived for smoothed counts); plug-in minus its second-order bias, `[(K_p − 1)/(2N) + (Σᵢ pᵢ/qᵢ − 1)/(2M)] / ln 2`, K_p = cells with p > 0. Removes the `(K − 1)/2 · (1/N + 1/M)` nats the plug-in shows between two samples of one law, so it can come out below 0. |
+| `jackknife` | the two-sample delete-one jackknife, `D − (N−1)(D̄₋ₚ − D) − (M−1)(D̄₋q − D)`, in O(cells): leaving one row out changes one cell's term, so each leave-one-out value is O(1), and the sum is taken in per-cell delta form (compensated), free of the textbook form's N-fold cancellation, as the entropy jackknife. Unsmoothed, it is `+inf` once a cell with p > 0 holds a single q count. |
+
+`chao_shen` and `nsb` have no KL form, and the constructors throw.
+
+**Cross-entropy is H + D, one path each.** `CrossEntropy` is H(P), from P's
+counts by the same function `Entropy` uses, plus `KLDivergence`'s D(P‖Q) on the
+same cells. So `H(P, Q) = H(P) + D(P‖Q)` holds exactly under every estimator, and
+`H(P, P) = H(P)`. Under `miller_madow`, H(P)'s `(K_p − 1)/(2N ln 2)` cancels D's,
+leaving plug-in minus `(Σᵢ P(i)/Q(i) − 1)/(2M ln 2)`: the estimate is linear in P,
+so all of its bias is Q's. The other direction, `D = H(P, Q) − H(P)`, is avoided:
+it subtracts two numbers of about log2 K bits, so D(P‖P) would no longer be
+exactly 0.
+
+**`Measure`.** `n_rows` is P's rows (or counts), `coverage` Q's Good-Turing coverage
+(Q's unseen cells are what drive both quantities up), and `n_bins` /
+`n_inbound_bins` the pooled joint bins (from a `CountTable`, x's length and
+in-bound count).
+
+**Samples.** Each feature of p and its partner in q (a var's by position along
+`axes`, a frame's by column name) are cut into one set of bins learned on the
+two samples together. The features combine into joint cells, and the estimate
+runs over the cells either sample occupies. A `CountTable` is measured over all
+its cells. `PooledDigits pooled_digits(const var& a, const var& b, const BinParams& bins)`
+does the binning of two 1-D samples and is shared with `drift_report`. A `PooledDigits`
+holds `ids` (a `PackedIndex`: each stacked row's bin, a's rows then b's, `ids.n_slots()`
+the number of bins), `n_inbound_bins` and `log2_widths` (per bin, `Bin::leaf_log2_widths()`):
+
+- **No pooled copy, one locate per value.** The bins are learned with
+  `Bin::add_data` on each sample (parallel, with one shared distinct-value
+  count) and `build`. `ravel_packed` digitizes both samples into one stacked
+  packed index. `tally_index` counts the leaf weights from that index, and
+  `optimize(3, &remap)` moves it onto the merged bins (see `histogram.md`,
+  "Digitize once").
+  Compact columns stay compact throughout.
+- **NaN and null are cells of their own.** The `Bin`'s missing-value leaves, which neither the
+  build nor `optimize()` merges with another leaf; every index is in range.
+
+**Several features.** Two frames need the same columns, in any order; two vars
+along `axes` need as many features. Each feature pair is binned on its own, in
+parallel across features. The rows are then grouped into joint cells with
+`refine_row_groups`, and only cells that either sample occupies count.
+
+Errors: an empty sample, a frame against a var, mismatched columns or features,
+a `CountTable` not of shape `{x, 2}` or with an empty column, `smoothing < 0`,
+`normalize`, or an unsupported estimator.
+
+## Interaction information
+
+```cpp
+InteractionInformation interaction_information(const var& a, const var& b, const var& y,
+                                               EntropyEstimator estimator = EntropyEstimator::miller_madow,
+                                               const BinParams& bins = {}, double min_coverage = 0.99, uint64_t seed = 0,
+                                               size_t heldout_repeats = 5, const var& groups = var());
+
+InteractionInformation r = interaction_information(a, b, y);
+// r.ii, r.coverage, r.coverage_rare_class, r.ii_heldout, r.is_reliable
+```
+
+`II = I(y; a, b) - I(y; a) - I(y; b)`, in bits: above 0 synergy, below 0 redundancy. All seven entropies
+come from one `EntropyChain` table, so the plug-in terms describe one distribution. That does not remove
+sampling bias: where cells hold single rows, `ii` looks like synergy even for a random `y`.
+
+| When | Read | Meaning |
+|---|---|---|
+| `is_reliable` (both coverages at least `min_coverage`, 0.99) | `ii` | The value |
+| Not reliable, `ii_heldout` above 0 | `ii_heldout` | Synergy exists, and is larger than this |
+| Not reliable, `ii_heldout` at or below 0 | Nothing | The data can't tell |
+
+`ii_heldout` is a's log-loss saved given b, less alone, on rows the counts did not come from, for a `y` of
+two values, and NaN otherwise. A gain that loses to its baseline counts as 0, or an overfit a-alone model
+would read as synergy. Pass `groups`, a column of entities, when rows repeat an entity: rows with one value
+stay in one fold, and a missing value is a row's own. Without it, a label shared within an entity carries over
+between the folds. Coverage can't see this, so `is_reliable` can be true and `ii` still reflect the entity.
+
+Measured on simulations with a known II, across 2 to 100 values per column and 1,000 to 100,000 rows, 20 runs
+each (`profile_interaction_information`):
+
+- **The rare class matters.** With table coverage alone at 0.99, 10.9% of runs miss by over 10% of `H(y)`.
+  With both coverages, 0.2%, and the worst is 15%, sampling noise at 1,000 rows. Results barely change from
+  0.98 to 0.995. A table can pass with every fraud row alone in its cell: at 0.5% fraud, coverage 0.995 with
+  rare-class coverage 0.04 read +0.40 `H(y)`.
+- **Held-out has no false positives here.** On 823 unreliable runs with a true II of 0, none read above 0.005,
+  where Miller-Madow often read above 0.05.
+- **It has limited power.** A strong XOR (0.531 bits) reads above 0.05 in 83% of unreliable runs, and only
+  +0.008 at 100 values and 1,000 rows. A weak one (0.029 bits) never does. With 3.5% fraud, 31% of runs read
+  above 0.01.
+- **Negative says nothing.** When `a` alone predicts `y` and II is 0, it reads -0.25 on average, since the sparse
+  model can't learn what `a` alone can.
+
+On IEEE-CIS, with the entity `card1 + addr1 + D1n` and 205 column pairs on default bins (105 among
+`MaxMutualInformationSelector`'s picks, 100 random; `profile_interaction_information_ieee`):
+
+- **Coverage did not flag any pair** on the whole data. Sparse tables aren't the problem at this level.
+- **Entities are.** With labels shuffled between whole entities, so that any II is false, picks read up to +0.0071
+  in-sample and most stay `reliable`. Row folds pass 9% of picks above 0.001, and entity folds none of the 205.
+- **Entity folds separate the top pairs.** `C1 x V237` reads +0.0155, +0.0146 with entity folds and +0.0000 on
+  shuffled entities. `card1 x card2` reads +0.0134, -0.0022 with entity folds and +0.0041 on shuffled entities.
+- **A later window doesn't separate them.** II on days before 92 and from day 122 correlates at 0.94 across pairs,
+  and `card1 x card2` holds at +0.0162, as the same cards recur. Such a pair can predict returning entities without
+  saying anything about new ones.
+
+## Feature selectors
+
+All three selectors share a `var select(...)`
+entry point, an internal `_select_core` that does the real work against a
+`get_feature(i) -> const var&` accessor, and a `scores()` accessor that
+returns the last call's detailed per-feature scores as a `var` (a vector of
+maps). The tensor-based overload takes any-dim `X` plus `feature_axes` (the
+axes iterated as individual features); the `DataFrame` overload scores
+`x_columns` directly off the frame's column storage, without materializing
+a combined feature tensor.
+
+All three take a `BinningOptions` (the last constructor argument; in
+`MaxMutualInformationSelector`, `scoring` and `min_coverage` follow it) for their Bin
+parameters, and share one set of building blocks with `Entropy` and
+`MutualInformation` (file-local in `info_theory.cpp`):
+- **Feature accessor:** `feature_columns` for the tensor overload.
+- **Feature and target digitization:** `bin_feature`.
+- **Shared filter:** the parallel H_norm filter `entropy_filter`, used by
+  MinEntropy and MaxMI.
+- **Supervised merge:** `merge_against`, which wraps `Bin::optimize`.
+- **Row groupings:** `joint_ids`, numbered as a `refine_row_groups` chain numbers them.
+- **Miller-Madow:** one scale, `miller_madow_scale`, for the estimator and
+  MaxMI's penalty.
+
+One piece stays separate on purpose:
+- **MinEntropy's later phases:** the mRMR loop and its pruning skip bound are
+  specific to that selector.
+
+### `x_columns` resolution — consistent across all three
+
+Every `DataFrame` overload applies the same rule: **an empty `x_columns`
+resolves to all frame columns except the target column(s)** (`y_columns`).
+This now goes through one shared helper in `info_theory.cpp`'s anonymous
+namespace, used by all three selectors' `select(df, ...)` overloads
+(previously implemented as identical copy-pasted code per class — factored
+out since first documented):
+
+```cpp
+std::vector<std::string> resolve_x_columns(const DataFrame& df,
+                                            const std::vector<std::string>& x_columns,
+                                            const std::vector<std::string>& y_columns) {
+    if (!x_columns.empty()) {
+        return x_columns;
+    }
+    std::vector<std::string> resolved;
+    for (const std::string& name : df.columns()) {
+        if (std::find(y_columns.begin(), y_columns.end(), name) == y_columns.end()) {
+            resolved.push_back(name);
+        }
+    }
+    return resolved;
+}
+```
+
+### `MinEntropySelector`
+
+```cpp
+MinEntropySelector(double min_normalized_entropy               = 0.05,
+                   bool   use_mrmr_pruning          = false,
+                   bool   use_cond_entropy_pruning  = false,
+                   double redundancy_threshold  = 0.05,
+                   double filter_sample_fraction = 1.0,
+                   EntropyEstimator estimator   = EntropyEstimator::plugin,
+                   const BinningOptions& binning = BinningOptions::target_merged_bins());
+
+var select(const var& X, const std::vector<int>& feature_axes,
+           const var& y = var(), const std::vector<int>& y_axes = {},
+           size_t k = 0) const;
+
+var select(const DataFrame& df, const std::vector<std::string>& x_columns,
+           const std::vector<std::string>& y_columns = {}, size_t k = 0) const;
+```
+
+Works unsupervised (`y` null / `y_columns` empty) or supervised. Pipeline:
+
+1. **Entropy filter** — every candidate feature's `h_norm` is computed
+   (and, if supervised, its `mi` with `y`); features below `min_normalized_entropy`
+   are dropped (near-constant columns). The relevance `mi` follows `binning`. With `binning.merge_against_target`
+   (the default) or `min_group_rows > 1`, it is exactly what
+   `MutualInformation({false, estimator, false}, binning).measure(y, x).value` returns (plain, not adjusted for chance):
+   feature bins merged against `y`, oriented automatically. With neither, it
+   is the plain `H(X) − H(X | Y)`. mRMR redundancy and conditional-entropy
+   pruning stay unsupervised feature-to-feature measures.
+2. **Sort** survivors by `mi` descending (supervised) or `h_norm`
+   descending (unsupervised).
+3. **Optional mRMR pruning** (`use_mrmr_pruning=true`, supervised only) —
+   greedily picks up to `k` features maximizing `relevance - redundancy`,
+   where redundancy is the running average MI against already-picked
+   features (Minimum Redundancy Maximum Relevance).
+4. **Optional conditional-entropy pruning** (`use_cond_entropy_pruning=true`)
+   — drops a selected feature `Xi` if some earlier-selected `Xj` explains
+   it almost completely, i.e. `h_norm(Xi | Xj) < redundancy_threshold`.
+   Uses an admissible bound (`H(Xi|Xj) >= H(Xi) - H(Xj)`, from
+   `I(Xi;Xj) <= H(Xj)`) to skip pairs that provably can't trip the
+   threshold, before ever computing the exact joint entropy.
+
+`filter_sample_fraction` (0, 1) makes step 1 run over a fixed-seed uniform
+random row subset instead of the full data — a speed/accuracy knob for very
+large datasets. It's automatically disabled (falls back to exact) for a
+joint `{n_y, n_samples}` target, since sampling the wrong axis there would
+silently corrupt row alignment. The row gather itself (`row_sample`,
+info_theory.cpp, file-local) has compact, compact-string, nullable-compact,
+and nullable-compact-string fast paths, so sampling a compact or
+nullable-compact feature/target column never promotes it to classic storage.
+
+Returns a `var` vector of feature indices (or, for the `DataFrame`
+overload, column names), best first; an empty vector, with empty `scores()`,
+when no feature survives the filter (`MaxMutualInformationSelector` likewise
+returns an empty vector). `scores()` returns
+`{"index", "h_norm", "mi"}` (or `{"index", "h_norm"}` unsupervised) per
+surviving feature, in ranking order: every survivor of the filter, not only
+the selected features.
+
+The name refers to the conditional-entropy pruning of step 4; the marginal
+entropy is only filtered, never minimized (unsupervised, the highest `h_norm`
+ranks first).
+
+### `MaxMutualInformationSelector`
+
+The `false_pick_rate` test compares a pick with null copies of the candidates, and those are only fair when the
+units they shuffle are exchangeable. When rows repeat an entity and share its label, a column that identifies the
+entity gains in sample however random the label is, and a row-shuffled copy (which splits rows of different
+entities together) gains less: the test would pass it. Pass `select()` a column of entities (`groups`): the null
+copies then permute whole entities within each group of the picks so far (each entity's rows take another
+entity's values, so a column constant within entities stays so), and keep each column's dependence on the
+entities. That makes the test fair under either scoring. Add `Scoring::crossfit` to also require a gain on
+entities the counts did not come from: the gain itself is then cross-fitted -- candidates are ranked, compared to
+`min_gain` and tested on the log-loss they save on the other fold -- on folds that keep an entity's rows together
+and with bins from before the supervised merge, which has seen every label. Any `y` works; `Scoring::crossfit`
+needs `Refinement::whole_feature` (with `Refinement::single_cut` it throws at construction).
+
+> **Migration (BREAKING).** The `min_heldout_gain` parameter is gone (and `scores()` no longer has
+> `"heldout_gain"`). It ranked candidates in sample and then tried the 32 best held out; now the gain itself is
+> cross-fitted:
+>
+> | Before | After |
+> |---|---|
+> | `MaxMutualInformationSelector(eps, mg, pen, rate, ref, bins, min_heldout_gain)` + `groups` | `MaxMutualInformationSelector(eps, min_heldout_gain, pen, rate, ref, bins, Scoring::crossfit)` + `groups` |
+>
+> `false_pick_rate` now defaults to `0.05` (was `0.01`), in both modes.
+
+Choose by what you score. Measured on IEEE-CIS with the entity `card1 + addr1 + D1n`
+(`profile_selector_groups_ieee`, 590,540 rows, 391 features): with labels shuffled between whole entities, the
+plug-in gain without `groups` picks 8–10 noise columns, and `Scoring::crossfit` with `groups` none at any
+`min_gain`; on real labels the plug-in gain picks 9 columns and `Scoring::crossfit` with `groups` 5. On synthetic
+entities that share a label (`profile_selector_null_test`, 100 replicates), `groups` keeps false picks at the
+level under either scoring (2–5%, against 100% without it). Selected on days before 92, and scored by a GBM from
+day 122:
+
+| Columns | AP, all rows | AP, entities seen in training (1.4% fraud) | AP, others (4.3% fraud) |
+|---|---|---|---|
+| Without `groups` (plug-in), 11 | 0.4020 | 0.2633 | 0.4278 |
+| With `groups` (`Scoring::crossfit`), 4 | 0.3886 | 0.0562 | 0.4337 |
+| Every non-V column, 52 | 0.4567 | 0.3361 | 0.4779 |
+
+So cross-fitting on entities keeps what carries over to new entities and gives up what recognizes returning ones. It isn't the most
+predictive set even for new entities, where 52 columns do better: it keeps what it can show, and stops there. These
+are single splits with no noise estimate, on one dataset and a proxy for the entity.
+
+
+```cpp
+enum class GainPenalty { none, aic, bic };
+
+MaxMutualInformationSelector(double min_normalized_entropy  = 0.05,
+                             double min_gain = 1e-10,
+                             const EstimatorOptions& estimator = {false, EntropyEstimator::miller_madow, false},
+                             GainPenalty penalty = GainPenalty::none,
+                             double false_pick_rate = 0.05,                   // in (0, 1]; 1 = no test
+                             Refinement refinement = Refinement::whole_feature,    // enum class Refinement { whole_feature, single_cut }
+                             const BinningOptions& binning = BinningOptions::target_merged_bins(),   // supervised, min_group_rows, Bin parameters
+                             Scoring scoring = Scoring::automatic,          // enum class Scoring { plugin, crossfit, automatic }
+                             double min_coverage = 0.99);                    // in [0, 1]; 0 = off
+
+var select(const var& X, const std::vector<int>& feature_axes,
+           const var& y, const std::vector<int>& y_axes = {},
+           size_t k = 0, const var& groups = var()) const;
+
+var select(const DataFrame& df, const std::vector<std::string>& x_columns,
+           const std::vector<std::string>& y_columns, size_t k = 0,
+           const var& groups = var()) const;
+```
+
+`scoring` sets how a gain is estimated:
+- `plugin`: in sample, on the rows that fitted it, under `estimator`, less the
+  `penalty`.
+- `crossfit`: on rows the counts did not come from, fitted on one fold of the
+  units (`select()`'s `groups`, else the rows; in history mode the key groups)
+  and evaluated on the other, both ways. In cell mode the gain is the log-loss
+  saved by adding the candidate to the conditioning (`crossfit_gain`), which
+  `H(y)` does not bound; in history mode it is the plug-in `I(y; state)` of the
+  evaluated fold's rows under the states fitted on the other fold. An entity-id
+  column then gains nothing on entities it has not seen. No penalty applies.
+  Throws with `Refinement::single_cut`.
+- `automatic` (the default): `crossfit` in history mode and when `select()` is
+  given `groups`, else `plugin`.
+
+This constructor gives *cell mode*, described here; the `HistoryWindows`
+constructor gives [history mode](#history-mode-entity-key-search).
+Supervised only (throws if `y` is null / `y_columns` is empty). Greedily
+builds a feature set that maximizes **joint** mutual information with `y`,
+via the chain-rule identity
+
+```
+I(X1,...,Xn; Y) = sum_i I(Xi; Y | X1,...,X_{i-1})
+```
+
+Each round picks the candidate `Xi` maximizing the incremental term
+`I(Xi; Y | picked) = H(Xi | picked) - H(Xi | picked, Y)`. Per round, the gains
+are `EntropyChain::peek_many()` on a chain holding `Y` and the picks as given:
+one table of each remaining candidate's bins against `Y` within the picks'
+groups, O(n_samples) per candidate, with no joint index to overflow however
+many features are picked. The null copies of the `false_pick_rate` test are
+peeked on the same chain. Within a round the candidates are scored in
+parallel; the pick itself is a serial scan in candidate order, so ties
+resolve as in a serial run. A one-time single-variable entropy prefilter (same `min_normalized_entropy`/
+idea as `MinEntropySelector`) drops near-constant
+features before the (more expensive) chain-rule rounds run.
+
+`k` caps how many features are picked (`0` = until candidates are
+exhausted or a round's gain falls below `min_gain`). Selection also stops
+early, whatever `k` is, once the best remaining gain is `<= min_gain`.
+The gain is a conditional MI, so it is never negative in exact arithmetic,
+but its two entropies are rounded separately: a gain that is truly 0 comes
+out as about `±1e-15`. The default `min_gain = 1e-10` bits sits well above
+that noise, and far below any gain a real feature contributes, so selection
+ends once no candidate adds information rather than continuing to pick on
+rounding noise.
+
+Once the conditioning is fine (most groups a handful of rows), the plug-in
+gain is biased upward — a single pair of rows can show a gain of `2/N` bits.
+The guards below counter that, either by correcting the gain or by keeping
+the conditioning coarse enough for the data:
+
+- `estimator` (`EstimatorOptions`) — how each gain is estimated; `normalize` is
+  not supported. The default is `miller_madow` without chance adjustment, which
+  removes most of plug-in's false information on sparse tables.
+  `MutualInformation`'s default adds `adjust_for_chance`, which reads an unrelated
+  candidate as 0 rather than as a small positive gain; it is not the default here
+  because it costs 5-7x per round (`profile_maxmi_gain_paths`, 500k rows: 45 ms
+  against 9 ms per round at 100 features, 119 against 22 at 300), and the pick
+  test runs up to 19 null rounds per pick. A step's `"gain"` is then what `MutualInformation` with the
+  same options measures between the candidate and `Y` given the picks (merged
+  and pooled as below), less the `penalty`. Under `miller_madow` the correction
+  adds `(K_XS + K_YS − K_XYS − K_S) / (2 N ln 2)` bits to the gain (`K` the
+  occupied cells of each table): per group `k_x + k_y − k_xy − 1`, negative on a
+  full table, zero on an independent one and positive when `X` and `Y` occupy
+  separate blocks (a diagonal 2 × 2 gives +1), so it can raise a gain as well as
+  lower it. `Refinement::single_cut` takes `plugin` or `miller_madow`, unadjusted.
+- `min_coverage` (default `0.99`) — a candidate whose table with `Y` and the
+  picks has Good-Turing coverage below it is out of the round (`whole_feature`
+  rounds, in-sample scoring): once most cells hold one row no estimate says
+  much, whatever the estimator. `0` turns it off.
+- `penalty` — subtracted from the gain; candidates are ranked, and `min_gain`
+  applied, on the penalized gain. With
+  `df = Σ_g (occupied X bins − 1)(occupied Y values − 1)` over the picked
+  features' groups (`EntropyChain::degrees_of_freedom`):
+
+  | `GainPenalty` | gain |
+  |---|---|
+  | `none` (default) | as estimated |
+  | `aic` | `gain − df / (N ln 2)` |
+  | `bic` | `gain − df · log2(N) / (2 N)` — BIC/MDL, consistent and the strongest; stops selection by itself once the gain is below what `df` extra cells cost |
+- `binning` (`BinningOptions`): its `bin_params`
+  (`BinParams`) set every candidate feature's bin, and the target's unless
+  `target_bin_params` is set. Per-feature entries (vectors, or maps keyed by index) index the
+  candidates: X's feature positions or `x_columns`. `target_bin_params`' per-feature entries
+  index the target's own features (a joint `y`'s rows along `y_axes`, or `y_columns`); it is
+  required when `bin_params` is per-feature, which otherwise throws (`GroupEntropyGapSelector`
+  always bins the target exactly).
+- `binning.min_group_rows` (default `1` = off) — a picked feature's bin that covers
+  fewer than `min_group_rows` rows of a `picked` group is pooled, within that
+  group, with the feature's out-of-range bin (`refine_row_groups`'
+  `min_rows`), so the conditioning never splits off smaller pieces. Each
+  candidate is scored on the same pooled split `picked` would get if it were
+  picked.
+- `binning.merge_against_target` (default on) — each feature that survives the prefilter
+  has its bins merged against `Y` (`Bin::optimize(leaf_index, y_index)`,
+  BIC, see histogram) before the rounds; the rounds read its bins through the
+  merge's map (`Bin::supervised_groups`), so no merged digitization is stored. A
+  feature then splits the conditioning into only as many pieces as `Y`
+  supports (a feature unrelated to `Y` usually collapses to one bin and
+  cannot split it at all), which keeps the groups large for more rounds. The
+  `min_normalized_entropy` prefilter still sees the unsupervised bins.
+- `refinement` — what one round picks, and so what its gain measures:
+  - `whole_feature` (default) — a feature: the gain is `I(X; Y | picked)` over all
+    of X's bins, and every picked-features group is split by all of them.
+  - `single_cut` — a (feature, cut) pair. X's bins are put in a fixed order
+    (continuous bins by value, then discrete bins by `principal_order` of
+    `p(y | bin)` — the `p(y=1 | bin)` order for a binary Y, where contiguous
+    cuts contain the best split of the categories), and the gain is
+    `I(1[rank(X) < c]; Y | picked)` at the best cut `c`, found for every cut
+    at once in one pass over the groups. Each group splits in two at most, so
+    the groups shrink by at most half per round instead of by up to
+    `max_bin_count`. A feature stays a candidate after a cut and can be cut
+    again elsewhere; `k` counts distinct features (once reached, only those
+    are cut further; rounds otherwise run until no cut clears the guards), `select()` returns each
+    feature once (first-cut order) and `scores()` has one entry per cut, with
+    `"threshold"` (left = `x < threshold`) or `"left_values"` (left = every
+    numeric value plus these discrete ones). Guards adapted to it:
+    `binning.merge_against_target` is not applied (the cut is the label-aware step);
+    `binning.min_group_rows` leaves a group unsplit when either side would be
+    smaller; the `false_pick_rate` test redoes the bin order and best cut on
+    every null copy, so it counts the search over orders and cuts; df per split group is
+    `occupied Y values − 1`.
+- `false_pick_rate` (default `0.05`) — how often a round may pick a feature
+  that carries nothing about `Y` beyond the picks so far: the level of the
+  pick test, which cell and history mode share. A candidate's *null copy* is
+  its codes shuffled within each `picked` group -- whole entities at a time with
+  `groups` (above), else rows: the copy splits those groups as finely, but not
+  along `Y`. One shuffle serves every candidate of a null round, so the copies
+  keep the candidates' dependence on each other (correlated or duplicated
+  columns cost the test no power). Each round's pick is tested
+  against the round redone on null copies, `⌈1 / false_pick_rate⌉ − 1` times
+  (19 by default): every live candidate is replaced by its copy and scored as
+  the round scored it (in sample under `Scoring::plugin`, held out under
+  `Scoring::crossfit`; merged against `Y` afresh with `binning.merge_against_target`;
+  its bin order and best cut found again with `Refinement::single_cut`), so the
+  test counts the search over candidates and merges. The pick's p-value is
+  `(1 + null rounds whose best gain reaches the pick's) / (null rounds + 1)`;
+  selection stops when it is above `false_pick_rate`, and `scores()` carries it
+  as `"p_value"`. `Y` and the picks stay fixed, so the same test serves
+  history mode's states. `1` selects without the test, and so without this
+  protection: the penalty and the merge against `Y` alone do not stop a large
+  search, and on IEEE-CIS with its labels shuffled (590,540 rows, 391 features,
+  k = 15) it picked 15 noise columns. The null rounds stop as soon as the pick
+  has failed; for a pick they all run, and `scores()` carries the mean of their
+  best gains as `"null_gain"`, what the search over the candidates finds on data
+  carrying nothing, and `"gain_beyond_null"` = gain − null_gain. A null copy is held
+  to `min_coverage` as its candidate is: one below it is out of its null round, and a null
+  round with no copy left counts in the p-value but not in that mean (NaN when every
+  round is such). The test assumes rows
+  exchangeable within the `picked` groups (see `groups` above for repeated
+  entities). Cost: up to that many rounds again per pick. On several threads the
+  rounds run in waves, as many at once as the candidates leave threads for (each
+  null round's shuffle is seeded by the round and the null round alone), so a pick with few
+  candidates still fills the threads; the p-value and null gain are those of the
+  rounds in order, the same on any thread count.
+
+  Measured on synthetic data (`profile_selector_null_test`, 100 replicates
+  per case), the test picked falsely in 2–9% of runs at level 0.05, where the
+  test it replaced (`Y` permuted instead of the candidates) did in 5–11%, with
+  comparable power.
+
+  Why a permutation test: the plug-in gain as a G-test, `2 N ln2 · gain ~
+  chi2(df)`, is miscalibrated where the selector needs it
+  (`tests/c++/profile/profile_selector_gtest.cpp`, 40 seeds per case). On a
+  group of 5 rows, `G` averages 1.55× its `df`; summed over the thousand groups
+  of three picked 10-value columns, the excess is many standard deviations, and
+  with unsupervised bins it picked a noise column in 100% of runs (p down to
+  1e-80). After a merge against `Y`, or the label-driven order of binary cuts,
+  it charges `df` for the bins kept and not for the search that chose them: a
+  50-value noise column passed at p = 2.4e-7, and binary cuts picked noise in
+  15–100% of runs. A permutation test (the first, `Y`-permuting version, at
+  level 0.01) picked noise in 0–2% of runs on every case and setting, and
+  found every real column the χ² test found with default settings. On IEEE-CIS (590,540 rows, 391 features, k = 15) it kept 9
+  picks where χ² kept 15; on days after training, a GBM on its picks scored AP
+  0.405 (0.432 on entities not seen in training) against 0.387 (0.409) on χ²'s.
+  The cost is the null rounds: 75 s there against 5.9 s; on data without
+  signal it stops after the first round's failing null round.
+
+Returns feature indices/names in pick order, best first. `scores()` returns,
+per pick, `{"index", "gain", "cumulative_gain"}` — the incremental conditional MI that
+round (penalized per `penalty`, or cross-fitted under `Scoring::crossfit`)
+and the running chain-rule total — plus
+`"p_value"`, `"null_gain"` and `"gain_beyond_null"` when `false_pick_rate < 1`,
+and for `Refinement::whole_feature` under in-sample scoring the step's table's
+`"coverage"` and `"n_bins"` (as `EntropyChain::Step::information` reports them).
+
+#### History mode: entity key search
+
+```cpp
+struct HistoryWindows {
+    double history_end;
+    double score_begin;
+    double score_end = std::numeric_limits<double>::infinity();
+};
+
+enum class MissingKey { as_value, unseen, backoff };
+enum class KeySearch { total, beyond_parts, beyond_parts_rho };
+
+struct KeyOptions {
+    MissingKey missing_key = MissingKey::backoff;
+    KeySearch search = KeySearch::total;
+    size_t max_key_size = 0;                 // 0 = no cap
+    double min_relative_gain = 0.05;
+};
+
+explicit MaxMutualInformationSelector(const HistoryWindows& windows, const KeyOptions& key = {},
+                                      Scoring scoring = Scoring::automatic,
+                                      const EstimatorOptions& estimator = {false, EntropyEstimator::miller_madow, false},   // Scoring::plugin's scores and the conditional gains; not adjust_for_chance
+                                      GainPenalty penalty = GainPenalty::none,   // used by Scoring::plugin
+                                      double false_pick_rate = 0.05);            // in (0, 1]; 1 = no test
+
+var select_key(const DataFrame& df, const std::vector<std::string>& x_columns,
+               const std::string& y_column, const std::string& time_column,
+               const std::vector<std::string>& counter_columns = {},
+               double counter_unit = 1.0) const;   // selected column names
+
+var score(const DataFrame& df, const std::vector<std::string>& key_columns,
+          const std::string& y_column, const std::string& time_column,
+          const std::vector<std::string>& counter_columns = {},
+          double counter_unit = 1.0) const;        // one key's score map
+
+EntityKeyColumns(const DataFrame& df, const std::vector<std::string>& columns,
+                 const std::string& y_column, const std::string& time_column,
+                 const std::vector<std::string>& counter_columns = {},
+                 double counter_unit = 1.0);          // the key columns, read once; columns() lists their names
+
+var select_key(const EntityKeyColumns& columns) const;   // every column a candidate
+var score(const EntityKeyColumns& columns,
+          const std::vector<std::string>& key_columns) const;
+
+const var& scores() const;          // one entry per select_key() step
+const var& entity_id_candidates() const;   // single columns with a larger rho than the key
+```
+
+Constructed from `HistoryWindows`, the selector is in **history mode**. The
+feature-selection constructor above gives **cell mode**. Each mode's methods
+throw on a selector of the other mode.
+
+> **Migration (BREAKING).** `EntityKeySelector` is gone. Its key search is
+> this mode, and its aggregate methods moved to
+> [`EntityAggregateRanker`](#entityaggregateranker):
+>
+> | Before | After |
+> |---|---|
+> | `EntityKeySelector sel(80.0, 80.0);` | `MaxMutualInformationSelector sel(HistoryWindows{80.0, 80.0});` |
+> | `EntityKeySelector sel(h, s, e, g, m, missing);` | `MaxMutualInformationSelector sel(HistoryWindows{h, s, e}, KeyOptions{missing, KeySearch::total, m, g});` |
+> | `sel.rank_aggregates(...)`, `sel.select_with_aggregates(...)` | `EntityAggregateRanker(HistoryWindows{h, s, e}, missing, g, m).rank_aggregates(...)` (and so on) |
+>
+> `score()`, `scores()` and `EntityKeyColumns` work as before; the key search
+> `select()` is now `select_key()`.
+> For a binary `y`, `score()` returns the same keys as before. Every pick is
+> now tested (`false_pick_rate`, default `0.05`; `1` turns the test off), so
+> `select_key()` can stop earlier than `EntityKeySelector` did.
+
+This mode finds an **entity key**. An entity key is a set of columns whose
+joint value identifies something like a client, so that a client's earlier
+labels predict its later ones. A well-known example is the "magic" key of the
+IEEE-CIS Fraud Detection 1st-place solution, `uid = card1 + addr1 + D1n`.
+Cell mode with `groups` and `Scoring::crossfit` asks the opposite question: what holds for entities
+the counts did not come from.
+
+`y` holds class labels: numbers, finite on the history and scored rows. The
+classes are its distinct values on those rows. A 0/1 `y` keeps classes 0 and
+1 even when a window holds only one of them.
+
+**How a key is scored.** Each key column is read exactly (`BinParams::exact()`):
+one group per distinct value tuple, with a missing value handled per
+`KeyOptions::missing_key`. Every row with `time` in `[score_begin, score_end)`
+gets a state built from the rows with `time < history_end` that share its key
+value:
+
+1. **Predictive.** The row is *unseen* if no history row has its key value.
+   Otherwise its history has `h` rows, `h_k` of them of class `k`, and it gets
+   the posterior predictive `(h_k + alpha_k) / (h + alpha_0)`: the chance that
+   the entity's next row is of class `k` given that history. `alpha` is a
+   Dirichlet prior of the key groups' label distributions, fitted by maximum
+   likelihood (Dirichlet-multinomial) on the history, and `alpha_0` is its
+   sum. For a binary `y` this is the beta-binomial model with prior
+   `Beta(a, b)`, `a = alpha_1`, `b = alpha_0`, and the predictive is
+   `(h_1 + a) / (h + a + b)`. The predictive keeps both the rate and the
+   evidence behind it: "0 of 1" stays near the base rate, "0 of 30" falls
+   below it.
+2. **Cut against y.** The distinct histories are put in predictive order
+   and cut into states by the exact BIC partition against `y`
+   (`supervised_grouping`). For a binary `y` the order is by
+   `(h_1 + a) / (h + a + b)`; for more classes it is along the predictives'
+   principal axis ([`principal_scores`](histogram.md)). The order comes from
+   the history labels only; only the cut points use the scored labels.
+   Unseen stays a state of its own. No bucket boundary is fixed in advance.
+
+The score is `I(y; state)` in bits (plug-in). Under `Scoring::crossfit` (the
+default) it is **cross-fitted per entity**: the cuts are fitted on the scored
+rows of one fold of key groups and the information is measured on the other,
+both ways, so the score never selects its own partition. A per-row id scores
+0, because its key never appears again. Under `Scoring::plugin` the states
+are cut and measured on every scored row, less the `GainPenalty` (df: the
+states' `(occupied cells − 1)(classes − 1)`): a fast screen, but rows of one
+entity within the scored window still count one entity's draw many times. The in-sample `I(y; K)` would instead give a per-row
+id `H(y)`, the maximum, so it cannot be used to choose keys.
+
+Exact reading matters here. Merging key values by label rate, as supervised
+binning of the key columns would, groups different entities by risk. It also
+destroys the per-entity label carry-over that the score measures:
+`profile_fe_mi_ieee` section (6) compares exact and merged keys.
+
+**How `select_key()` searches** (`KeyOptions::search`):
+- `total` (default):
+  1. Score every pair of candidates and keep the best pair. With one candidate,
+     or `max_key_size = 1`, it keeps the best single column instead.
+  2. Add, one at a time, the candidate that raises the score most. Stop when
+     the best addition raises the score by no more than `min_relative_gain`
+     of the current score, or when the key reaches `max_key_size` columns.
+
+  The score counts entity and segment information alike, so a coarse key
+  whose large groups have graded label rates (a segment) can win.
+- `beyond_parts`: the seed pair whose state adds most beyond each of its
+  columns alone, `min_j I(y; s_pair | s_j)`, then the column whose state adds
+  most beyond the current key's, `I(y; s_K+c | s_K)`, both cross-fitted on the
+  finer key's entity folds. A segment shared with a part earns nothing. A
+  single column is chosen only when `max_key_size` is 1 or there is one
+  candidate.
+- `beyond_parts_rho`: `beyond_parts`, then a single column replaces the key
+  when its `rho` exceeds the key's (the column with the largest score among
+  those): a column that is itself an entity id.
+
+Under every search, every pick is held to the `false_pick_rate` test of cell
+mode, with the key's states in place of a feature's bins. The seed is the
+best seed, so it is tested as a round over all seeds: a pair's null copy has
+each column shuffled within the other's groups (a draw of its own per pair), and
+takes the larger value; single-column seeds, and a growth round's candidates,
+share one shuffle per null round.
+Each later step is tested as a round over the remaining columns. Measured on
+synthetic keys (`profile_selector_null_test`, 100 replicates), `total` finds
+the planted key in 100% of runs and `beyond_parts` in 84% (72% under the
+z-test it replaced, which tested only `beyond_parts` steps).
+
+The search starts from pairs because plain greedy search from one column
+failed on IEEE-CIS. Sparse identity-era counters such as D8n won the first
+round, and the search then stopped at a key below `uid`.
+
+**Reading the columns once (`EntityKeyColumns`).** Every `select_key()` and
+`score()` call on a `DataFrame` reads its key columns exactly first. That
+reading does not depend on the windows. To run several history-mode selectors
+over one frame (window layouts, `KeySearch` variants, `MissingKey` modes),
+read the columns once and pass them instead:
+
+```cpp
+EntityKeyColumns cols(df, {"card1", "addr1", "D1n", "D2n"}, "isFraud", "TransactionDT",
+                      {"D1", "D2"}, 86400.0);
+for (double end : {30.0, 45.0, 60.0}) {
+    MaxMutualInformationSelector sel(HistoryWindows{end * 86400.0, end * 86400.0, (end + 30.0) * 86400.0});
+    var key = sel.select_key(cols);                    // candidates: cols.columns(), in order
+    var s = sel.score(cols, {"card1", "D1n"});     // key columns must be among them
+}
+```
+
+`select_key(df, x_columns, ...)` gives the same result as `select_key(cols)` over
+`x_columns` followed by the `"<counter>n"` columns. Either way, `select_key()`
+and `score()` only use the rows up to the last history, gap or scored row,
+because no later row can change a score. On a time-sorted frame, that skips
+every row at or past `score_end`. `"n_keys"` still counts key values over
+all rows.
+
+**Derived counter columns.** `counter_columns` lists columns that count time
+units since the entity's own reference event, such as IEEE-CIS `D1` (days
+since the card's first transaction). Each one adds a candidate named
+`"<name>n"`:
+
+```
+<name>n = floor(time / counter_unit) - round(value)
+```
+
+The derived value is missing wherever the counter is missing. It is the
+entity's reference date, so it stays constant for an entity, whereas the raw
+counter changes with every time unit. `score()` accepts these names too.
+If a frame column already has a derived name, the call throws.
+
+**Missing values.** A key value is missing when any key column is null or
+NaN. `MissingKey` sets how such a row is scored:
+- `as_value`: the missing value is one more value, so (visa, null) is a key
+  group of its own.
+- `unseen`: the row is scored as unseen and adds no history.
+- `backoff` (default): the row adds no history to its key group. When scored, it takes
+  the history of every history row that agrees with it on its present key
+  columns, whatever those rows hold in its missing ones: (visa, null) of
+  card1 + addr1 gets the history of card1 = visa. These back-off histories
+  are ordered and cut into states of their own, apart from the full keys'
+  histories, so the fact that a value is missing still has its own states.
+  The prior is fitted on the full keys' groups, as under `unseen`.
+
+**Return values.**
+- `score()` returns a map with, for every `y`:
+  - `"mi"`: the score
+  - `"coverage"`: the share of scored rows that are not unseen
+  - `"n_keys"`: the number of distinct key values over all rows
+  - `"n_states"`: the number of states (unseen included) when the cuts are
+    fitted on all scored rows
+  - `"rho"`: `1 / (1 + alpha_0)` (`1 / (1 + a + b)` for a binary `y`), the
+    intraclass correlation of labels within a key group. It is near 0 for a
+    *segment* (a group of unrelated entities that share a risk level, such as
+    a product type) and near 1 for an *entity* whose label persists. It is
+    NaN when it cannot be identified: no key group has two or more history
+    rows, or the history has one label value. On IEEE-CIS, `card1` alone has
+    `rho` 0.17 and `uid` 0.65.
+
+  For a binary `y`, also:
+  - `"rate_unseen"`, `"rate_clean"`, `"rate_positive"`: `P(y = 1)` of the
+    scored rows whose key value is unseen, seen with no `y = 1`, or seen
+    with some `y = 1` (0 for an empty group). These describe the key and are
+    not the merged states.
+  - `"prior_a"`, `"prior_b"`: the fitted Beta prior (`a = alpha_1`,
+    `b = alpha_0`)
+
+  For more classes, also:
+  - `"rate_unseen"`: a list, the unseen rows' class rates
+  - `"prior_alpha"`: a list, the fitted `alpha` per class
+- `select_key()` returns the chosen column names in pick order, seed pair first.
+- `scores()` holds one entry per `select_key()` step: the same fields as
+  `score()`, plus `"columns"`, the column(s) that step added, and under the
+  `beyond_parts` searches `"gain"`, the step's conditional gain; under every
+  search `"p_value"` when `false_pick_rate < 1`.
+- `entity_id_candidates()`, after `select_key()`: the single candidate columns whose
+  `rho` exceeds the selected key's, possible entity ids on their own, as
+  `{"column", "mi", "coverage", "rho"}` maps by `rho` descending. Empty in
+  cell mode.
+
+**Errors.** History-mode calls throw when the time windows are not ordered
+(`history_end <= score_begin < score_end` is required), when
+`counter_unit <= 0`, when `y` is not finite on a history or scored row, when
+the scored window is empty, when a derived `"<name>n"` collides with a frame
+column, or for a backoff key of more than 64 columns.
+
+**Leakage.** To pick a key for a model, use windows inside the training data.
+`tests/c++/profile/profile_fe_mi_ieee.cpp` selects on days 0-92 of IEEE-CIS
+and then scores the chosen key on the held-out test window.
+On IEEE-CIS the choice of windows inside the training data matters little:
+twelve windows (history ending at day 30, 45, 60 or 75; scored for 15 or 30
+days; with or without a 15-day gap) select card1+D2n, alone or with `addr1`,
+`addr2` or `ProductCD` (section 8 of that probe). All four score within 5% of
+each other on the held-out windows. The in-train score varies by a factor of
+two across windows, so compare scores only under one set of windows.
+
+### `GroupEntropyGapSelector`
+
+```cpp
+GroupEntropyGapSelector(double max_target_entropy,
+                        bool   apply_unconditioned_filter = false,
+                        double min_normalized_entropy  = 0.0,
+                        EntropyEstimator estimator = EntropyEstimator::plugin,
+                        const BinningOptions& binning = BinningOptions::target_merged_bins());   // feature Bin parameters only; y is binned exactly
+
+var select(const var& X, const std::vector<int>& feature_axes,
+           const var& y, const std::vector<int>& y_axes,
+           const var& target_values, const var& baseline_values,
+           size_t k = 0) const;   // feature indices, best IV first; scores() has the detail
+
+var select(const DataFrame& df, const std::vector<std::string>& x_columns,
+           const std::vector<std::string>& y_columns,
+           const var& target_values, const var& baseline_values,
+           size_t k = 0) const;   // feature column names, best IV first
+```
+
+Not a general-purpose feature selector for downstream classifiers — it's an
+**investigative/explainability** ranking. Given a target `y` split into two
+disjoint groups (`target_values` vs. `baseline_values`, sets of raw target
+values), it looks for columns `X` whose values are **narrowly concentrated**
+within the target group (`h_target` low) while the baseline group is more
+dispersed or lands in different bins (high `gap`, high `IV`). Example use
+case: finding columns that carry a fixed-parameter fraud signature relative
+to legitimate traffic.
+
+- `max_target_entropy` — hard cutoff; only features with
+  `h_target <= max_target_entropy` survive (no default — the caller must
+  choose one).
+- `apply_unconditioned_filter` (off by default) optionally reuses the raw
+  unconditioned `min_normalized_entropy` entropy filter, but it's off by
+  default *because* it can reject exactly the columns this selector is
+  built to find — a feature held fixed dataset-wide has low overall entropy
+  before conditioning even runs.
+- `IV` (Information Value) is the symmetrized KL divergence
+  `D(T‖B) + D(B‖T)` between the target and baseline conditional distributions,
+  over the bins either one occupies. It is computed by a plug-in
+  `KLDivergence` on a `CountTable` with smoothing 0.5, added to the second
+  distribution of each term (Q's side), which avoids `log(0)`. It is **in bits**.
+
+Like the other selectors it returns a `var` vector of feature indices (or, for the
+`DataFrame` overload, column names), best first, here by IV. `scores()` returns the
+full per-feature detail in the same order: `"index"`, `"h_target"`, `"h_baseline"`,
+`"gap"`, `"iv"`, `"rank_iv"`, `"rank_gap"`. `"index"` is always a position — along
+`feature_axes`, or for the `DataFrame` overload within the resolved `x_columns`.
+
+### `EntityAggregateRanker`
+
+```cpp
+explicit EntityAggregateRanker(const HistoryWindows& windows,
+                               MissingKey missing = MissingKey::backoff,
+                               double min_relative_gain = 0.05,
+                               size_t max_key_size = 0);   // 0 = no cap
+
+enum class AggregateRows { transductive, history, online };
+
+var rank_aggregates(const DataFrame& df, const std::vector<std::string>& key_columns,
+                    const std::vector<std::string>& value_columns,
+                    const std::string& y_column, const std::string& time_column,
+                    const std::vector<std::string>& counter_columns = {},
+                    double counter_unit = 1.0,
+                    AggregateRows row_mode = AggregateRows::transductive) const;
+                                                   // {"ranking", "picked"}
+
+var select_with_aggregates(const DataFrame& df, const std::vector<std::string>& x_columns,
+                           const std::vector<std::string>& value_columns,
+                           const std::string& y_column, const std::string& time_column,
+                           const std::vector<std::string>& counter_columns = {},
+                           double counter_unit = 1.0, size_t top_k = 10,
+                           AggregateRows row_mode = AggregateRows::transductive) const;
+                                                   // selected column names
+
+const var& scores() const;   // select_with_aggregates()' candidates
+```
+
+This class ranks per-entity aggregates of an entity key by what they add
+about `y` beyond the key's history state, and reranks keys by them. The
+history states, windows, missing-key rule and reading of `y` (multiclass
+included) are those of `MaxMutualInformationSelector`'s
+[history mode](#history-mode-entity-key-search).
+
+> **Migration (BREAKING).** These were `EntityKeySelector::rank_aggregates`
+> and `EntityKeySelector::select_with_aggregates`; the calls are unchanged.
+> Construct `EntityAggregateRanker(HistoryWindows{h, s, e}, missing, min_relative_gain, max_key_size)`
+> in place of `EntityKeySelector(h, s, e, min_relative_gain, max_key_size, missing)`.
+
+**Reranking by aggregates (`select_with_aggregates`).** History-mode `select_key()` maximizes
+the score of the label history alone, which can favour a segment key (many
+clients per group) whose aggregates add nothing. `select_with_aggregates`
+grows the `top_k` best seed pairs by `KeySearch::total`, takes every key on
+those paths as a candidate, and returns the one with the largest score plus
+aggregate gain: the summed gain of `rank_aggregates`' greedy picks over the
+key's history state. It costs one `rank_aggregates` per candidate. `scores()`
+then lists the candidates with `"agg_gain"` and `"criterion"`. The aggregate
+gain grows as a key is refined, because a finer key's aggregates come closer
+to the row's own values; on a key that splits entities, the score's
+penalty has to outweigh that.
+
+**Per-entity aggregates (`rank_aggregates`).** Once a key is chosen, this
+ranks the per-entity aggregates a model could use, by what each adds about
+`y` beyond the key's own label history. That matters most for entities never
+seen in the history window, where the label history says nothing.
+
+1. **Candidates.** `"count"` (the key group's row count) and, per value
+   column, `"<column>_mean"`, `"<column>_std"` (sample std, ddof 1; numeric
+   columns only) and `"<column>_nunique"` (distinct non-missing values).
+   Missing values are skipped; a group with nothing left gets NaN, which is a
+   bin of its own. Value columns may name derived `"<counter>n"` columns.
+2. **Aggregated rows** (`AggregateRows`; no label is ever read):
+   - `transductive` (default): every row of the entity before `score_end`,
+     the setting of the IEEE-CIS winners (train and test together).
+   - `history`: the history rows only. An entity first seen in the scored
+     window then has missing aggregates.
+   - `online`: per row, the entity's rows strictly earlier in time (rows of
+     equal time do not see each other) -- what a live system can compute when
+     the row arrives. An entity's first row has count 0 and missing values.
+
+   On IEEE-CIS (`profile_fe_mi_ieee` section 7) the aggregates' gain is all
+   on keys unseen in history: `history` scores about 0 everywhere.
+3. **Binning.** Each aggregate is binned with the default `BinParams`, and its
+   bins are merged against `y` on the history rows. An aggregate that is
+   nearly unique per entity therefore acts as a few bins, never as an entity
+   id.
+4. **Score.** On the scored rows, the gain of `A` over `S`, the key's merged
+   history state from history-mode `score()`. The gain is *cross-fitted*: the entities
+   (key groups) are split in two halves at random (fixed seed);
+   `p(y | S)` and `p(y | S, A)` are counted on one half and the log-loss
+   saved by the second, in bits per row, is measured on the other half, both
+   ways. The probabilities are smoothed (`p(y | S)` toward `p(y)`,
+   `p(y | S, A)` toward `p(y | S)`, two pseudo-rows each).
+
+   A plug-in MI, even with the Miller-Madow correction, is not used for the
+   ranking: rows of one entity share `y` and an aggregate's value, so they
+   are one draw counted many times, and a pure-noise aggregate shows a
+   sizable "gain" (about 0.035 bits in `test_entity_key_selector`, where a
+   planted profile scores 0.16). The cross-fitted gain of noise is about 0
+   or negative. The Miller-Madow value is still reported, as `cmi_miller_madow`.
+
+The result is a map:
+- `"ranking"`: one entry per candidate, sorted by `cmi` (descending):
+  `"name"`, `"column"`, `"agg"`, `"cmi"` (the gain over `S`), `"mi"` (the
+  gain over nothing), `"cmi_unseen"` (the gain over nothing on the scored
+  rows whose key is unseen), `"cmi_miller_madow"` (Miller-Madow `I(y; A | S)`, for
+  comparison) and `"n_bins"` (bins after the merge).
+- `"picked"`: a greedy, non-redundant selection. Each step adds the candidate
+  with the largest gain over `(S, picked)`, as long as that gain exceeds
+  `min_relative_gain` of the running gain of `(S, picked)` over nothing.
+  Entries carry `"name"`, `"cmi"` (the step's gain) and `"total_mi"`.
+
+The gains are log-loss savings, not plug-in MI, so `H(y)` does not bound
+them: each half of the entities is scored against a baseline fitted on the
+other half (its label rate, shrunk), and `total_mi` is bounded only by the
+scored rows' log-loss under that baseline. When the halves' label rates differ
+(small data) that loss exceeds `H(y)`, and `total_mi` can too.
+
+## Usage example
+
+```cpp
+#include <variate/data/dataframe.hpp>
+#include <variate/info/info_theory.hpp>
+
+using namespace variate;
+
+DataFrame df = /* ... load a labeled dataset ... */;
+
+// Drop near-constant/near-uniform columns and rank the rest by MI with "label".
+MinEntropySelector min_sel(/*min_normalized_entropy=*/0.02,
+                           /*use_mrmr_pruning=*/true, /*use_cond_entropy_pruning=*/true);
+var top_features = min_sel.select(df, /*x_columns=*/{}, {"label"}, /*k=*/20);
+// x_columns={} -> every column in df except "label".
+
+// Greedily build a jointly-informative feature set of size 10.
+MaxMutualInformationSelector mi_sel;
+var joint_features = mi_sel.select(df, {}, {"label"}, /*k=*/10);
+
+// Explainability pass: which columns are tightly fixed for label==1
+// relative to label==0?
+GroupEntropyGapSelector gap_sel(/*max_target_entropy=*/0.3);
+var ranked = gap_sel.select(df, {}, {"label"},
+                            /*target_values=*/make_vector({1}),
+                            /*baseline_values=*/make_vector({0}));
+```
+
+## Notes for readers extending this module
+
+- All three `_select_core` implementations parallelize the per-feature
+  filter pass with `parallel_for` (see
+  [`api/utilities.md`](utilities.md#parallelhpp)), which rethrows the first
+  exception a body throws on the calling thread instead
+  of terminating the process.
+- A compact `X` (typed tensor storage) is deliberately routed around the
+  axis-iterator path via `feature_columns`' `compact_feature_columns(X, feature_axes)` in all
+  three tensor overloads — going through `axis_begin`/`axis_end` on a
+  compact tensor would promote the whole tensor to `var` storage and lose
+  every downstream compact fast path in `Bin`/`Histogram`.
+- Bins and digitizations are aggressively handed forward between phases
+  (`filter_binned` in `MinEntropySelector`, `candidate_bins`/
+  `candidate_ids` in `MaxMutualInformationSelector`) as `BinnedColumn`s given to
+  an `EntropyChain`, so a survivor is binned and digitized once per selector
+  call, not once per phase that touches it.

@@ -1,0 +1,236 @@
+# Histogram & searchsorted
+
+> Part of the [Python module map](../modules.md).
+
+## Bin
+
+`Bin` is the binning structure `Histogram` is built on, exposed directly so you
+can drive the pipeline yourself: gather statistics, build the bins, re-feed the
+data to weight them, then merge for uniformity.
+
+```python
+from variate import Bin, Var
+
+data = Var([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
+
+b = Bin(scales="linear", max_bin_count=4)   # equal-width; an inferred scale is 'quantile'
+b.build(data)          # statistics -> initial bin structure, then leaf weights tallied
+b.optimize()           # merge adjacent bins for uniformity
+b, remap = b.optimize(return_remap=True)   # 1-D: also old leaf -> new leaf, to move a digitization over
+
+b.n_bins               # 6
+b.shape                # [6]
+b.stage                # 'optimized'
+b.params               # {'types': None, 'scales': 'linear', 'max_bin_count': 4,
+                       #  'n_table_variables': 0}  (None = inferred / library default)
+# b.params = {"max_bin_count": 8}   sets them (full or partial dict) and drops built
+#                                    bins (stage 'empty', n_bins 0) until the next build
+b.get_end_points().to_list()    # [1.0, 2.75, 4.5, 6.25, 8.000000000000002, inf]
+# The top edge is max nudged one step up: bins are half-open [a, b), so this keeps
+# 8.0 in the last in-range bin rather than the out-of-bound (8.000000000000002, inf).
+```
+
+### Supervised merge
+
+For a single-feature bin, `optimize(data=x, y=y)` merges the leaves against
+a target instead: it keeps only the splits `y` supports, choosing (exactly,
+by dynamic programming) the groups that minimize
+`sum_G n_G * H(y | G) + (K - 1)/2 * log2(N)` bits per group (BIC; `K` =
+occupied `y` bins, `N` = rows). Continuous leaves are grouped in value order,
+discrete ones in the order of the first principal component of
+`p(y | leaf)` — for a binary `y`, the `p(y=1 | leaf)` order. A feature
+unrelated to `y` collapses to a single bin. `power` is ignored in this form,
+and a multidimensional bin raises.
+
+```python
+x = Var([i / 3000 for i in range(3000)])
+y = Var([int(v > 0.3) + int(v > 0.7) for v in x.to_list()])
+b = Bin().build(x)
+b.optimize(data=x, y=y)      # the quantile leaves -> the 3 steps
+len(set(b.ravel(x).to_list()))   # 3
+```
+
+`MaxMutualInformationSelector(merge_against_target=True)` (the default; `BinningOptions::merge_against_target` in C++) applies
+this merge to every feature before its selection rounds. The steps are public as
+`vt.principal_order` (and `vt.principal_scores` for items given as distributions) and `vt.supervised_grouping` (see
+[`info_theory.md`](info_theory.md)). Unless `scales` or `max_bin_count` are given, those callers
+start a column's merge from one leaf per category, so frequency grouping cannot mix what the
+target tells apart.
+
+### Lower-level tallies
+
+`Histogram` also exposes what the entropy code builds on, in plain Python values:
+`compute_grouped_counts`,
+`condition_on`, `set_condition`, `set_condition_groups`, `set_data`, `data_flat_index`,
+`conditional_flat_index`, `get_bins`, `get_conditional_bins`, `locate`, `is_conditional`, `set_params`, `params`,
+`unset`, `unset_data_bins` and `unset_cond_bins`; the module function
+`tally_cells(groups, ids, n_ids, return_cell_of_row=False)` counts rows already grouped (and, asked, each row's
+cell). A row grouping is a dict
+of `"keys"`, `"offsets"` and `"rows"`. Unlike the C++ forms, these copy indexes in and out, so
+they suit inspection and tests rather than hot loops.
+
+`Bin` has `extend`, `merge`, `from_var`, `missing_leaves`, `fixed_leaves` and `reset_outofbound`,
+and also `set_params`, `unset`, `tally_chunk`, `to_var`, `type`, `type_code`, `is_unset`, `is_discrete`,
+`is_continuous`, `is_vector`, `is_multidimension`, `is_outofbound`, `set_outofbound`, `stage_name`, `len`,
+`centroid`, `get_scale`, `weight`, `set_weight`, `increment_weight`, `index` and the property `n_inbound_bins`.
+
+### Digitize
+
+```python
+b.ravel(data).to_list()      # bin index per element
+b.ravel_counts(data).value() # {bin index: count}
+b.locate(data)               # per-feature bin positions, shaped like data
+b.unravel(3)                 # raveled index -> per-feature positions
+b.bin_at(3)                  # raveled index -> the bin's descriptor value
+b.bin_at([0, 3])             # several indices -> a list of descriptor values
+```
+
+`ravel` and `locate` return compact `size_t` tensors, and a compact `data` (numeric
+or dictionary strings, with or without missing values, any rank) is digitized
+without being converted to per-element storage.
+
+### Chunked statistics
+
+`ingest_data()` gathers statistics and reduces them in one call. To stream
+several chunks, use `ingest_data_chunk()` per chunk and reduce once with a
+no-argument `build()`:
+
+```python
+b = Bin(max_bin_count=4)
+b.ingest_data_chunk(chunk_one)
+b.ingest_data_chunk(chunk_two)
+b.build()                    # reduce the ingested chunks
+```
+
+To bin several inputs as one -- two samples to be cut into the same bins -- without
+stacking them, call `add_data()` once per input and `build()` with no arguments; below the
+value-count cap the bins are exactly those of the stacked inputs (`pooled_digits(a, b)` also
+digitizes both):
+
+```python
+b = Bin(max_bin_count=8).add_data(sample_a).add_data(sample_b).build()
+b[-1]                        # the last leaf; a negative index counts from the end
+b.leaf_log2_widths()         # log2 of each leaf's width (0 for discrete leaves and ties)
+```
+
+### Exact grouping
+
+`set_exact()` gives one bin per distinct value at any cardinality — the same
+semantics as `DataFrame.groupby`'s exact hash grouping:
+
+```python
+b = Bin().set_exact().build(Var([1.0, 1.0, 2.0, 3.0, 3.0, 3.0]))
+b.n_bins        # 4 — three distinct values plus a catch-all 'Unknown' bin
+```
+
+`b.append(other_bin)` builds a vector or multidimensional Bin from parts (C++ `operator()`), and
+`DEFAULT_DISCRETE_MAX_DISTINCT` (40) is the distinct-value count below which an untyped feature is
+discrete when `max_bin_count` is None.
+
+`UNCAPPED` (module level, `Bin::UNCAPPED`) is the `max_bin_count` value meaning
+"no cardinality cap".
+
+### Notes
+
+- **Axes are always explicit.** `axes=` accepts an int or a sequence; the binding
+  always forwards a vector, so an integer axis can never bind the wrong C++
+  overload.
+- **`contains()` discriminates only on discrete bins.** The outer bins of a
+  continuous build are unbounded, so every value falls somewhere.
+- **Sub-bins share structure.** `b[0]` is a view, not a snapshot: the C++ `Bin`
+  holds its leaves by `shared_ptr`, so mutating a sub-bin is visible through the
+  parent. Use `b.clone()` for an independent deep copy, e.g. to try a supervised
+  `optimize` without changing `b`.
+- **NaN and ±inf.** NaN is a leaf of its own (never null's). ±inf are counted apart
+  and never shift min/max/quantiles: in a continuous feature they land in the
+  open outer bins; in a discrete feature `inf` and `-inf` each get a leaf.
+  The missing-value leaves (NaN, null) are never grouped or merged with another
+  leaf, by the build or by `optimize()` (supervised or not): each stays a bin of
+  its own, placed after the value leaves.
+
+## Histogram
+
+The `Histogram` class computes adaptive histograms for mixed-type data.
+
+```python
+from variate import Bin, Histogram, Var
+import numpy as np
+
+# ── basic usage ───────────────────────────────────────────────────
+data = Var(np.random.normal(0, 1, 1000).tolist())
+hist = Histogram(max_bin_count=20)
+result = hist.compute(data)    # returns bucket counts as Python value
+bins   = hist.bins             # bin definitions
+
+# ── typed histogram ────────────────────────────────────────────────
+# types: None (auto-detect), 'continuous', 'discrete'
+hist = Histogram(types="continuous", max_bin_count=30)
+hist.compute(data)
+
+# ── mixed data (numeric + strings + null + inf + NaN) ──────────────
+mixed = Var([1, 2, 2, 3, None, float('inf'), float('nan'), "hello", "hello"])
+hist  = Histogram()
+result = hist.compute(mixed)
+
+# ── counting in bins built elsewhere ───────────────────────────────
+built = Bin(max_bin_count=20).ingest_data(data)
+hist = Histogram(bins=built)   # compute() counts in these bins (not with bin parameters)
+hist = Histogram(bins=built, conditional_bins=cond_bins)   # then condition_on / set_condition
+
+# ── passing Var directly ───────────────────────────────────────────
+arr = np.random.randint(0, 10, 200).astype(float)
+hist = Histogram(max_bin_count=10)
+print(hist.compute(Var(arr)))
+
+# compute() also accepts axes (int or sequence of ints, default: all axes),
+# normalize (bool), and return_numpy (bool) keyword arguments.
+
+# ── rebinning ──────────────────────────────────────────────────────
+# The bins are built by the first compute() and reused by later calls (new
+# data is counted in the old bins). reset() drops them, keeping the
+# constructor parameters, so the next compute() rebuilds them:
+hist.reset()
+hist.compute(Var(arr * 100))   # bins now fitted to the new data
+
+# ── constructor parameters ─────────────────────────────────────────
+# types              : column types ('continuous', 'discrete', or None)
+# scales             : column scales (None for auto). An inferred continuous scale is
+#   always 'quantile': tie-aware equal-count bins. A value holding at least
+#   (rows left) / (bins left) rows is a tie and gets its own bin [v, nextafter(v))
+#   (or [v, v') up to a neighbouring tie), a gap between a tie and a run gets its
+#   own (empty) bin, and the bins left cut the other rows into equal-count runs (so 90% zeros no longer collapse 10 bins
+#   into 1). The bins depend only on the order of the values: a monotone transform
+#   of a column leaves every row's bin, and every mutual information, unchanged.
+#   'linear' and 'logarithmic' are used only when given.
+# max_bin_count      : maximum number of bins (default: round(N ** 0.4), 2 to 256);
+#   with None, a feature with fewer than 40 distinct values is discrete
+# n_table_variables  : how many variables share the table (default 0, counted as 2); it sets
+#   a None max_bin_count: round(N ** (0.8 / n_table_variables))
+# keep_cache         : keep an unconditional compute()'s per-row index (data_flat_index)
+# bins, conditional_bins : built Bins to count in (not together with the parameters above)
+# Every parameter left as None keeps its library default; counts may also be
+# per-feature (a sequence or a dict keyed by feature index).
+```
+
+## searchsorted
+
+Binary search on a sorted array.
+
+```python
+from variate import searchsorted
+
+arr   = [1, 2, 3, 3, 3, 4, 5]
+value = 3
+
+searchsorted(arr, value)             # first insertion index for 3
+searchsorted(arr, value, 'left')     # leftmost valid index
+searchsorted(arr, value, 'right')    # rightmost valid index
+# any other side raises ValueError
+
+# search for multiple values at once
+values = [1, 3, 5, 10]
+searchsorted(arr, values)            # list of indices
+
+# accepts Var objects too
+searchsorted(Var(arr), Var(value))
+```

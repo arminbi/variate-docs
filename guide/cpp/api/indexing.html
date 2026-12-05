@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Indexing &amp; Broadcasting &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/cpp/api/indexing';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="info_theory — Entropy, Mutual Information &amp; Feature Selection" href="info_theory.html" />
+    <link rel="prev" title="Histogram, BIN, and GroupBy" href="histogram.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/limitations.html">Limitations and Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/packaging.html">variate (Python) — PyPI Packaging</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (C++) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (C++) — Module Map</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">C++ topics</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="core.html">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataframe.html">DataFrame &amp; I/O</a></li>
+<li class="toctree-l1"><a class="reference internal" href="histogram.html">Histogram, BIN, and GroupBy</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Indexing &amp; Broadcasting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="info_theory.html"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="numeric_internals.html">Numeric Performance Internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tree_model.html">Gradient-Boosted Decision Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utilities.html">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Indexing &amp; Broadcasting</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="indexing-broadcasting">
+<h1>Indexing &amp; Broadcasting<a class="headerlink" href="#indexing-broadcasting" title="Link to this heading">#</a></h1>
+<p>This page covers the two headers that sit underneath every slicing,
+axis-normalization, contraction, and elementwise-arithmetic call:
+<code class="docutils literal notranslate"><span class="pre">indexing.hpp</span></code>/<code class="docutils literal notranslate"><span class="pre">indexing.cpp</span></code> and <code class="docutils literal notranslate"><span class="pre">broadcast.hpp</span></code>/<code class="docutils literal notranslate"><span class="pre">broadcast.cpp</span></code>, both in
+<code class="docutils literal notranslate"><span class="pre">c++/include/variate/core/</span></code> and <code class="docutils literal notranslate"><span class="pre">c++/src/variate/core/</span></code>.</p>
+<section id="indexing-hpp-indexing-cpp">
+<h2><code class="docutils literal notranslate"><span class="pre">indexing.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">indexing.cpp</span></code><a class="headerlink" href="#indexing-hpp-indexing-cpp" title="Link to this heading">#</a></h2>
+<section id="slice-python-style-start-stop-step">
+<h3><code class="docutils literal notranslate"><span class="pre">Slice</span></code> — Python-style <code class="docutils literal notranslate"><span class="pre">start:stop:step</span></code><a class="headerlink" href="#slice-python-style-start-stop-step" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">Slice</span></code> models a single-axis Python slice. The default constructor
+(<code class="docutils literal notranslate"><span class="pre">Slice()</span></code>) means “all of this axis” (<code class="docutils literal notranslate"><span class="pre">:</span></code>); <code class="docutils literal notranslate"><span class="pre">Slice(index)</span></code> is a single index
+converted to a length-1 slice; <code class="docutils literal notranslate"><span class="pre">Slice(start,</span> <span class="pre">stop)</span></code> defaults <code class="docutils literal notranslate"><span class="pre">step</span></code> to 1;
+<code class="docutils literal notranslate"><span class="pre">Slice(start,</span> <span class="pre">stop,</span> <span class="pre">step)</span></code> is the full form and throws on <code class="docutils literal notranslate"><span class="pre">step</span> <span class="pre">==</span> <span class="pre">0</span></code>.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">Slice</span><span class="w"> </span><span class="n">all</span><span class="p">;</span><span class="w">                 </span><span class="c1">// ':'</span>
+<span class="n">Slice</span><span class="w"> </span><span class="nf">one</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span><span class="w">               </span><span class="c1">// '2' (single index)</span>
+<span class="n">Slice</span><span class="w"> </span><span class="nf">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span><span class="w">          </span><span class="c1">// '1:4'</span>
+<span class="n">Slice</span><span class="w"> </span><span class="nf">strided</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span><span class="w">    </span><span class="c1">// '0:10:2'</span>
+</pre></div>
+</div>
+<p>Bounds are <code class="docutils literal notranslate"><span class="pre">std::ptrdiff_t</span></code> (signed, pointer-width), so axes longer than
+<code class="docutils literal notranslate"><span class="pre">INT_MAX</span></code> slice correctly.</p>
+<p><code class="docutils literal notranslate"><span class="pre">normalize(dim_size)</span></code> resolves the bounds exactly as Python’s
+<code class="docutils literal notranslate"><span class="pre">slice.indices(dim_size)</span></code> does, and every slicing path (tensor views, var
+vectors, <code class="docutils literal notranslate"><span class="pre">SlicedMultiIndexConverter</span></code>, the Python bindings) goes through it: a
+negative bound counts from the end once, a bound still outside the axis is
+clamped (never wrapped again, so <code class="docutils literal notranslate"><span class="pre">-7</span></code> on a length-5 axis is <code class="docutils literal notranslate"><span class="pre">0</span></code>), and a
+negative <code class="docutils literal notranslate"><span class="pre">step</span></code> walks from <code class="docutils literal notranslate"><span class="pre">start</span></code> down to <code class="docutils literal notranslate"><span class="pre">stop</span></code>, exclusive
+(<code class="docutils literal notranslate"><span class="pre">Slice(4,</span> <span class="pre">0,</span> <span class="pre">-1)</span></code> is 4, 3, 2, 1; <code class="docutils literal notranslate"><span class="pre">Slice(0,</span> <span class="pre">5,</span> <span class="pre">-1)</span></code> is empty). There is no
+“omitted” bound: pass a far-out value, e.g. <code class="docutils literal notranslate"><span class="pre">Slice(PTRDIFF_MAX,</span> <span class="pre">PTRDIFF_MIN,</span> <span class="pre">-1)</span></code> for Python’s <code class="docutils literal notranslate"><span class="pre">[::-1]</span></code>. A single-index slice <code class="docutils literal notranslate"><span class="pre">Slice(i)</span></code> selects element
+<code class="docutils literal notranslate"><span class="pre">i</span></code> (<code class="docutils literal notranslate"><span class="pre">Slice(-1)</span></code> is the last element, whereas an explicit <code class="docutils literal notranslate"><span class="pre">Slice(-1,</span> <span class="pre">0)</span></code> is
+empty) and nothing when <code class="docutils literal notranslate"><span class="pre">i</span></code> is outside <code class="docutils literal notranslate"><span class="pre">[-n,</span> <span class="pre">n)</span></code>; <code class="docutils literal notranslate"><span class="pre">resolve_index(dim_size)</span></code>
+returns its position and throws when it is out of range (as
+<code class="docutils literal notranslate"><span class="pre">MultiSlice::operator[]</span></code> indices do). After normalization <code class="docutils literal notranslate"><span class="pre">start()</span></code> is the
+first selected index, <code class="docutils literal notranslate"><span class="pre">index_at(k)</span></code> the k-th, and <code class="docutils literal notranslate"><span class="pre">position_of(i)</span></code> the
+inverse; <code class="docutils literal notranslate"><span class="pre">size(dim_size)</span></code> returns how many elements the (possibly
+un-normalized) slice selects, without mutating it.</p>
+</section>
+<section id="multislice-n-dimensional-slicing">
+<h3><code class="docutils literal notranslate"><span class="pre">MultiSlice</span></code> — N-dimensional slicing<a class="headerlink" href="#multislice-n-dimensional-slicing" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">MultiSlice</span></code> composes per-axis specifications: <code class="docutils literal notranslate"><span class="pre">operator()(Slice)</span></code> appends a
+range slice for the next axis, <code class="docutils literal notranslate"><span class="pre">operator[](std::ptrdiff_t</span> <span class="pre">index)</span></code> appends a
+single-index slice for the next axis (and is tracked via <code class="docutils literal notranslate"><span class="pre">is_index(i)</span></code>, so
+<code class="docutils literal notranslate"><span class="pre">result_shape()</span></code> knows to <em>drop</em> that axis from the output shape rather than
+keep it as a length-1 dimension — matching NumPy’s <code class="docutils literal notranslate"><span class="pre">a[2]</span></code> vs. <code class="docutils literal notranslate"><span class="pre">a[2:3]</span></code>
+distinction). The default constructor means “all axes, in full.”</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">MultiSlice</span><span class="w"> </span><span class="n">ms</span><span class="p">;</span>
+<span class="n">ms</span><span class="p">(</span><span class="n">Slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">))[</span><span class="mi">1</span><span class="p">](</span><span class="n">Slice</span><span class="p">());</span><span class="w">   </span><span class="c1">// axis0: 0:2, axis1: single index 1, axis2: ':'</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">out_shape</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ms</span><span class="p">.</span><span class="n">result_shape</span><span class="p">(</span><span class="n">tensor</span><span class="p">.</span><span class="n">shape</span><span class="p">());</span>
+</pre></div>
+</div>
+</section>
+<section id="range-t-a-lazy-numeric-sequence">
+<h3><code class="docutils literal notranslate"><span class="pre">Range&lt;T&gt;</span></code> — a lazy numeric sequence<a class="headerlink" href="#range-t-a-lazy-numeric-sequence" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">Range&lt;T&gt;</span></code> is a Python-<code class="docutils literal notranslate"><span class="pre">range</span></code>-like generator over any arithmetic <code class="docutils literal notranslate"><span class="pre">T</span></code>, with
+<code class="docutils literal notranslate"><span class="pre">Range(stop)</span></code>, <code class="docutils literal notranslate"><span class="pre">Range(start,</span> <span class="pre">stop)</span></code> (step 1), <code class="docutils literal notranslate"><span class="pre">Range(start,</span> <span class="pre">stop,</span> <span class="pre">step)</span></code>, and
+a <code class="docutils literal notranslate"><span class="pre">Range(Slice)</span></code> conversion constructor. As in Python, a range whose step
+points away from <code class="docutils literal notranslate"><span class="pre">stop</span></code> (<code class="docutils literal notranslate"><span class="pre">Range(5,</span> <span class="pre">1)</span></code>, <code class="docutils literal notranslate"><span class="pre">Range(0,</span> <span class="pre">10,</span> <span class="pre">-1)</span></code>, <code class="docutils literal notranslate"><span class="pre">Range(-3)</span></code>) is
+empty: <code class="docutils literal notranslate"><span class="pre">size()</span></code> is 0, <code class="docutils literal notranslate"><span class="pre">has_next()</span></code> is false and <code class="docutils literal notranslate"><span class="pre">next()</span></code> throws; a zero step
+throws. It supports both pull-based iteration (<code class="docutils literal notranslate"><span class="pre">has_next()</span></code> / <code class="docutils literal notranslate"><span class="pre">next()</span></code>) and
+bulk materialization (<code class="docutils literal notranslate"><span class="pre">to_vector()</span></code>, <code class="docutils literal notranslate"><span class="pre">to_tensor()</span></code> — both build a fresh
+copy; the <code class="docutils literal notranslate"><span class="pre">Range</span></code> itself only stores <code class="docutils literal notranslate"><span class="pre">start</span></code>/<code class="docutils literal notranslate"><span class="pre">stop</span></code>/<code class="docutils literal notranslate"><span class="pre">step</span></code>).</p>
+</section>
+<section id="multiindexconverter-flat-multi-dimensional-index">
+<h3><code class="docutils literal notranslate"><span class="pre">MultiIndexConverter</span></code> — flat ↔ multi-dimensional index<a class="headerlink" href="#multiindexconverter-flat-multi-dimensional-index" title="Link to this heading">#</a></h3>
+<p>Given a shape and an order (<code class="docutils literal notranslate"><span class="pre">&quot;C&quot;</span></code> row-major or <code class="docutils literal notranslate"><span class="pre">&quot;F&quot;</span></code> column-major),
+<code class="docutils literal notranslate"><span class="pre">MultiIndexConverter</span></code> precomputes strides and converts between a flat index
+and an N-D coordinate:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">MultiIndexConverter</span><span class="w"> </span><span class="nf">conv</span><span class="p">({</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">});</span><span class="w">           </span><span class="c1">// C order by default</span>
+<span class="n">var</span><span class="w"> </span><span class="n">flat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">conv</span><span class="p">.</span><span class="n">ravel_multi_index</span><span class="p">(</span><span class="n">coord</span><span class="p">);</span><span class="w">       </span><span class="c1">// N-D coord(s) -&gt; flat index(es)</span>
+<span class="n">var</span><span class="w"> </span><span class="n">coord2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">conv</span><span class="p">.</span><span class="n">unravel_index</span><span class="p">(</span><span class="n">flat</span><span class="p">);</span><span class="w">          </span><span class="c1">// flat index(es) -&gt; N-D coord(s)</span>
+</pre></div>
+</div>
+<p>Both <code class="docutils literal notranslate"><span class="pre">ravel_multi_index</span></code> and <code class="docutils literal notranslate"><span class="pre">unravel_index</span></code> accept either a single
+coordinate/index or a batch (an <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">x</span> <span class="pre">m</span></code> array of coordinates), matching
+NumPy’s <code class="docutils literal notranslate"><span class="pre">ravel_multi_index</span></code>/<code class="docutils literal notranslate"><span class="pre">unravel_index</span></code>. Every form bounds-checks its
+coordinates (an out-of-range one throws, as NumPy raises), and
+<code class="docutils literal notranslate"><span class="pre">unravel_index</span></code> takes a scalar of any integer type.</p>
+</section>
+<section id="slicedmultiindexconverter-index-conversion-over-a-sliced-sub-space">
+<h3><code class="docutils literal notranslate"><span class="pre">SlicedMultiIndexConverter</span></code> — index conversion over a sliced sub-space<a class="headerlink" href="#slicedmultiindexconverter-index-conversion-over-a-sliced-sub-space" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">SlicedMultiIndexConverter</span></code> extends the same idea to a sub-region of the
+original shape, in one of three modes: a single <code class="docutils literal notranslate"><span class="pre">Slice</span></code> applied to the first
+dimension, a full <code class="docutils literal notranslate"><span class="pre">MultiSlice</span></code>, or an explicit coordinate mask
+(<code class="docutils literal notranslate"><span class="pre">std::vector&lt;size_t&gt;</span></code> with <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code> meaning “every element along this
+axis”). It tracks both the original shape and the resulting “slice space”
+shape, so you can convert indices expressed in the sliced view’s coordinate
+system back to indices in the original tensor’s flat storage.</p>
+</section>
+<section id="axis-normalization-utilities">
+<h3>Axis normalization utilities<a class="headerlink" href="#axis-normalization-utilities" title="Link to this heading">#</a></h3>
+<p>Three small free functions are the <strong>single source of truth</strong> for
+axis-wrapping logic across the whole codebase — the CLAUDE.md convention is
+to always use these rather than hand-rolling the wrap/validate pattern
+inline:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="kt">size_t</span><span class="w"> </span><span class="nf">normalize_axis</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">axis</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">ndims</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="p">);</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">normalize_axes</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">axes</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">ndims</span><span class="p">,</span>
+<span class="w">                                    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">require_unique</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">cross_axis_complement</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">axes</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">ndims</span><span class="p">);</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">cross_axis_complement</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">axis</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">ndims</span><span class="p">);</span><span class="w">       </span><span class="c1">// single-axis convenience</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">normalize_axis</span></code> wraps a negative axis (<code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">+</span> <span class="pre">ndims</span></code>) the way Python
+indexing does, then throws (prefixing the message with <code class="docutils literal notranslate"><span class="pre">ctx</span></code>, e.g.
+<code class="docutils literal notranslate"><span class="pre">&quot;[var::min]&quot;</span></code>) if it’s still out of <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">ndims)</span></code>. <code class="docutils literal notranslate"><span class="pre">normalize_axes</span></code> applies
+that per-element over a list, optionally rejecting duplicates.
+<code class="docutils literal notranslate"><span class="pre">cross_axis_complement(axes,</span> <span class="pre">ndims)</span></code> returns every axis <strong>not</strong> in <code class="docutils literal notranslate"><span class="pre">axes</span></code>,
+ascending and already normalized — this is what “iterate perpendicular to
+axis k” (<code class="docutils literal notranslate"><span class="pre">cross_axis_begin</span></code>/<code class="docutils literal notranslate"><span class="pre">cross_axis_end</span></code> on <code class="docutils literal notranslate"><span class="pre">var</span></code>/<code class="docutils literal notranslate"><span class="pre">Tensor</span></code>/<code class="docutils literal notranslate"><span class="pre">TensorView</span></code>)
+actually iterates over. It throws if <code class="docutils literal notranslate"><span class="pre">axes</span></code> is empty, or if freeing every
+axis would leave no fixed axis to iterate cross-sections over.</p>
+</section>
+<section id="packed-per-row-indexes">
+<h3>Packed per-row indexes<a class="headerlink" href="#packed-per-row-indexes" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">PackedIndex</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PackedIndex</span><span class="o">::</span><span class="n">pack</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="p">{</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">SIZE_MAX</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">});</span><span class="w">   </span><span class="c1">// stored as uint8</span>
+<span class="n">p</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span><span class="w">                  </span><span class="c1">// 3, SIZE_MAX (read back widened)</span>
+<span class="n">p</span><span class="p">.</span><span class="n">element_size</span><span class="p">();</span><span class="w">                </span><span class="c1">// 1</span>
+<span class="n">p</span><span class="p">.</span><span class="n">to_vector</span><span class="p">();</span><span class="w">                   </span><span class="c1">// {3, SIZE_MAX, 200}</span>
+<span class="n">p</span><span class="p">.</span><span class="n">n_slots</span><span class="p">();</span><span class="w">                     </span><span class="c1">// 201: one past the largest value</span>
+<span class="n">PackedIndex</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PackedIndex</span><span class="o">::</span><span class="n">pack</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="p">{</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">},</span><span class="w"> </span><span class="mi">256</span><span class="p">);</span><span class="w">   </span><span class="c1">// q.n_slots() == 256</span>
+<span class="n">p</span><span class="p">.</span><span class="n">visit</span><span class="p">([](</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* v: const std::vector&lt;uint8_t|uint16_t|uint32_t|size_t&gt;&amp; */</span><span class="w"> </span><span class="p">});</span>
+</pre></div>
+</div>
+<p>An index carries its bound, <code class="docutils literal notranslate"><span class="pre">n_slots()</span></code>: every in-range value is below it, and a value at or
+past it reads as out of range, as the marker does. It is what the index was made against (a
+<code class="docutils literal notranslate"><span class="pre">Bin</span></code>’s bins from <code class="docutils literal notranslate"><span class="pre">Bin::ravel_packed</span></code>, the groups made from <code class="docutils literal notranslate"><span class="pre">refine_row_groups</span></code>), so the
+count kernels size their counters from it and take no separate count. <code class="docutils literal notranslate"><span class="pre">pack(values)</span></code> records
+one past the largest value; <code class="docutils literal notranslate"><span class="pre">pack(values,</span> <span class="pre">n_slots)</span></code> records the bound the caller knows, which
+is what an index used with a <code class="docutils literal notranslate"><span class="pre">Bin</span></code> needs: <code class="docutils literal notranslate"><span class="pre">PackedIndex::pack(values,</span> <span class="pre">bin.n_bins())</span></code>. The
+entry points that pair an index with a <code class="docutils literal notranslate"><span class="pre">Bin</span></code> (<code class="docutils literal notranslate"><span class="pre">Bin::tally_index</span></code>, <code class="docutils literal notranslate"><span class="pre">Histogram::compute</span></code>,
+<code class="docutils literal notranslate"><span class="pre">EntropyChain::tally</span></code>) throw when the two disagree. The bound adds 8 bytes to the index
+object and nothing per row, and does not change the width. <code class="docutils literal notranslate"><span class="pre">adopt(buffer,</span> <span class="pre">n_slots)</span></code> takes the
+bound too, and <code class="docutils literal notranslate"><span class="pre">std::move(index).with_n_slots(n)</span></code> restates it on an index just made.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PackedIndex</span></code> holds a per-row index (a bin index, a group id) at the narrowest
+unsigned width — <code class="docutils literal notranslate"><span class="pre">uint8</span></code>, <code class="docutils literal notranslate"><span class="pre">uint16</span></code>, <code class="docutils literal notranslate"><span class="pre">uint32</span></code> or <code class="docutils literal notranslate"><span class="pre">size_t</span></code> — that holds every value
+present. The width’s largest value is reserved as the out-of-range marker
+(<code class="docutils literal notranslate"><span class="pre">Bin::locate</span></code>’s <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code>) and reads back as <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code>, so readers see exactly
+what a <code class="docutils literal notranslate"><span class="pre">std::vector&lt;size_t&gt;</span></code> would have held. Selectors keep one such index per
+feature for a whole run, and the conditional-entropy tally jumps around them
+row by row: at 590k rows <code class="docutils literal notranslate"><span class="pre">size_t</span></code> is 4.7 MB per feature where <code class="docutils literal notranslate"><span class="pre">uint8</span></code> is 0.6 MB,
+several times less memory and small enough to stay in cache (the tally loops
+measured 3–6× faster with 12 threads tallying at once). A hot loop uses
+<code class="docutils literal notranslate"><span class="pre">visit()</span></code> so it is compiled per width and calls <code class="docutils literal notranslate"><span class="pre">PackedIndex::widen(v)</span></code> to map
+the marker; <code class="docutils literal notranslate"><span class="pre">operator[]</span></code> dispatches per call and is for scattered reads.
+<code class="docutils literal notranslate"><span class="pre">Bin::ravel_packed</span></code> produces one directly (see <a class="reference internal" href="histogram.html"><span class="std std-doc">histogram</span></a>).
+<code class="docutils literal notranslate"><span class="pre">PackedIndexPtr</span></code> is <code class="docutils literal notranslate"><span class="pre">std::shared_ptr&lt;const</span> <span class="pre">PackedIndex&gt;</span></code>: a digitization
+shared without copying.</p>
+</section>
+<section id="grouping-rows-by-key">
+<h3>Grouping rows by key<a class="headerlink" href="#grouping-rows-by-key" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">RowGroups</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">keys</span><span class="p">;</span><span class="w">        </span><span class="c1">// ascending</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">offsets</span><span class="p">;</span><span class="w">   </span><span class="c1">// size() + 1 entries</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">uint32_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">rows</span><span class="p">;</span><span class="w">      </span><span class="c1">// group g = rows[offsets[g] .. offsets[g+1]), ascending</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="nf">size</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="p">};</span>
+<span class="n">RowGroups</span><span class="w"> </span><span class="nf">group_rows_by_key</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">key</span><span class="p">);</span><span class="w">   </span><span class="c1">// key[i] = row i's key</span>
+<span class="n">RowGroups</span><span class="w"> </span><span class="nf">group_rows_by_key</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">PackedIndex</span><span class="o">&amp;</span><span class="w"> </span><span class="n">key</span><span class="p">);</span><span class="w">           </span><span class="c1">// same, from a packed key</span>
+
+<span class="n">RowGroups</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">group_rows_by_key</span><span class="p">({</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">});</span>
+<span class="c1">// g.keys = {2, 5}, g.offsets = {0, 2, 4}, g.rows = {1, 3, 0, 2}</span>
+</pre></div>
+</div>
+<p>Groups row positions by a per-row <code class="docutils literal notranslate"><span class="pre">size_t</span></code> key — typically a raveled bin
+index from <code class="docutils literal notranslate"><span class="pre">Bin::ravel_indices</span></code> — in CSR form. Use it instead of an
+<code class="docutils literal notranslate"><span class="pre">unordered_map&lt;size_t,</span> <span class="pre">std::vector&lt;size_t&gt;&gt;</span></code>: the result is three flat
+buffers rather than one allocation per group, and the group order is fixed
+by the keys (ascending) instead of by hash-map iteration, so anything
+reduced over the groups is deterministic. <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code>’s flat fast path,
+<code class="docutils literal notranslate"><span class="pre">Histogram::compute_grouped_counts</span></code> and <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code>’s split into
+children use it. Keys far past the row count (a packed pair of columns, a
+many-valued column on a small subset of rows) that already arrive in order
+(each no less than the one before, e.g. a frame sorted by its key columns)
+are grouped run by run in one pass; otherwise they are numbered by first
+appearance and only the distinct keys are sorted, O(n + g log g) for g
+distinct keys, then counted like dense ones – up to ~10x faster than sorting
+every row when keys repeat, ~0.4-0.7x when nearly every key is distinct. While the keys stay near the row
+count it is a counting sort, and past the parallel gate it counts and scatters
+the rows in chunks across threads (a key’s rows land chunk after chunk,
+ascending in each, so the groups are the same at any thread count; on
+2,000,000 rows the grouping is 4-11x faster at 18 threads). Rows and offsets are <code class="docutils literal notranslate"><span class="pre">uint32</span></code>
+(half the memory traffic of <code class="docutils literal notranslate"><span class="pre">size_t</span></code> for the loops that stream them); more
+than 2³² − 1 rows throws — that much <code class="docutils literal notranslate"><span class="pre">var</span></code> data would be ~128 GB.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">PackedIndex</span><span class="w"> </span><span class="n">group_of</span><span class="p">;</span>
+<span class="n">RowGroups</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">refine_row_groups</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="n">group_of</span><span class="p">);</span><span class="w">   </span><span class="c1">// pos: PackedIndex; split each group of g by pos[row]</span>
+<span class="n">RowGroups</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">refine_row_groups</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="n">group_of</span><span class="p">,</span><span class="w"> </span><span class="cm">/*min_rows=*/</span><span class="mi">20</span><span class="p">);</span><span class="w">   </span><span class="c1">// pool pieces under 20 rows</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">refine_row_groups</span></code> splits every group of an existing grouping by one more
+per-row key <code class="docutils literal notranslate"><span class="pre">pos</span></code> (values <code class="docutils literal notranslate"><span class="pre">&gt;=</span> <span class="pre">pos.n_slots()</span></code>, e.g. <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code> for an out-of-range
+bin, share one extra slot) and renumbers the pieces <code class="docutils literal notranslate"><span class="pre">0..G'-1</span></code> in ascending
+(group, pos) order — the order <code class="docutils literal notranslate"><span class="pre">group_rows_by_key</span></code> would give the joint key
+<code class="docutils literal notranslate"><span class="pre">group</span> <span class="pre">*</span> <span class="pre">(n_slots</span> <span class="pre">+</span> <span class="pre">1)</span> <span class="pre">+</span> <span class="pre">pos</span></code> — writing each row’s new id to <code class="docutils literal notranslate"><span class="pre">group_of</span></code> (packed, its
+<code class="docutils literal notranslate"><span class="pre">n_slots()</span></code> the pieces made). The ids are written at the width their upper bound needs
+(a group splits into at most <code class="docutils literal notranslate"><span class="pre">n_slots</span> <span class="pre">+</span> <span class="pre">1</span></code> pieces), so they are copied narrower only when
+there turn out to be far fewer pieces. It is
+O(rows) with no sort, and since the ids stay dense it never overflows,
+however many keys a grouping is refined by; a raveled <code class="docutils literal notranslate"><span class="pre">size_t</span></code> joint bin
+index over many features does. <code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code> grows its
+joint conditioning this way, one picked feature per round.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">min_rows</span> <span class="pre">&gt;</span> <span class="pre">1</span></code>, an in-range <code class="docutils literal notranslate"><span class="pre">pos</span></code> value covering fewer than <code class="docutils literal notranslate"><span class="pre">min_rows</span></code>
+of a group’s rows does not become a piece of its own; those rows join the
+group’s out-of-range slot instead (a whole group smaller than <code class="docutils literal notranslate"><span class="pre">min_rows</span></code>
+thus stays one piece). <code class="docutils literal notranslate"><span class="pre">min_rows</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code> is the plain refinement.</p>
+<p><code class="docutils literal notranslate"><span class="pre">all_rows_group(n)</span></code> is the single group holding rows <code class="docutils literal notranslate"><span class="pre">0..n-1</span></code>, the start of a
+<code class="docutils literal notranslate"><span class="pre">refine_row_groups</span></code> chain; it throws past 2³² − 1 rows.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PackedIndex::remapped(to)</span></code> replaces each in-range value <code class="docutils literal notranslate"><span class="pre">v</span></code> by <code class="docutils literal notranslate"><span class="pre">to[v]</span></code> at
+the same width (the out-of-range marker is kept) — for a map that never
+raises a value, e.g. old bin → merged bin after a supervised
+<code class="docutils literal notranslate"><span class="pre">Bin::optimize</span></code>; its bound is one past the largest entry of <code class="docutils literal notranslate"><span class="pre">to</span></code>.
+<code class="docutils literal notranslate"><span class="pre">remapped(to,</span> <span class="pre">n_slots)</span></code> does the same at the width
+<code class="docutils literal notranslate"><span class="pre">empty_for(n_slots)</span></code> gives, for a map onto <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">n_slots)</span></code>: the index a
+fresh digitization onto the merged bins would have, values and width
+alike (a 2-byte index over 261 built leaves becomes a 1-byte one over 12
+merged bins).</p>
+</section>
+<section id="splitting-an-axis-across-threads">
+<h3>Splitting an axis across threads<a class="headerlink" href="#splitting-an-axis-across-threads" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">AxisSplitPlan</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">axis</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIZE_MAX</span><span class="p">;</span><span class="w">   </span><span class="c1">// the axis to split; SIZE_MAX when no axis is eligible</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">axis_dim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">      </span><span class="c1">// that axis's extent</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">         </span><span class="c1">// product of the extents of every eligible axis</span>
+<span class="p">};</span>
+<span class="n">AxisSplitPlan</span><span class="w"> </span><span class="nf">choose_split_axis</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">shape</span><span class="p">,</span>
+<span class="w">                                </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">excluded_axes</span><span class="p">,</span>
+<span class="w">                                </span><span class="kt">size_t</span><span class="w"> </span><span class="n">min_first_axis_dim</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">choose_split_axis</span></code> picks the axis a parallel pass splits into chunks. Axes in
+<code class="docutils literal notranslate"><span class="pre">excluded_axes</span></code> (already normalized) are never split. It prefers the first
+eligible axis with extent &gt; 1 when that extent is at least
+<code class="docutils literal notranslate"><span class="pre">min_first_axis_dim</span></code>, and otherwise takes the eligible axis with the largest
+extent. <code class="docutils literal notranslate"><span class="pre">plan.axis</span></code> is <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code> only when every axis is excluded; check
+<code class="docutils literal notranslate"><span class="pre">plan.axis_dim</span> <span class="pre">&gt;</span> <span class="pre">1</span></code> before splitting.</p>
+</section>
+<section id="tensor-contraction-planning">
+<h3>Tensor contraction planning<a class="headerlink" href="#tensor-contraction-planning" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ContractionPlan</span></code> / <code class="docutils literal notranslate"><span class="pre">make_contraction_plan</span></code> is the shared planning step for
+every explicit-axes tensor contraction (<code class="docutils literal notranslate"><span class="pre">var::matmul(other,</span> <span class="pre">self_axes,</span> <span class="pre">other_axes)</span></code>’s two backends, <code class="docutils literal notranslate"><span class="pre">tensor_contract</span></code> and <code class="docutils literal notranslate"><span class="pre">vector_contract</span></code>, in
+<code class="docutils literal notranslate"><span class="pre">math.cpp</span></code>):</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">ContractionPlan</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">a_contract_axes</span><span class="p">;</span><span class="w">   </span><span class="c1">// normalized (non-negative)</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">b_contract_axes</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w">    </span><span class="n">a_free_axes</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="w">    </span><span class="n">b_free_axes</span><span class="p">;</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">result_shape</span><span class="p">;</span><span class="w">      </span><span class="c1">// {1} for a fully-contracted (scalar) result</span>
+<span class="p">};</span>
+
+<span class="n">ContractionPlan</span><span class="w"> </span><span class="nf">make_contraction_plan</span><span class="p">(</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">a_shape</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">b_shape</span><span class="p">,</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">a_contract_axes</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">b_contract_axes</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>Given the two operand shapes and which axes of each are being contracted
+(dot-product-summed) together, <code class="docutils literal notranslate"><span class="pre">make_contraction_plan</span></code> validates and
+normalizes those axes (negative-axis handling, bounds checks, and — crucial
+for correctness — checking that each contracted-axis <em>pair</em> actually has
+matching dimension sizes), then computes the “free” (non-contracted) axes
+of each operand and the resulting output shape. This is exactly the
+generalized-matmul planning step: for ordinary 2-D matrix multiplication,
+<code class="docutils literal notranslate"><span class="pre">a_contract_axes</span> <span class="pre">=</span> <span class="pre">{1}</span></code> (columns of A) and <code class="docutils literal notranslate"><span class="pre">b_contract_axes</span> <span class="pre">=</span> <span class="pre">{0}</span></code> (rows of
+B), and the result shape is <code class="docutils literal notranslate"><span class="pre">{A.rows,</span> <span class="pre">B.cols}</span></code>.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">var</span><span class="w"> </span><span class="n">A</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_tensor</span><span class="p">({{</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">3.0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mf">4.0</span><span class="p">,</span><span class="w"> </span><span class="mf">5.0</span><span class="p">,</span><span class="w"> </span><span class="mf">6.0</span><span class="p">}});</span><span class="w">   </span><span class="c1">// 2x3</span>
+<span class="n">var</span><span class="w"> </span><span class="n">B</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_tensor</span><span class="p">({{</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mf">4.0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mf">5.0</span><span class="p">,</span><span class="w"> </span><span class="mf">6.0</span><span class="p">}});</span><span class="w"> </span><span class="c1">// 3x2</span>
+<span class="n">var</span><span class="w"> </span><span class="n">C</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">A</span><span class="p">.</span><span class="n">matmul</span><span class="p">(</span><span class="n">B</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">});</span><span class="w">   </span><span class="c1">// contract A axis 1 with B axis 0 -&gt; 2x2</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">var::matmul(other)</span></code> (no explicit axes) does not go through
+<code class="docutils literal notranslate"><span class="pre">ContractionPlan</span></code>: it is <code class="docutils literal notranslate"><span class="pre">numpy.matmul</span></code> (contract self’s last axis with
+other’s second-to-last, broadcasting the leading batch axes). <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code>’s
+key/value axis alignment uses <code class="docutils literal notranslate"><span class="pre">findLongestConsecutiveMatch</span></code> (longest run of
+matching dimension sizes) and its <code class="docutils literal notranslate"><span class="pre">MatchResult</span></code>, which is unrelated to
+contraction planning.</p>
+</section>
+</section>
+<section id="broadcast-hpp-broadcast-cpp">
+<h2><code class="docutils literal notranslate"><span class="pre">broadcast.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">broadcast.cpp</span></code><a class="headerlink" href="#broadcast-hpp-broadcast-cpp" title="Link to this heading">#</a></h2>
+<section id="broadcast-shape">
+<h3><code class="docutils literal notranslate"><span class="pre">broadcast_shape</span></code><a class="headerlink" href="#broadcast-shape" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">broadcast_shape</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">lshape</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">rshape</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>Computes the NumPy-style broadcast result shape of two operand shapes:
+shapes are aligned from the trailing (rightmost) dimension, and at each
+position either the sizes must match, or one of them must be <code class="docutils literal notranslate"><span class="pre">1</span></code> (which
+gets stretched to the other), or a shape simply doesn’t have a dimension
+there yet (treated as <code class="docutils literal notranslate"><span class="pre">1</span></code>). It throws when a dimension pair is incompatible
+(neither equal nor <code class="docutils literal notranslate"><span class="pre">1</span></code>). A related helper, <code class="docutils literal notranslate"><span class="pre">broadcast_code</span></code>, returns a
+bitmask classifying <em>which</em> operand is broadcastable into the other (same
+shape / left-into-right / right-into-left / incompatible) — used where the
+caller needs to pick a broadcast direction rather than just the resulting
+shape.</p>
+<p><code class="docutils literal notranslate"><span class="pre">broadcast_coords(coords,</span> <span class="pre">original_shape,</span> <span class="pre">broadcast_shape)</span></code> maps a
+coordinate in the broadcast (expanded) space back to the corresponding
+coordinate in the smaller, pre-broadcast shape (any expanded axis maps back
+to index 0).</p>
+</section>
+<section id="the-elementwise-broadcast-engine-tensor-broadcast-op">
+<h3>The elementwise broadcast engine: <code class="docutils literal notranslate"><span class="pre">tensor_broadcast_op</span></code><a class="headerlink" href="#the-elementwise-broadcast-engine-tensor-broadcast-op" title="Link to this heading">#</a></h3>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">TensorType1</span><span class="p">,</span><span class="w"> </span><span class="k">typename</span><span class="w"> </span><span class="nc">TensorType2</span><span class="p">,</span><span class="w"> </span><span class="k">typename</span><span class="w"> </span><span class="nc">OP</span><span class="o">&gt;</span>
+<span class="n">var</span><span class="w"> </span><span class="n">tensor_broadcast_op</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">TensorType1</span><span class="o">&amp;</span><span class="w"> </span><span class="n">tensor1</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">TensorType2</span><span class="o">&amp;</span><span class="w"> </span><span class="n">tensor2</span><span class="p">,</span><span class="w"> </span><span class="n">OP</span><span class="w"> </span><span class="n">op</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>This is the engine every broadcasting binary operator on tensors
+(<code class="docutils literal notranslate"><span class="pre">+</span> <span class="pre">-</span> <span class="pre">*</span> <span class="pre">/</span></code>, comparisons, <code class="docutils literal notranslate"><span class="pre">power</span></code>, …) ultimately calls through (there’s
+also an in-place overload, <code class="docutils literal notranslate"><span class="pre">tensor_broadcast_op(TensorType1&amp;,</span> <span class="pre">...)</span></code>, used
+for compound-assignment operators, and a <code class="docutils literal notranslate"><span class="pre">vector_tensor_broadcast_op</span></code> for
+mixed nested-<code class="docutils literal notranslate"><span class="pre">vector_type</span></code>/tensor operands).</p>
+<p>The important design point for correctness: <strong>it operates through
+<code class="docutils literal notranslate"><span class="pre">broadcast_to</span></code> views, not raw index arithmetic.</strong> After computing the
+result shape (<code class="docutils literal notranslate"><span class="pre">broadcast_shape(lshape,</span> <span class="pre">rshape)</span></code>), it takes zero-copy,
+stride-0-on-expanded-axes views of both operands —
+<code class="docutils literal notranslate"><span class="pre">tensor1.as_view().broadcast_to(ret_shape)</span></code> and the same for <code class="docutils literal notranslate"><span class="pre">tensor2</span></code> —
+and then walks the flat output once, reading each operand element through
+that view’s (possibly non-contiguous, possibly negative) strides. Because
+this always goes through the general view machinery, it is correct for
+<em>any</em> operand kind — including a transposed view, a reversed view, or a
+strided sub-slice — not just plain contiguous tensors. (An earlier version
+of this code computed offsets by hand for the common cases and was found to
+give silently wrong results for strided-view operands, e.g. <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">+</span> <span class="pre">B.transpose_view()</span></code>; routing everything through <code class="docutils literal notranslate"><span class="pre">broadcast_to</span></code> views fixed
+that class of bug and is now the single code path.)</p>
+<p>For performance, binary-op functors can opt into a <strong>numeric fast path</strong> by
+declaring a <code class="docutils literal notranslate"><span class="pre">fast_kind</span></code> (see the <code class="docutils literal notranslate"><span class="pre">numeric_fast_traits</span></code>/<code class="docutils literal notranslate"><span class="pre">fast_kind</span></code> comments
+at the top of <code class="docutils literal notranslate"><span class="pre">broadcast.hpp</span></code>): when every element on both sides is a
+numeric <code class="docutils literal notranslate"><span class="pre">var</span></code> the kind’s gate admits (NaN and ±inf included, except for the
+logical <code class="docutils literal notranslate"><span class="pre">&amp;&amp;</span></code> / <code class="docutils literal notranslate"><span class="pre">||</span></code>), <code class="docutils literal notranslate"><span class="pre">OP</span></code>’s typed
+double-kernel is applied directly over a compact scratch buffer, skipping
+per-element <code class="docutils literal notranslate"><span class="pre">var</span></code>-dispatch entirely, and the result buffer is adopted as
+compact storage in one pass. Compact operands are read typed, before any
+view is taken, so they are not promoted. Each <code class="docutils literal notranslate"><span class="pre">fast_kind</span></code> (<code class="docutils literal notranslate"><span class="pre">arith_double</span></code>, <code class="docutils literal notranslate"><span class="pre">div_double</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cmp_bool</span></code>) is deliberately gated so the fast path reproduces
+the exact same result the generic <code class="docutils literal notranslate"><span class="pre">var</span></code>-native element loop would; any
+element combination that doesn’t satisfy the gate falls straight through to
+the generic loop, so the fast path is purely a performance optimization —
+it never changes observable behavior.</p>
+<p>Integer operands have a separate <strong>typed integer path</strong>: ops that declare an
+<code class="docutils literal notranslate"><span class="pre">int_kernel</span></code> (<code class="docutils literal notranslate"><span class="pre">+</span></code>, <code class="docutils literal notranslate"><span class="pre">-</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">%</span></code>, <code class="docutils literal notranslate"><span class="pre">floordiv</span></code>, <code class="docutils literal notranslate"><span class="pre">power</span></code>) run <code class="docutils literal notranslate"><span class="pre">int_elementwise_fastpath</span></code>
+when both operands are integer compact tensors, computing in the integer
+dtype under the same dtype/widening rules as the <code class="docutils literal notranslate"><span class="pre">var</span></code>-native loop (see
+<a class="reference internal" href="core.html#integer-semantics-and-ieee-special-values"><span class="std std-ref">Integer semantics</span></a>) —
+e.g. at 1M elements an <code class="docutils literal notranslate"><span class="pre">int8</span></code> <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">+</span> <span class="pre">y</span></code> took 0.25 ms against 1.70 ms in <code class="docutils literal notranslate"><span class="pre">double</span></code>
+(<code class="docutils literal notranslate"><span class="pre">profile_integer_fastpath.cpp</span></code>). A
+position where either operand is null or a NaN/±inf special gets the
+<code class="docutils literal notranslate"><span class="pre">var</span></code>-native result for those two elements.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">var</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_tensor</span><span class="p">({{</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mf">4.0</span><span class="p">}});</span><span class="w">   </span><span class="c1">// 2x2</span>
+<span class="n">var</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_tensor</span><span class="p">({</span><span class="mf">10.0</span><span class="p">,</span><span class="w"> </span><span class="mf">20.0</span><span class="p">});</span><span class="w">               </span><span class="c1">// shape {2}, broadcasts over rows</span>
+<span class="n">var</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span><span class="w">   </span><span class="c1">// {{11, 22}, {13, 24}} — b is broadcast along axis 0</span>
+</pre></div>
+</div>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="histogram.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Histogram, BIN, and GroupBy</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="info_theory.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#indexing-hpp-indexing-cpp"><code class="docutils literal notranslate"><span class="pre">indexing.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">indexing.cpp</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#slice-python-style-start-stop-step"><code class="docutils literal notranslate"><span class="pre">Slice</span></code> — Python-style <code class="docutils literal notranslate"><span class="pre">start:stop:step</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#multislice-n-dimensional-slicing"><code class="docutils literal notranslate"><span class="pre">MultiSlice</span></code> — N-dimensional slicing</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#range-t-a-lazy-numeric-sequence"><code class="docutils literal notranslate"><span class="pre">Range&lt;T&gt;</span></code> — a lazy numeric sequence</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#multiindexconverter-flat-multi-dimensional-index"><code class="docutils literal notranslate"><span class="pre">MultiIndexConverter</span></code> — flat ↔ multi-dimensional index</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#slicedmultiindexconverter-index-conversion-over-a-sliced-sub-space"><code class="docutils literal notranslate"><span class="pre">SlicedMultiIndexConverter</span></code> — index conversion over a sliced sub-space</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#axis-normalization-utilities">Axis normalization utilities</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#packed-per-row-indexes">Packed per-row indexes</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#grouping-rows-by-key">Grouping rows by key</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#splitting-an-axis-across-threads">Splitting an axis across threads</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tensor-contraction-planning">Tensor contraction planning</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#broadcast-hpp-broadcast-cpp"><code class="docutils literal notranslate"><span class="pre">broadcast.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">broadcast.cpp</span></code></a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#broadcast-shape"><code class="docutils literal notranslate"><span class="pre">broadcast_shape</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#the-elementwise-broadcast-engine-tensor-broadcast-op">The elementwise broadcast engine: <code class="docutils literal notranslate"><span class="pre">tensor_broadcast_op</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/cpp/api/indexing.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

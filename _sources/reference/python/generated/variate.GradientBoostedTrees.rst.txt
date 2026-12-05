@@ -1,0 +1,49 @@
+﻿variate.GradientBoostedTrees
+============================
+
+.. currentmodule:: variate
+
+.. autoclass:: GradientBoostedTrees
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~GradientBoostedTrees.__init__
+      ~GradientBoostedTrees.feature_importance
+      ~GradientBoostedTrees.fit
+      ~GradientBoostedTrees.from_var
+      ~GradientBoostedTrees.load
+      ~GradientBoostedTrees.miss_attribution
+      ~GradientBoostedTrees.permutation_importance
+      ~GradientBoostedTrees.predict_leaf
+      ~GradientBoostedTrees.predict_proba
+      ~GradientBoostedTrees.predict_raw
+      ~GradientBoostedTrees.save
+      ~GradientBoostedTrees.threshold_at
+      ~GradientBoostedTrees.to_var
+      ~GradientBoostedTrees.trees_to_dataframe
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~GradientBoostedTrees.best_iteration
+      ~GradientBoostedTrees.decision_th
+      ~GradientBoostedTrees.n_iterations
+      ~GradientBoostedTrees.objective
+      ~GradientBoostedTrees.test_loss_history
+      ~GradientBoostedTrees.test_precision_history
+      ~GradientBoostedTrees.test_recall_history
+      ~GradientBoostedTrees.train_loss_history
+      ~GradientBoostedTrees.valid_loss_history
+   
+   

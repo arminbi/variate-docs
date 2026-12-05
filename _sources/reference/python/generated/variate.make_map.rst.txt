@@ -1,0 +1,6 @@
+﻿variate.make\_map
+=================
+
+.. currentmodule:: variate
+
+.. autofunction:: make_map

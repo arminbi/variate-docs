@@ -1,0 +1,6 @@
+﻿variate.Var.find\_all
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.find_all

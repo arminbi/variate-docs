@@ -1,0 +1,6 @@
+﻿variate.GroupEntropyGapSelector.select
+======================================
+
+.. currentmodule:: variate
+
+.. automethod:: GroupEntropyGapSelector.select

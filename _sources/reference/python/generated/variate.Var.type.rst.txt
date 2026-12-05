@@ -1,0 +1,6 @@
+﻿variate.Var.type
+================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Var.type

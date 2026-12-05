@@ -1,0 +1,6 @@
+﻿variate.EntropyChainVariable.n\_inbound\_bins
+=============================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: EntropyChainVariable.n_inbound_bins

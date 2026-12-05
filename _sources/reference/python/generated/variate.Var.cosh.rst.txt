@@ -1,0 +1,6 @@
+﻿variate.Var.cosh
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.cosh

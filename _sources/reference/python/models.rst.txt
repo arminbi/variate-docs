@@ -1,0 +1,192 @@
+Models
+======
+
+.. currentmodule:: variate
+
+Gradient-boosted decision trees: a single split tree, the boosted ensemble, a gated cascade
+of ensembles, and the losses and objectives they optimize. Also the two trees that describe
+records rather than predict a target: ``PatternTree`` and ``RecordSimilarityTree``.
+
+Trees
+-----
+
+.. autosummary::
+   :toctree: generated/
+
+   DecisionTree
+   DecisionTree.fit
+   DecisionTree.fit_stump
+   DecisionTree.fit_from_gradients
+   DecisionTree.fit_stump_from_gradients
+   DecisionTree.predict
+   DecisionTree.predict_leaf
+   DecisionTree.tree_to_dataframe
+   DecisionTree.cost_complexity_pruning_path
+   DecisionTree.feature_importance
+   DecisionTree.leaf_count
+   DecisionTree.depth
+   DecisionTree.features
+   DecisionTree.feature_indices
+   DecisionTree.save
+   DecisionTree.load
+   DecisionTree.to_var
+   DecisionTree.from_var
+
+Gradient boosting
+-----------------
+
+.. autosummary::
+   :toctree: generated/
+
+   GradientBoostedTrees
+   GradientBoostedTrees.fit
+   GradientBoostedTrees.predict_raw
+   GradientBoostedTrees.predict_proba
+   GradientBoostedTrees.predict_leaf
+   GradientBoostedTrees.threshold_at
+   GradientBoostedTrees.n_iterations
+   GradientBoostedTrees.best_iteration
+   GradientBoostedTrees.train_loss_history
+   GradientBoostedTrees.valid_loss_history
+   GradientBoostedTrees.test_loss_history
+   GradientBoostedTrees.test_precision_history
+   GradientBoostedTrees.test_recall_history
+   GradientBoostedTrees.decision_th
+   GradientBoostedTrees.objective
+   GradientBoostedTrees.trees_to_dataframe
+   GradientBoostedTrees.feature_importance
+   GradientBoostedTrees.permutation_importance
+   GradientBoostedTrees.miss_attribution
+   GradientBoostedTrees.save
+   GradientBoostedTrees.load
+   GradientBoostedTrees.to_var
+   GradientBoostedTrees.from_var
+
+Cascade
+-------
+
+.. autosummary::
+   :toctree: generated/
+
+   CascadeBoostedTrees
+   CascadeBoostedTrees.fit
+   CascadeBoostedTrees.predict_raw
+   CascadeBoostedTrees.predict_proba
+   CascadeBoostedTrees.depth
+   CascadeBoostedTrees.n_stages
+   CascadeBoostedTrees.stage
+   CascadeBoostedTrees.gate_by
+   CascadeBoostedTrees.gate_values
+   CascadeBoostedTrees.stage_iterations
+   CascadeBoostedTrees.gates
+   CascadeBoostedTrees.decision_ths
+   CascadeBoostedTrees.save
+   CascadeBoostedTrees.load
+   CascadeBoostedTrees.to_var
+   CascadeBoostedTrees.from_var
+
+Losses
+------
+
+.. autosummary::
+   :toctree: generated/
+
+   Loss
+   Loss.name
+   Loss.params
+   Loss.loss
+   Loss.gradients
+   Loss.predict_proba
+   SquaredLoss
+   LogisticLoss
+   TailoredLogisticLoss
+   PClassificationLoss
+   SoftmaxLoss
+   PrecisionConstrainedLoss
+   RecallConstrainedLoss
+   FBetaLoss
+
+Objectives
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   Objective
+   Objective.name
+   Objective.decision_th
+   Objective.margin_shift
+   Objective.loss
+   StandardObjective
+   ConstrainedObjective
+   ConstrainedObjective.lagrange_multiplier
+   ConstrainedObjective.decision_th_history
+   ConstrainedObjective.lagrange_multiplier_history
+   ConstrainedObjective.constraint_history
+   ConstrainedObjective.exact_constraint_history
+   ConstrainedObjective.objective_history
+   ConstrainedObjective.objective_ce_history
+   ConstrainedObjective.objective_lagrange_history
+   ConstrainedObjective.objective_penalty_history
+   PrecisionConstrainedObjective
+   PrecisionConstrainedObjective.schedule
+   PrecisionConstrainedObjective.params
+   RecallConstrainedObjective
+   RecallConstrainedObjective.schedule
+   RecallConstrainedObjective.params
+   FBetaObjective
+   FBetaObjective.schedule
+   FBetaObjective.params
+   FBetaObjective.fbeta_target
+   FBetaObjective.fbeta_target_history
+   FBetaObjective.fbeta_history
+   FBetaObjective.exact_fbeta_history
+   FBetaObjective.objective_target_history
+
+Pattern tree
+------------
+
+.. autosummary::
+   :toctree: generated/
+
+   PatternTree
+   PatternTree.fit
+   PatternTree.patterns
+   PatternTree.predict
+   PatternTree.has_evidence
+   PatternTree.n_leaves
+   PatternTree.is_fitted
+   PatternTree.params
+   PatternTree.columns
+   PatternTree.targets
+   PatternTree.save
+   PatternTree.load
+   PatternTree.to_var
+   PatternTree.from_var
+
+Record-similarity tree
+----------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   RecordSimilarityTree
+   RecordSimilarityTree.fit
+   RecordSimilarityTree.predict_leaf
+   RecordSimilarityTree.nodes
+   RecordSimilarityTree.node
+   RecordSimilarityTree.keys
+   RecordSimilarityTree.key_of
+   RecordSimilarityTree.columns
+   RecordSimilarityTree.targets
+   RecordSimilarityTree.candidates
+   RecordSimilarityTree.n_nodes
+   RecordSimilarityTree.n_leaves
+   RecordSimilarityTree.depth
+   RecordSimilarityTree.is_fitted
+   RecordSimilarityTree.history_end
+   RecordSimilarityTree.params
+   RecordSimilarityTree.save
+   RecordSimilarityTree.load
+   RecordSimilarityTree.to_var
+   RecordSimilarityTree.from_var

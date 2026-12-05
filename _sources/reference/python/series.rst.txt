@@ -1,0 +1,130 @@
+Series
+======
+
+.. currentmodule:: variate
+
+A named one-dimensional column of values.
+
+.. autosummary::
+   :toctree: generated/
+
+   Series
+
+Constructors and conversion
+---------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Series.from_pandas
+   Series.from_polars
+   Series.to_numpy
+   Series.to_list
+   Series.to_pandas
+   Series.to_polars
+   Series.to_frame
+   Series.clone
+
+Attributes
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   Series.name
+   Series.rename
+   Series.shape
+   Series.values
+   Series.dtypes
+   Series.empty
+
+Selecting rows
+--------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Series.head
+   Series.tail
+   Series.slice
+   Series.filter
+   Series.take
+   Series.reverse
+
+Element-wise operations
+-----------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Series.apply
+   Series.map_elements
+   Series.cast
+   Series.abs
+   Series.sqrt
+   Series.exp
+   Series.log
+   Series.round
+   Series.clip
+   Series.power
+   Series.cut
+
+Missing values
+--------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Series.is_null
+   Series.null_count
+   Series.fillna
+   Series.drop_nulls
+
+Reductions
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   Series.sum
+   Series.prod
+   Series.mean
+   Series.min
+   Series.max
+   Series.std
+   Series.variance
+   Series.median
+   Series.mode
+   Series.skewness
+   Series.kurtosis
+   Series.quantile
+   Series.count
+   Series.nunique
+
+Ordering and distinct values
+----------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Series.sort
+   Series.argsort
+   Series.is_sorted
+   Series.rank
+   Series.unique
+   Series.factorize
+   Series.value_counts
+
+Cumulative and pairwise
+-----------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Series.cumsum
+   Series.cumprod
+   Series.cummax
+   Series.cummin
+   Series.diff
+   Series.covariance
+   Series.correlation

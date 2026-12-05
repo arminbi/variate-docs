@@ -1,0 +1,90 @@
+# `PatternTree`
+
+Finds the few patterns behind a set of records, such as an attack's modus operandi: leaves where
+columns are pinned at once to values, ranges or merged categories. Benign records may be mixed in.
+See `pattern_tree.hpp`.
+
+```cpp
+PatternTree tree;
+tree.fit(attack, {}, &normal_traffic);   // columns, reference, labels, categorical
+var patterns = tree.patterns();          // rule, what it pins, rows, lift; most rows first
+var which = tree.predict(new_rows);      // each row's position in patterns(), -1 for none
+```
+
+## What the evidence buys
+
+| Given | What happens | What a pattern means |
+|---|---|---|
+| A reference | A split must be enriched against it, and a leaf reports only if it is | Unusual compared with the reference |
+| Labels, partial or full | Labelled benign rows leave the records and join the reference; unknown rows count at the labelled fraud share | Same |
+| Neither | Splits only need to say something about the other columns | **Common within these records, which can be common everywhere** |
+
+`has_evidence()` and each pattern's `"evidence"` say which applies, and `"lift"` is null without
+evidence. Don't rank such patterns as fraud: on IEEE-CIS, four of eleven fell below the base rate.
+
+## How it grows
+
+- **Slots:** each node orders a column's values into slots. A numeric column gets quantile bins, with
+  missing as its own slot. A categorical column keeps its commonest `max_categories` values, ordered
+  by enrichment against the reference, or without one by their profile over a few other columns, and
+  everything else takes a last slot that never joins a pattern.
+- **Splits:** one interval of slots against the rest, so a numeric column yields a range and a
+  categorical one a value or a merged set.
+- **Score:** a two-sample G-test, in bits, of the split against the reference, plus what the split adds
+  about each other column, net of a BIC per column. An unrelated column adds nothing. Without a
+  reference, a column's term is the bits it saves within the records. That term is the same for an
+  interval and its complement, so without evidence only the side with fewer rows is a candidate;
+  otherwise rounding picked the side, and a pattern left on the negated side was never reported.
+- **Order:** best split first, stopping at `max_leaves` or when nothing beats the best of that many
+  tries by chance.
+
+The G-test counts the reference's own uncertainty. Treating the reference's share as exact gave
+hundreds of bits to any interval that happened to miss the few reference rows left inside a pattern,
+which cut each pattern into many leaves.
+
+A pattern is a leaf with at least one positive condition and, with evidence, a lift that reaches
+`min_lift` even after taking off `lift_z` standard errors (a Katz interval on the log ratio of the two
+shares). A rule can include negated conditions, the other side of an earlier split.
+
+## Settings
+
+| Field of `PatternTreeParams` | Default | Meaning |
+|---|---|---|
+| `max_leaves` | 12 | The most leaves |
+| `min_rows` | 30 | Least weight on each side of a split |
+| `numeric_bins` | 16 | Quantile bins per numeric column at each node |
+| `max_categories` | 30 | Values per categorical column at each node that can be merged |
+| `categorical_below` | 40 | Fewer distinct numbers than this reads as categorical, unless named in `fit` |
+| `target_bins` | 32 | Bins of a column being scored, at most 250 |
+| `min_lift` | 2.0 | Least enrichment for a pattern, with evidence |
+| `lift_z` | 1.96 | Standard errors taken off the lift before comparing it with `min_lift`; 0 reads it as it is |
+| `max_targets` | 64 | Above this many columns, only the most related are scored |
+| `seed` | 0 | Seeds the sampling of rows and columns |
+
+Leave labels and row ids out of `columns`, and pass numeric ids as `categorical`.
+
+## Measured
+
+On a synthetic attack with four patterns (exact values, exact values, ranges, merged categories), 30%
+benign, every case with a reference or labels finds all four (F1 at least 0.7) with no false pattern.
+With neither it finds all four, and two patterns match none (`test_pattern_tree`).
+
+On IEEE-CIS (`profile_pattern_tree_ieee`), fitted on the fraud of days before 92 plus 30% benign, with 52
+columns, and tested on every row from day 122, where the base rate is 3.4%:
+
+| Reference | Labels | Patterns | Below base | Together: precision | Recall |
+|---|---|---|---|---|---|
+| yes | none | 6 | 1 | 21.3% (6.2x) | 44% |
+| yes | 30% | 6 | 0 | 20.7% (6.0x) | 45% |
+| yes | all | 6 | 1 | 15.0% (4.4x) | 53% |
+| no | 30% | 4 | 0 | 13.5% (3.9x) | 52% |
+| no | all | 4 | 0 | 18.7% (5.5x) | 46% |
+| no | none | 11 | 4 | 5.0% (1.5x) | 77% |
+
+`lift_z` was set on days 92-122, where it removed up to four patterns per case with evidence and cost
+at most 2.9 points of recall, and this table was read afterwards. With `lift_z = 0`, the same five cases
+have 2, 1, 1, 3 and 1 patterns below base.
+
+This is a stand-in, three months of fraud rather than one attack, and the test comes later, so a pattern
+can fail because it stopped. Check a pattern on recent traffic before acting on it. A fit takes under
+0.2 s at 52 columns and 1.3 s at 391.

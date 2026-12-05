@@ -1,0 +1,72 @@
+# `RecordSimilarityTree`
+
+Finds abstract entities in records with no labels, and the columns that identify them: a
+tree whose path is an entity key. See `record_similarity_tree.hpp`.
+
+```cpp
+RecordSimilarityTree tree(/*history_end=*/60.0);
+tree.fit(df, "day", columns, /*counter_columns=*/{"D1", "D2"});
+
+var leaves = tree.predict_leaf(df);   // each row's deepest node
+var keys = tree.keys();               // {"columns", "n_rows", "n_leaves"}, most rows first
+var key = tree.key_of(leaf);          // {"card1": 1234, "D2n": 77}
+DataFrame nodes = tree.nodes();       // node, parent, depth, n_rows, gain, is_leaf, key
+```
+
+## How a column is scored
+
+A column is a good key when the rows sharing a value are alike over time. That is
+[`MaxMutualInformationSelector`](info_theory.md)'s history-mode idea without a target. Rows before `history_end` form
+groups by the column's exact values, and each group predicts the other columns of the later rows
+in it. The score is how many bits per row and column that saves over the node's own
+distribution. A later row whose value the history lacks saves nothing, so a per-row id scores 0.
+
+Each estimate keeps 5% of the node's own distribution, so one surprising value costs at most
+`log2(20)` bits.
+
+## How the tree grows
+
+- **Branches:** a node splits on its best column's exact values, one branch per value, missing
+  counting as one more value. A path is a key, and different branches can use different keys.
+- **Unseen values:** a new row stops at the node where its value was not seen, so a longer key costs
+  no coverage. This is why `card1 > D1n` keeps every row, where the flat key `card1 + D1n` has
+  no history for most of them.
+- **Candidates:** the best columns alone, plus the best given the root's column, since a key
+  column can say little alone. `D1n` ranks 350th of 407 alone on IEEE-CIS, and 2nd given `card1`.
+- **Pairs:** when no single column pays at a node, the pairs of its best columns, as
+  the history-mode `MaxMutualInformationSelector::select` starts from pairs.
+- **Stopping:** a split must save `min_gain` bits, and `min_relative_gain` of what its path has saved
+  (the selector's rule), and its total bits must beat the best of that many tries by chance.
+
+Predicted columns exclude what drifts between the windows, since a clock says nothing about an entity,
+what is near-constant, what is unrelated to every other column in a sample of them, which would only
+dilute the score, and all but one column of a block of near-duplicates. At most `max_targets` remain,
+the most related first.
+
+`counter_columns`, as for the history-mode `MaxMutualInformationSelector`, add `<name>n` = `floor(time / counter_unit) -
+round(value)`, a counter's value at its start. They must be supplied: the tree does not discover them.
+
+## Measured
+
+On IEEE-CIS (590,540 rows, 394 columns plus 15 derived), fitted without `y`, and scored on the
+later Kaggle test window with `y` predicted down each path (`profile_record_similarity_ieee`):
+
+| Test window | Key tree AP | `uid`, backing off the same way |
+|---|---|---|
+| Days 122-182 | 0.196 | 0.189 |
+| Days 92-121 | 0.213 | 0.199 |
+
+AP moved by about 0.02 between runs that changed which columns were predicted, so these are not
+precise. A fit takes about 2 s at this size, 5.5 s at 1,000 columns and 16 s at 3,000, the extra ones
+being shuffled copies. At 3,000 the root moved from `card1` to `D3`, and AP was not measured there.
+
+## Limits
+
+- Its keys predict well, but nothing says they are the true entities. On IEEE-CIS it prefers `card1 >
+  D2n` and never uses `addr1`, part of the winners' `uid`. Read `keys` and `key_of` as candidates.
+- A stable attribute also predicts later rows, so a path can hold one. On synthetic data with two
+  populations and 90%-stable attributes, attributes can win the root and fragment entities: ARI 0.44
+  against the true entities on one dataset, at about twice as many leaves. With one population it
+  reaches 0.85, or 0.84 beside 300 unrelated columns.
+- Columns must have a time, and entities must recur across `history_end`. For a short burst, such as an
+  attack, nothing recurs and it finds nothing.

@@ -1,0 +1,6 @@
+﻿variate.EntityAggregateRanker.scores
+====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: EntityAggregateRanker.scores

@@ -1,0 +1,6 @@
+﻿variate.Calibrator.name
+=======================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Calibrator.name

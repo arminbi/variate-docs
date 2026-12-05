@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Limitations and Notes &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/limitations';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="variate (Python) — PyPI Packaging" href="packaging.html" />
+    <link rel="prev" title="variate (Python) — Module Map" href="modules.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Limitations and Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="packaging.html">variate (Python) — PyPI Packaging</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../cpp/overview.html">variate (C++) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/modules.html">variate (C++) — Module Map</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">C++ topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/core.html">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/dataframe.html">DataFrame &amp; I/O</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/histogram.html">Histogram, BIN, and GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/indexing.html">Indexing &amp; Broadcasting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/info_theory.html"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/numeric_internals.html">Numeric Performance Internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../cpp/api/utilities.html">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Limitations and Notes</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="limitations-and-notes">
+<h1>Limitations and Notes<a class="headerlink" href="#limitations-and-notes" title="Link to this heading">#</a></h1>
+<blockquote>
+<div><p>Part of the <a class="reference internal" href="modules.html"><span class="std std-doc">Python module map</span></a>.</p>
+</div></blockquote>
+<section id="operators-return-var-not-bool">
+<h2>Operators return <code class="docutils literal notranslate"><span class="pre">Var</span></code>, not <code class="docutils literal notranslate"><span class="pre">bool</span></code><a class="headerlink" href="#operators-return-var-not-bool" title="Link to this heading">#</a></h2>
+<p>Comparison operators (<code class="docutils literal notranslate"><span class="pre">==</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;</span></code>, etc.) always return a <code class="docutils literal notranslate"><span class="pre">Var</span></code>, enabling element-wise
+operations on collections. For scalar results, wrap in <code class="docutils literal notranslate"><span class="pre">bool()</span></code> or call <code class="docutils literal notranslate"><span class="pre">.value()</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">Var</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span> <span class="o">==</span> <span class="n">Var</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>   <span class="c1"># Var(True)</span>
+<span class="k">if</span> <span class="n">result</span><span class="p">:</span>                  <span class="c1"># OK — a scalar result works in `if`</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"equal"</span><span class="p">)</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">Var</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span> <span class="o">==</span> <span class="n">Var</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>   <span class="c1"># element-wise: Var([True, True])</span>
+<span class="k">if</span> <span class="n">result</span><span class="p">:</span>                  <span class="c1"># raises RuntimeError: ambiguous (as in numpy)</span>
+    <span class="o">...</span>
+<span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>            <span class="c1"># OK — reduce with .all() / .any() first</span>
+    <span class="o">...</span>
+</pre></div>
+</div>
+</section>
+<section id="hash-uses-the-c-hash">
+<h2><code class="docutils literal notranslate"><span class="pre">__hash__</span></code> uses the C++ hash<a class="headerlink" href="#hash-uses-the-c-hash" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Var</span></code> is hashable and can be used as a Python <code class="docutils literal notranslate"><span class="pre">dict</span></code> key or <code class="docutils literal notranslate"><span class="pre">set</span></code> member. It
+delegates to <code class="docutils literal notranslate"><span class="pre">variate::var::hash</span></code>, the same functor the C++ map and uset
+types use.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">d</span> <span class="o">=</span> <span class="p">{</span><span class="n">Var</span><span class="p">(</span><span class="s2">"k"</span><span class="p">):</span> <span class="mi">1</span><span class="p">}</span>
+<span class="n">d</span><span class="p">[</span><span class="n">Var</span><span class="p">(</span><span class="s2">"k"</span><span class="p">)]</span>        <span class="c1"># 1</span>
+<span class="nb">len</span><span class="p">({</span><span class="n">Var</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">Var</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">Var</span><span class="p">(</span><span class="mi">2</span><span class="p">)})</span>   <span class="c1"># 2</span>
+<span class="nb">len</span><span class="p">({</span><span class="n">Var</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">Var</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)})</span>         <span class="c1"># 1 -- equal numbers hash alike across dtypes</span>
+</pre></div>
+</div>
+<p>Like the C++ container, this will hash a mutable collection. Mutating a <code class="docutils literal notranslate"><span class="pre">Var</span></code>
+after using it as a key leaves it unreachable, exactly as it would in C++.</p>
+<p>Python <code class="docutils literal notranslate"><span class="pre">dict</span></code> and <code class="docutils literal notranslate"><span class="pre">set</span></code> compare keys with <code class="docutils literal notranslate"><span class="pre">__eq__</span></code>, which is IEEE and element-wise.
+So two distinct NaN <code class="docutils literal notranslate"><span class="pre">Var</span></code>s are separate keys (the C++ map/uset merges them), and
+equal multi-element collections used as keys raise the ambiguity error above.</p>
+</section>
+<section id="python-int-maps-to-int64">
+<h2>Python <code class="docutils literal notranslate"><span class="pre">int</span></code> maps to <code class="docutils literal notranslate"><span class="pre">int64</span></code><a class="headerlink" href="#python-int-maps-to-int64" title="Link to this heading">#</a></h2>
+<p>Python integers are stored as 64-bit integers; one outside the int64 range raises
+<code class="docutils literal notranslate"><span class="pre">OverflowError</span></code>. If you need a smaller type, use numpy:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int8</span><span class="p">(</span><span class="mi">42</span><span class="p">))</span><span class="o">.</span><span class="n">is_int8</span><span class="p">()</span>   <span class="c1"># True</span>
+</pre></div>
+</div>
+</section>
+<section id="wstring-is-minimally-supported">
+<h2><code class="docutils literal notranslate"><span class="pre">wstring</span></code> is minimally supported<a class="headerlink" href="#wstring-is-minimally-supported" title="Link to this heading">#</a></h2>
+<p>Python cannot make a wide string: a <code class="docutils literal notranslate"><span class="pre">str</span></code> becomes a UTF-8 <code class="docutils literal notranslate"><span class="pre">string</span></code>. A <code class="docutils literal notranslate"><span class="pre">wstring</span></code> made on
+the C++ side can be held and tested (<code class="docutils literal notranslate"><span class="pre">is_wstring()</span></code>, <code class="docutils literal notranslate"><span class="pre">is_string_type()</span></code>), but converting
+it back to a Python <code class="docutils literal notranslate"><span class="pre">str</span></code> (<code class="docutils literal notranslate"><span class="pre">value()</span></code>, <code class="docutils literal notranslate"><span class="pre">to_list()</span></code>) raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>: the C++
+wstring-to-string conversion is disabled.</p>
+</section>
+<section id="intervals-are-not-directly-constructible-from-python">
+<h2>Intervals are not directly constructible from Python<a class="headerlink" href="#intervals-are-not-directly-constructible-from-python" title="Link to this heading">#</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">interval</span></code> type (pair of <code class="docutils literal notranslate"><span class="pre">var</span></code>) is used internally. To work with interval data,
+use a two-element vector instead.</p>
+</section>
+<section id="thread-safety">
+<h2>Thread safety<a class="headerlink" href="#thread-safety" title="Link to this heading">#</a></h2>
+<p>The C++ library guards each <code class="docutils literal notranslate"><span class="pre">var</span></code>’s cache of child views (<code class="docutils literal notranslate"><span class="pre">child_views</span></code>) with a mutex,
+allocated the first time the <code class="docutils literal notranslate"><span class="pre">var</span></code> hands out a view. Operations
+on separate <code class="docutils literal notranslate"><span class="pre">Var</span></code> objects from different threads are safe; concurrent mutations of
+the <strong>same</strong> <code class="docutils literal notranslate"><span class="pre">Var</span></code> require external synchronisation.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">Random</span></code> generator is not thread-safe: do not share one between threads.</p>
+</section>
+<section id="axis-scoped-same-shape-scans-need-a-real-tensor-not-a-nested-list">
+<h2>Axis-scoped same-shape scans need a real tensor, not a nested list<a class="headerlink" href="#axis-scoped-same-shape-scans-need-a-real-tensor-not-a-nested-list" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">sort(axis=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">rank(axis=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">cumsum(axis=...)</span></code>, <code class="docutils literal notranslate"><span class="pre">cumprod</span></code>, <code class="docutils literal notranslate"><span class="pre">cummax</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cummin</span></code>, and <code class="docutils literal notranslate"><span class="pre">nth_element_inplace(axis=...)</span></code> all mutate their result
+through a per-axis <em>view</em> that writes back into the source’s storage. That
+write-back only works for a genuine <code class="docutils literal notranslate"><span class="pre">Tensor&lt;var&gt;</span></code> (built with <code class="docutils literal notranslate"><span class="pre">make_tensor</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Var.to_tensor()</span></code> or from a numpy array); a <code class="docutils literal notranslate"><span class="pre">Var</span></code> built from a nested Python list (e.g.
+<code class="docutils literal notranslate"><span class="pre">Var([[1.0,</span> <span class="pre">2.0],</span> <span class="pre">[3.0,</span> <span class="pre">4.0]])</span></code>) is internally a nested <code class="docutils literal notranslate"><span class="pre">vector_type</span></code> — it
+looks and prints the same, but has no such view, so an axis-scoped call
+<strong>silently returns the input unchanged</strong> instead of raising. This is a
+pre-existing limitation of the C++ axis-iteration machinery, not specific to
+any one function — <code class="docutils literal notranslate"><span class="pre">sort(axis=...)</span></code> has the same gap.</p>
+<p>Reductions (<code class="docutils literal notranslate"><span class="pre">sum</span></code>, <code class="docutils literal notranslate"><span class="pre">min</span></code>, <code class="docutils literal notranslate"><span class="pre">max</span></code>, <code class="docutils literal notranslate"><span class="pre">mean</span></code>, <code class="docutils literal notranslate"><span class="pre">std</span></code>, <code class="docutils literal notranslate"><span class="pre">median</span></code>, <code class="docutils literal notranslate"><span class="pre">variance</span></code>, …)
+are unaffected — they build a fresh, smaller output rather than writing back
+into the source, so they work correctly on nested-list <code class="docutils literal notranslate"><span class="pre">Var</span></code>s too.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># WRONG: silently no-ops, t is unchanged</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">Var</span><span class="p">([[</span><span class="mf">30.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]])</span>
+<span class="n">t</span><span class="o">.</span><span class="n">rank</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>          <span class="c1"># returns [[30, 10, 20], [1, 3, 2]] -- unranked!</span>
+
+<span class="c1"># RIGHT: build a real tensor first</span>
+<span class="n">t</span> <span class="o">=</span> <span class="n">Var</span><span class="p">([[</span><span class="mf">30.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]])</span><span class="o">.</span><span class="n">to_tensor</span><span class="p">()</span>
+<span class="n">t</span><span class="o">.</span><span class="n">rank</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>           <span class="c1"># correctly ranks each row</span>
+</pre></div>
+</div>
+</section>
+<section id="python-callbacks-apply-map-loc-are-bound-the-parallel-forms-are-not">
+<h2>Python callbacks: <code class="docutils literal notranslate"><span class="pre">apply</span></code> / <code class="docutils literal notranslate"><span class="pre">map</span></code> / <code class="docutils literal notranslate"><span class="pre">loc</span></code> are bound, the <code class="docutils literal notranslate"><span class="pre">parallel*</span></code> forms are not<a class="headerlink" href="#python-callbacks-apply-map-loc-are-bound-the-parallel-forms-are-not" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">apply</span></code>, <code class="docutils literal notranslate"><span class="pre">map</span></code>, <code class="docutils literal notranslate"><span class="pre">apply_map_key</span></code>, <code class="docutils literal notranslate"><span class="pre">map_map_key</span></code>, <code class="docutils literal notranslate"><span class="pre">loc</span></code> and <code class="docutils literal notranslate"><span class="pre">loc_assign</span></code> accept a plain
+Python callable — see <a class="reference internal" href="api/core.html#callbacks"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">api/core.md</span></code></span></a>. They are an escape
+hatch, not a fast path: every element crosses the C++/Python boundary twice, so a
+callback costs on the order of a thousand times a native elementwise op. Reach for
+the native method whenever one exists.</p>
+<p><code class="docutils literal notranslate"><span class="pre">parallelApply</span></code>, <code class="docutils literal notranslate"><span class="pre">parallelMap</span></code> and <code class="docutils literal notranslate"><span class="pre">parallelReduce</span></code> are <strong>deliberately not bound</strong>.
+The GIL has to be held for each callback, so the C++ worker threads would run the
+Python function one at a time anyway — the parallel forms can only be slower than
+the serial ones while promising the opposite. Binding them under their C++ names
+would be an API promise the runtime cannot keep.</p>
+<p>Note that <code class="docutils literal notranslate"><span class="pre">apply</span></code> itself is internally parallel on large vectors (from 1 600 elements
+with the default tuning constants), so
+the callback may be invoked from OpenMP worker threads. The binding handles that:
+the GIL is released around the C++ call and re-acquired per element, and a raising
+callback is latched and re-raised on the calling thread rather than converted to a
+C++ exception — which would flatten it into a <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>, losing the type and
+traceback. So a Python exception propagates normally:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Var</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">x</span><span class="p">)</span>     <span class="c1"># ZeroDivisionError, as expected</span>
+</pre></div>
+</div>
+<p>Because <code class="docutils literal notranslate"><span class="pre">map</span></code> and <code class="docutils literal notranslate"><span class="pre">loc_assign</span></code> mutate in place, a callback that raises part-way
+leaves the elements already visited with their new values. Use <code class="docutils literal notranslate"><span class="pre">apply</span></code> when you
+need all-or-nothing.</p>
+</section>
+<section id="sort-key-is-not-exposed">
+<h2><code class="docutils literal notranslate"><span class="pre">sort(key=...)</span></code> is not exposed<a class="headerlink" href="#sort-key-is-not-exposed" title="Link to this heading">#</a></h2>
+<p>The C++ <code class="docutils literal notranslate"><span class="pre">sort</span></code>/<code class="docutils literal notranslate"><span class="pre">argsort</span></code>/<code class="docutils literal notranslate"><span class="pre">partition</span></code> overloads that take a key function are still
+unbound. <code class="docutils literal notranslate"><span class="pre">sort</span></code> calls the key twice per comparison, so a Python key on 100 000
+elements would be several million callbacks — slower than sorting in Python. Sort
+by a computed key with <code class="docutils literal notranslate"><span class="pre">apply</span></code> + <code class="docutils literal notranslate"><span class="pre">argsort</span></code> instead:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">keys</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="o">-</span><span class="n">x</span><span class="p">)</span>      <span class="c1"># n callbacks, not n log n</span>
+<span class="n">order</span> <span class="o">=</span> <span class="n">keys</span><span class="o">.</span><span class="n">argsort</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
+<section id="pickling-data-and-the-saveable-models-only">
+<h2>Pickling: data and the saveable models only<a class="headerlink" href="#pickling-data-and-the-saveable-models-only" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Var</span></code>, <code class="docutils literal notranslate"><span class="pre">Series</span></code>, <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> and the models with a lossless C++ <code class="docutils literal notranslate"><span class="pre">to_var()</span></code> (<code class="docutils literal notranslate"><span class="pre">DecisionTree</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PatternTree</span></code>, <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code>, <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code>, <code class="docutils literal notranslate"><span class="pre">CascadeBoostedTrees</span></code>) pickle.
+Everything else raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> on <code class="docutils literal notranslate"><span class="pre">pickle.dumps</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code>: like C++, it has no save / load.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Bin</span></code> and <code class="docutils literal notranslate"><span class="pre">Histogram</span></code>: <code class="docutils literal notranslate"><span class="pre">Bin.to_var()</span></code> keeps only the bin structure (no weights, stage or
+parameters), so a pickle would silently lose state.</p></li>
+<li><p>Estimators, selectors, calibrators, losses and objectives: configuration objects; build a
+new one with the same arguments.</p></li>
+</ul>
+<p>An unpickled <code class="docutils literal notranslate"><span class="pre">CascadeBoostedTrees</span></code> predicts, as a loaded one does, but is not fitted further.
+<code class="docutils literal notranslate"><span class="pre">CascadeBoostedTrees</span></code>, <code class="docutils literal notranslate"><span class="pre">PatternTree</span></code> and <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code> pickle only once fitted (an
+unfitted one raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>, as <code class="docutils literal notranslate"><span class="pre">save</span></code> does).</p>
+</section>
+<section id="c-only-api">
+<h2>C++-only API<a class="headerlink" href="#c-only-api" title="Link to this heading">#</a></h2>
+<p>These C++ functions and classes are deliberately left unbound: they work on C++-internal types,
+serve C++ callers only, or Python already has a better route. The right column says what to use
+instead.</p>
+<p><strong>Core (<code class="docutils literal notranslate"><span class="pre">var</span></code>, factories, utilities)</strong></p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>C++</p></th>
+<th class="head"><p>In Python</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">var::to_vector()</span></code>, <code class="docutils literal notranslate"><span class="pre">to_tensorview()</span></code>, <code class="docutils literal notranslate"><span class="pre">to_interval()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">to_list()</span></code> / <code class="docutils literal notranslate"><span class="pre">to_tensor()</span></code>; views and intervals are internal (see above)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">make_tensor_like</span></code>, <code class="docutils literal notranslate"><span class="pre">make_vector_like</span></code>, <code class="docutils literal notranslate"><span class="pre">make_vector_tensor</span></code>, <code class="docutils literal notranslate"><span class="pre">make_uset_sized</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">full</span></code> / <code class="docutils literal notranslate"><span class="pre">zeros</span></code> / <code class="docutils literal notranslate"><span class="pre">ones</span></code>, <code class="docutils literal notranslate"><span class="pre">make_vector(size=)</span></code>, <code class="docutils literal notranslate"><span class="pre">make_uset</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">var::shape(depth)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ndims(depth=)</span></code>; <code class="docutils literal notranslate"><span class="pre">shape</span></code> is a NumPy-style property, so it takes no depth</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">upper_regularized_gamma</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">scipy.special.gammaincc</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">broadcast_shape</span></code>, <code class="docutils literal notranslate"><span class="pre">broadcast_coords</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">numpy.broadcast_shapes</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">var::type_name(code)</span></code> (static)</p></td>
+<td><p>the instance <code class="docutils literal notranslate"><span class="pre">.type</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>zero-copy compact buffers (<code class="docutils literal notranslate"><span class="pre">compact_numeric_data</span></code>, <code class="docutils literal notranslate"><span class="pre">visit_compact_*</span></code>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> (a copy)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DefaultRNG::generator()</span></code>, <code class="docutils literal notranslate"><span class="pre">seed(std::seed_seq&amp;)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Random(seed)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">searchsorted(...,</span> <span class="pre">side=&quot;&quot;)</span></code> (any equal element)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">searchsorted(side=&quot;left&quot;</span> <span class="pre">/</span> <span class="pre">&quot;right&quot;)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">optimize_dtype_inplace(stride)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">optimize_dtype(modify_in_place=True)</span></code> (stride 1)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">var::stratified_split(frac[,</span> <span class="pre">seed])</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Random.stratified_split</span></code>, <code class="docutils literal notranslate"><span class="pre">DataFrame.stratified_split</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">normalize_axis(es)</span></code>, <code class="docutils literal notranslate"><span class="pre">cross_axis_complement</span></code>, <code class="docutils literal notranslate"><span class="pre">Range</span></code>, <code class="docutils literal notranslate"><span class="pre">MultiIndexConverter</span></code>, <code class="docutils literal notranslate"><span class="pre">BinarySearch</span></code>, <code class="docutils literal notranslate"><span class="pre">DefaultDict</span></code>, <code class="docutils literal notranslate"><span class="pre">promoted_dtype</span></code>, <code class="docutils literal notranslate"><span class="pre">weak_*</span></code> statics</p></td>
+<td><p>internal helpers; Python slices, negative axes and <code class="docutils literal notranslate"><span class="pre">collections.defaultdict</span></code> cover them</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Data</strong></p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>C++</p></th>
+<th class="head"><p>In Python</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Expr</span></code> / <code class="docutils literal notranslate"><span class="pre">col()</span></code> / <code class="docutils literal notranslate"><span class="pre">lit</span></code> / <code class="docutils literal notranslate"><span class="pre">when</span></code> / <code class="docutils literal notranslate"><span class="pre">with_columns(Expr)</span></code></p></td>
+<td><p>column methods and <code class="docutils literal notranslate"><span class="pre">with_column(Series)</span></code>; <code class="docutils literal notranslate"><span class="pre">Series.cut</span></code> for <code class="docutils literal notranslate"><span class="pre">Expr::cut</span></code>. The builders are rvalue-chained and take C++ callbacks</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GroupBy::apply(agg)</span></code></p></td>
+<td><p>the built-in aggregations; a Python aggregate would cross the boundary per group (as <code class="docutils literal notranslate"><span class="pre">parallelApply</span></code>, above)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">load_csv_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">load_parquet_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">save_csv_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">save_parquet_columns</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DataFrame.read_csv</span></code> / <code class="docutils literal notranslate"><span class="pre">read_parquet</span></code> / <code class="docutils literal notranslate"><span class="pre">save_csv</span></code> / <code class="docutils literal notranslate"><span class="pre">save_parquet</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">io_data</span></code>, <code class="docutils literal notranslate"><span class="pre">io_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">io_column</span></code></p></td>
+<td><p>index the map <code class="docutils literal notranslate"><span class="pre">Var</span></code> that <code class="docutils literal notranslate"><span class="pre">load</span></code> returns</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Binning and estimation</strong></p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>C++</p></th>
+<th class="head"><p>In Python</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Bin::ravel_packed</span></code>, <code class="docutils literal notranslate"><span class="pre">ravel_indices</span></code>, <code class="docutils literal notranslate"><span class="pre">tally_index</span></code>, the id-based <code class="docutils literal notranslate"><span class="pre">optimize(leaf_index,</span> <span class="pre">y_index,</span> <span class="pre">...)</span></code> and <code class="docutils literal notranslate"><span class="pre">supervised_groups</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ravel</span></code>, <code class="docutils literal notranslate"><span class="pre">tally_chunk</span></code>, <code class="docutils literal notranslate"><span class="pre">optimize(data=,</span> <span class="pre">y=)</span></code>: <code class="docutils literal notranslate"><span class="pre">PackedIndex</span></code> is a C++-only storage type, and the Python forms copy ids as lists (see <a class="reference internal" href="api/histogram.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">api/histogram.md</span></code></span></a>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">count_slots</span></code>, <code class="docutils literal notranslate"><span class="pre">occupied_counts</span></code>, <code class="docutils literal notranslate"><span class="pre">tally_cells</span></code> over a <code class="docutils literal notranslate"><span class="pre">PackedIndex</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Histogram.compute</span></code>, <code class="docutils literal notranslate"><span class="pre">tally_cells(groups,</span> <span class="pre">...)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Bin::Locator</span></code> / <code class="docutils literal notranslate"><span class="pre">make_locator()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Bin.locate</span></code>, <code class="docutils literal notranslate"><span class="pre">ravel</span></code> (a per-value locator would be slower from Python)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compact_feature_columns</span></code></p></td>
+<td><p>a compact-storage performance helper</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BinParams::exact()</span></code>, <code class="docutils literal notranslate"><span class="pre">is_exact()</span></code>, <code class="docutils literal notranslate"><span class="pre">feature(j)</span></code>, <code class="docutils literal notranslate"><span class="pre">is_per_feature()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Bin.set_exact()</span></code> and the <code class="docutils literal notranslate"><span class="pre">types</span></code> / <code class="docutils literal notranslate"><span class="pre">scales</span></code> / <code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> keywords</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">HuffmanCoding</span></code></p></td>
+<td><p>not used by the library itself</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">is_additive</span></code>, <code class="docutils literal notranslate"><span class="pre">has_exact_chance_expectation</span></code></p></td>
+<td><p>estimator properties described in <a class="reference internal" href="api/info_theory.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">api/info_theory.md</span></code></span></a></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Models</strong></p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>C++</p></th>
+<th class="head"><p>In Python</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees::get_trees()</span></code> (the <code class="docutils literal notranslate"><span class="pre">DecisionTree</span></code>s)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trees_to_dataframe()</span></code>, <code class="docutils literal notranslate"><span class="pre">predict_leaf()</span></code>, <code class="docutils literal notranslate"><span class="pre">stage(k)</span></code> / <code class="docutils literal notranslate"><span class="pre">model</span></code> views</p></td>
+</tr>
+<tr class="row-odd"><td><p>separate <code class="docutils literal notranslate"><span class="pre">CascadeBoostingParams::stage1</span></code> / <code class="docutils literal notranslate"><span class="pre">head</span></code> settings</p></td>
+<td><p>one shared set of tree keywords for every stage</p></td>
+</tr>
+<tr class="row-even"><td><p>the constrained losses’ static math (<code class="docutils literal notranslate"><span class="pre">constraint</span></code>, <code class="docutils literal notranslate"><span class="pre">exact_constraint</span></code>, <code class="docutils literal notranslate"><span class="pre">soft_fbeta</span></code>, <code class="docutils literal notranslate"><span class="pre">exact_fbeta</span></code>, <code class="docutils literal notranslate"><span class="pre">solve_decision_th</span></code>, <code class="docutils literal notranslate"><span class="pre">closed_form_saddle</span></code>, <code class="docutils literal notranslate"><span class="pre">TailoredLogisticLoss::emphasis</span></code>)</p></td>
+<td><p>the objectives’ histories (<code class="docutils literal notranslate"><span class="pre">constraint_history</span></code>, <code class="docutils literal notranslate"><span class="pre">fbeta_history</span></code>, …)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BoostingObjective::to_var</span></code> / <code class="docutils literal notranslate"><span class="pre">from_var</span></code> / <code class="docutils literal notranslate"><span class="pre">make</span></code> / <code class="docutils literal notranslate"><span class="pre">for_loss</span></code></p></td>
+<td><p>the <code class="docutils literal notranslate"><span class="pre">Objective</span></code> classes and <code class="docutils literal notranslate"><span class="pre">objective=</span></code> keywords</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tree_params_to_var</span></code> / <code class="docutils literal notranslate"><span class="pre">tree_params_from_var</span></code>, <code class="docutils literal notranslate"><span class="pre">FeatureImportance</span></code></p></td>
+<td><p>the constructor keywords; <code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees.params</span></code>; <code class="docutils literal notranslate"><span class="pre">feature_importance()</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Periods::period_of(t)</span></code>, <code class="docutils literal notranslate"><span class="pre">time_values</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Periods.assign</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">smooth_leaf</span></code>, <code class="docutils literal notranslate"><span class="pre">filter_step</span></code>, <code class="docutils literal notranslate"><span class="pre">LeafSmoothing</span></code>, <code class="docutils literal notranslate"><span class="pre">TemporalObjective</span></code> (the Kalman building blocks)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code>, <code class="docutils literal notranslate"><span class="pre">tree_states</span></code>, <code class="docutils literal notranslate"><span class="pre">drift_table</span></code> / <code class="docutils literal notranslate"><span class="pre">leaf_drift_table</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="c-python-names">
+<h2>C++ → Python names<a class="headerlink" href="#c-python-names" title="Link to this heading">#</a></h2>
+<p>The same feature under a different name or form. Names are the C++ ones in snake_case
+(<code class="docutils literal notranslate"><span class="pre">applyMapKey</span></code> → <code class="docutils literal notranslate"><span class="pre">apply_map_key</span></code>, <code class="docutils literal notranslate"><span class="pre">mapMapKey</span></code> → <code class="docutils literal notranslate"><span class="pre">map_map_key</span></code>).</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>C++</p></th>
+<th class="head"><p>Python</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>free <code class="docutils literal notranslate"><span class="pre">sort</span></code>, <code class="docutils literal notranslate"><span class="pre">argsort</span></code>, <code class="docutils literal notranslate"><span class="pre">find</span></code>, <code class="docutils literal notranslate"><span class="pre">covariance</span></code>, <code class="docutils literal notranslate"><span class="pre">correlation</span></code>, <code class="docutils literal notranslate"><span class="pre">cov</span></code>, <code class="docutils literal notranslate"><span class="pre">corrcoef</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Var</span></code> / <code class="docutils literal notranslate"><span class="pre">Series</span></code> / <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> methods of the same name</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">var::groupby(keys,</span> <span class="pre">use_exact)</span></code></p></td>
+<td><p>the <code class="docutils literal notranslate"><span class="pre">GroupBy(keys,</span> <span class="pre">values,</span> <span class="pre">use_exact=,</span> <span class="pre">bin=)</span></code> class</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Series::cast&lt;T&gt;()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Series.cast(dtype,</span> <span class="pre">ignore_error=False)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">operator()</span></code> (append), <code class="docutils literal notranslate"><span class="pre">operator++</span></code> / <code class="docutils literal notranslate"><span class="pre">operator--</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">append</span></code> / <code class="docutils literal notranslate"><span class="pre">add</span></code>, <code class="docutils literal notranslate"><span class="pre">inc</span></code> / <code class="docutils literal notranslate"><span class="pre">dec</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DataFrame::column()</span></code>, <code class="docutils literal notranslate"><span class="pre">Series::values()</span></code> (references)</p></td>
+<td><p>return a copy; <code class="docutils literal notranslate"><span class="pre">get_column</span></code> shares storage</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code> (groups fixed at construction)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">DataFrameGroupBy</span></code> regroups on every aggregation, so it sees later edits</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">var::keys()</span></code> / <code class="docutils literal notranslate"><span class="pre">values()</span></code> (default depth all)</p></td>
+<td><p>default depth 1</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PatternTree::patterns()</span></code>, <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree::keys()</span></code> / <code class="docutils literal notranslate"><span class="pre">key_of()</span></code> (return <code class="docutils literal notranslate"><span class="pre">var</span></code>)</p></td>
+<td><p>native lists and dicts</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree()</span></code> (default constructor)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree(history_end,</span> <span class="pre">...)</span></code>; <code class="docutils literal notranslate"><span class="pre">load</span></code> builds the rest</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DataFrame::PrintConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">print_max_rows</span></code> / <code class="docutils literal notranslate"><span class="pre">cols</span></code> / <code class="docutils literal notranslate"><span class="pre">cell</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PrintConfig</span></code>, <code class="docutils literal notranslate"><span class="pre">print_limits()</span></code> / <code class="docutils literal notranslate"><span class="pre">set_print_limits()</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">objective_as&lt;T&gt;()</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gbm.objective</span></code>, typed by its class</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees::set_kappa</span></code>, <code class="docutils literal notranslate"><span class="pre">Periods::size()</span></code></p></td>
+<td><p>the <code class="docutils literal notranslate"><span class="pre">kappa</span></code> setter, <code class="docutils literal notranslate"><span class="pre">len(periods)</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="prebuilt-wheels-linux-x86-64-and-apple-silicon-macos">
+<h2>Prebuilt wheels: Linux x86_64 and Apple-silicon macOS<a class="headerlink" href="#prebuilt-wheels-linux-x86-64-and-apple-silicon-macos" title="Link to this heading">#</a></h2>
+<p>Wheels are built for CPython 3.10–3.13 on Linux x86_64 (manylinux) and macOS arm64 (macOS
+13.3 or later). Anywhere else — Intel Macs, Linux aarch64, musl-based Linux — <code class="docutils literal notranslate"><span class="pre">pip</span></code> builds
+from the source distribution, which needs a C++ compiler and the build requirements in the
+<a class="reference internal" href="overview.html#prerequisites"><span class="std std-ref">overview</span></a>. There is no Windows build. See
+<a class="reference internal" href="packaging.html"><span class="std std-doc">packaging</span></a>.</p>
+</section>
+<section id="build-path">
+<h2>Build path<a class="headerlink" href="#build-path" title="Link to this heading">#</a></h2>
+<p>By default, the compiled module is placed in <code class="docutils literal notranslate"><span class="pre">lib/</span></code>. Remember to add it to
+<code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> or use an in-place build.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">PYTHONPATH</span><span class="o">=</span>lib<span class="w"> </span>python<span class="w"> </span>my_script.py
+</pre></div>
+</div>
+</section>
+<section id="one-arrow-per-process-from-source-builds">
+<h2>One Arrow per process (from-source builds)<a class="headerlink" href="#one-arrow-per-process-from-source-builds" title="Link to this heading">#</a></h2>
+<p>variate must use the Arrow/Parquet libraries that <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">pyarrow</span></code> loads. With a second,
+system copy of Arrow in the same process (e.g. Homebrew’s <code class="docutils literal notranslate"><span class="pre">apache-arrow</span></code>), the two copies
+register Arrow’s filesystems twice, and pyarrow’s own path-based file access fails, including
+<code class="docutils literal notranslate"><span class="pre">pyarrow.parquet.read_table(path)</span></code> and <code class="docutils literal notranslate"><span class="pre">pandas.read_parquet(path)</span></code>:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ArrowKeyError: Attempted to register factory for scheme 'file' but that scheme is already registered.
+</pre></div>
+</div>
+<p>Wheels link pyarrow’s Arrow, and so does a source build that compiles everything in
+<code class="docutils literal notranslate"><span class="pre">setup.py</span></code>: it takes pyarrow’s Arrow whenever pyarrow is installed, and pkg-config’s only
+without it. For the fast path (a library from <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">lib-prod</span></code>), the library must use the
+same pyarrow as the Python you will run. <code class="docutils literal notranslate"><span class="pre">make</span></code> takes it from the project environment,
+<code class="docutils literal notranslate"><span class="pre">c++/.venv</span></code>, when that has pyarrow (it prints <code class="docutils literal notranslate"><span class="pre">Arrow:</span> <span class="pre">pyarrow</span> <span class="pre">of</span> <span class="pre">…</span></code>); for another Python,
+name it:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nb">cd</span><span class="w"> </span>c++
+make<span class="w"> </span>lib-prod<span class="w">                                   </span><span class="c1"># Arrow from c++/.venv's pyarrow</span>
+.venv/bin/python<span class="w"> </span>setup.py<span class="w"> </span>build_ext<span class="w"> </span>--inplace<span class="w">   </span><span class="c1"># the same Python</span>
+make<span class="w"> </span>lib-prod<span class="w"> </span><span class="nv">ARROW_PYTHON</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>which<span class="w"> </span>python<span class="k">)</span><span class="s2">"</span><span class="w">    </span><span class="c1"># or: another Python's pyarrow</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">setup.py</span></code> stops if the library was built on another environment’s pyarrow (it names the
+<code class="docutils literal notranslate"><span class="pre">make</span></code> command to run), and warns when the library links the system Arrow while this Python
+has pyarrow. variate’s own readers and writers (<code class="docutils literal notranslate"><span class="pre">vt.DataFrame.read_parquet</span></code>,
+<code class="docutils literal notranslate"><span class="pre">save_parquet</span></code>, …) work either way, as does Polars (its own reader).</p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="modules.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">variate (Python) — Module Map</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="packaging.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">variate (Python) — PyPI Packaging</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operators-return-var-not-bool">Operators return <code class="docutils literal notranslate"><span class="pre">Var</span></code>, not <code class="docutils literal notranslate"><span class="pre">bool</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#hash-uses-the-c-hash"><code class="docutils literal notranslate"><span class="pre">__hash__</span></code> uses the C++ hash</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#python-int-maps-to-int64">Python <code class="docutils literal notranslate"><span class="pre">int</span></code> maps to <code class="docutils literal notranslate"><span class="pre">int64</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wstring-is-minimally-supported"><code class="docutils literal notranslate"><span class="pre">wstring</span></code> is minimally supported</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#intervals-are-not-directly-constructible-from-python">Intervals are not directly constructible from Python</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thread-safety">Thread safety</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#axis-scoped-same-shape-scans-need-a-real-tensor-not-a-nested-list">Axis-scoped same-shape scans need a real tensor, not a nested list</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#python-callbacks-apply-map-loc-are-bound-the-parallel-forms-are-not">Python callbacks: <code class="docutils literal notranslate"><span class="pre">apply</span></code> / <code class="docutils literal notranslate"><span class="pre">map</span></code> / <code class="docutils literal notranslate"><span class="pre">loc</span></code> are bound, the <code class="docutils literal notranslate"><span class="pre">parallel*</span></code> forms are not</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sort-key-is-not-exposed"><code class="docutils literal notranslate"><span class="pre">sort(key=...)</span></code> is not exposed</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pickling-data-and-the-saveable-models-only">Pickling: data and the saveable models only</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#c-only-api">C++-only API</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#c-python-names">C++ → Python names</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prebuilt-wheels-linux-x86-64-and-apple-silicon-macos">Prebuilt wheels: Linux x86_64 and Apple-silicon macOS</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-path">Build path</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#one-arrow-per-process-from-source-builds">One Arrow per process (from-source builds)</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/guide/python/limitations.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Input and output &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'reference/cpp/io';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Histogram and Bin" href="histogram.html" />
+    <link rel="prev" title="Random numbers and grouping" href="random.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="var.html">The var type</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tensor.html">Tensors and indexing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Data frames</a></li>
+<li class="toctree-l1"><a class="reference internal" href="random.html">Random numbers and grouping</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Input and output</a></li>
+<li class="toctree-l1"><a class="reference internal" href="histogram.html">Histogram and Bin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="info_theory.html">Information theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="models.html">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="temporal.html">Temporal boosting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="metrics.html">Metrics and calibration</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">C++ API reference</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Input and output</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="input-and-output">
+<h1>Input and output<a class="headerlink" href="#input-and-output" title="Link to this heading">#</a></h1>
+<p>Files: <code class="docutils literal notranslate"><span class="pre">#include</span> <span class="pre">&lt;variate/data/io.hpp&gt;</span></code>. The CSV and Parquet functions need Apache Arrow
+and Parquet at link time. To read or write a whole table as a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>, see
+<code class="docutils literal notranslate"><span class="pre">DataFrame::read_csv</span></code>, <code class="docutils literal notranslate"><span class="pre">DataFrame::read_parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">DataFrame::save_csv</span></code> and
+<code class="docutils literal notranslate"><span class="pre">DataFrame::save_parquet</span></code>.</p>
+<section id="binary-serialization">
+<h2>Binary serialization<a class="headerlink" href="#binary-serialization" title="Link to this heading">#</a></h2>
+<p>variate’s native binary format: any <code class="docutils literal notranslate"><span class="pre">var</span></code>, written and read back exactly. A stream starts
+with the magic bytes <code class="docutils literal notranslate"><span class="pre">IVAR</span></code> and a version byte; multi-byte numbers use the native byte order.</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate9serializeERK3varRNSt7ostreamEb">
+<span id="_CPPv3N7variate9serializeERK3varRNSt7ostreamEb"></span><span id="_CPPv2N7variate9serializeERK3varRNSt7ostreamEb"></span><span id="variate::serialize__varCR.osR.b"></span><span class="target" id="namespacevariate_1a791b4d4744c5c12db2da64d54dc76d5d"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">serialize</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">v</span></span>, <span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">ostream</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">out</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">optimize_dtype</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate9serializeERK3varRNSt7ostreamEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Write a var to a stream in the variate binary format. </p>
+<p>Map entries are written sorted by key, so the output for a given value is deterministic.</p>
+<p><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="p">::</span><span class="n">ostringstream</span> <span class="n">buf</span><span class="p">;</span>
+<span class="n">serialize</span><span class="p">(</span><span class="n">make_vector</span><span class="p">({</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">}),</span> <span class="n">buf</span><span class="p">);</span>
+<span class="n">std</span><span class="p">::</span><span class="n">istringstream</span> <span class="ow">in</span><span class="p">(</span><span class="n">buf</span><span class="o">.</span><span class="n">str</span><span class="p">());</span>
+<span class="n">var</span> <span class="n">back</span> <span class="o">=</span> <span class="n">deserialize</span><span class="p">(</span><span class="ow">in</span><span class="p">);</span>                  <span class="o">//</span> <span class="p">{</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">}</span>
+</pre></div>
+</div>
+ <div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a54e3f0ce33d92a5058611c299ca8a61c"><span class="std std-ref">deserialize()</span></a>, <a class="reference internal" href="#namespacevariate_1a5ec3ea6855c0736337dc20426d1c8a27"><span class="std std-ref">save()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>v</strong> – the value to write. </p></li>
+<li><p><strong>out</strong> – the output stream (opened in binary mode). </p></li>
+<li><p><strong>optimize_dtype</strong> – if true, homogeneous numeric tensors are downcast to the smallest lossless type before writing (e.g. int64 → int8, double → float). </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – on a stream write error, or if <code class="docutils literal notranslate"><span class="pre">v</span></code> holds a type that cannot be serialized. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate11deserializeERNSt7istreamEb">
+<span id="_CPPv3N7variate11deserializeERNSt7istreamEb"></span><span id="_CPPv2N7variate11deserializeERNSt7istreamEb"></span><span id="variate::deserialize__isR.b"></span><span class="target" id="namespacevariate_1a54e3f0ce33d92a5058611c299ca8a61c"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">deserialize</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">istream</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">in</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">optimize_dtype</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate11deserializeERNSt7istreamEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Read a var from a stream written by <a class="reference internal" href="#namespacevariate_1a791b4d4744c5c12db2da64d54dc76d5d"><span class="std std-ref">serialize()</span></a>. </p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a791b4d4744c5c12db2da64d54dc76d5d"><span class="std std-ref">serialize()</span></a>, <a class="reference internal" href="#namespacevariate_1aebcceb1aaa8632ade67b198236130240"><span class="std std-ref">load()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>in</strong> – the input stream (opened in binary mode), positioned at the magic bytes. </p></li>
+<li><p><strong>optimize_dtype</strong> – if true, homogeneous numeric tensors of the result are downcast to the smallest lossless type. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if the magic bytes are wrong, the stream ends early, or on an unsupported version, an unknown type code or tensor kind, or otherwise corrupt data. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the value read. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate4saveERK3varRKNSt6stringEbb">
+<span id="_CPPv3N7variate4saveERK3varRKNSt6stringEbb"></span><span id="_CPPv2N7variate4saveERK3varRKNSt6stringEbb"></span><span id="variate::save__varCR.ssCR.b.b"></span><span class="target" id="namespacevariate_1a5ec3ea6855c0736337dc20426d1c8a27"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">save</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">v</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">filename</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">optimize_dtype</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">create_dirs</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate4saveERK3varRKNSt6stringEbb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Save a var to a binary file. </p>
+<p>Opens <code class="docutils literal notranslate"><span class="pre">filename</span></code> in binary mode, overwriting an existing file, and writes <code class="docutils literal notranslate"><span class="pre">v</span></code> with <a class="reference internal" href="#namespacevariate_1a791b4d4744c5c12db2da64d54dc76d5d"><span class="std std-ref">serialize()</span></a>.</p>
+<p><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">save</span><span class="p">(</span><span class="n">make_tensor</span><span class="p">({{</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">},</span> <span class="p">{</span><span class="mf">3.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">}}),</span> <span class="s2">"out/x.ivar"</span><span class="p">,</span> <span class="n">false</span><span class="p">,</span> <span class="n">true</span><span class="p">);</span>
+<span class="n">var</span> <span class="n">x</span> <span class="o">=</span> <span class="n">load</span><span class="p">(</span><span class="s2">"out/x.ivar"</span><span class="p">);</span>
+</pre></div>
+</div>
+ <div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1aebcceb1aaa8632ade67b198236130240"><span class="std std-ref">load()</span></a>, <a class="reference internal" href="#namespacevariate_1a791b4d4744c5c12db2da64d54dc76d5d"><span class="std std-ref">serialize()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>v</strong> – the value to save. </p></li>
+<li><p><strong>filename</strong> – the output file. </p></li>
+<li><p><strong>optimize_dtype</strong> – if true, homogeneous numeric tensors are downcast to the smallest lossless type before writing (e.g. int64 → int8, double → float). </p></li>
+<li><p><strong>create_dirs</strong> – if true, all missing parent directories are created first. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if the file cannot be opened for writing; otherwise as <a class="reference internal" href="#namespacevariate_1a791b4d4744c5c12db2da64d54dc76d5d"><span class="std std-ref">serialize()</span></a>. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate4loadERKNSt6stringEb">
+<span id="_CPPv3N7variate4loadERKNSt6stringEb"></span><span id="_CPPv2N7variate4loadERKNSt6stringEb"></span><span id="variate::load__ssCR.b"></span><span class="target" id="namespacevariate_1aebcceb1aaa8632ade67b198236130240"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">load</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">filename</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">optimize_dtype</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate4loadERKNSt6stringEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Load a var from a binary file written by <a class="reference internal" href="#namespacevariate_1a5ec3ea6855c0736337dc20426d1c8a27"><span class="std std-ref">save()</span></a>. </p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a5ec3ea6855c0736337dc20426d1c8a27"><span class="std std-ref">save()</span></a>, <a class="reference internal" href="#namespacevariate_1a54e3f0ce33d92a5058611c299ca8a61c"><span class="std std-ref">deserialize()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filename</strong> – the file to read. </p></li>
+<li><p><strong>optimize_dtype</strong> – if true, homogeneous numeric tensors of the result are downcast to the smallest lossless type. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if the file cannot be opened for reading; otherwise as <a class="reference internal" href="#namespacevariate_1a54e3f0ce33d92a5058611c299ca8a61c"><span class="std std-ref">deserialize()</span></a>. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the saved value. </p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="csv-and-parquet">
+<h2>CSV and Parquet<a class="headerlink" href="#csv-and-parquet" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">load_csv</span></code> and <code class="docutils literal notranslate"><span class="pre">load_parquet</span></code> return a map with a <code class="docutils literal notranslate"><span class="pre">&quot;columns&quot;</span></code> vector (the names, in load order)
+and a <code class="docutils literal notranslate"><span class="pre">&quot;data&quot;</span></code> tensor of shape <code class="docutils literal notranslate"><span class="pre">{ncols,</span> <span class="pre">nrows}</span></code>; <code class="docutils literal notranslate"><span class="pre">io_data</span></code>, <code class="docutils literal notranslate"><span class="pre">io_columns</span></code> and <code class="docutils literal notranslate"><span class="pre">io_column</span></code>
+read it. The <code class="docutils literal notranslate"><span class="pre">*_columns</span></code> variants work with one 1-D tensor per column. Every IO error, including
+the binary <code class="docutils literal notranslate"><span class="pre">serialize</span></code>/<code class="docutils literal notranslate"><span class="pre">deserialize</span></code> format, is a <code class="docutils literal notranslate"><span class="pre">StringException</span></code>.</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate8load_csvERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t">
+<span id="_CPPv3N7variate8load_csvERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t"></span><span id="_CPPv2N7variate8load_csvERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t"></span><span id="variate::load_csv__ssCR.std::vector:i:CR.s.i.int32_t"></span><span class="target" id="namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">load_csv</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">path</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">int</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">col_indices</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="p"><span class="pre">{</span></span><span class="p"><span class="pre">}</span></span>, <span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">nrows</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">header</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span>, <span class="n"><span class="pre">int32_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">auto_dict_max_cardinality</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">65536</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate8load_csvERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Load a CSV file as a {“columns”, “data”} map. </p>
+<p>Column types are inferred automatically. An empty cell and Arrow’s default null spellings (“NA”, “null”, …) load as none in every column, string columns included (Arrow alone would read an empty string cell as “”). The spellings “nan”, “NaN”, “-nan” and “-NaN” load as NaN, not none, in numeric and string columns. Cells are not checked for valid UTF-8.</p>
+<p><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">var</span> <span class="n">r</span> <span class="o">=</span> <span class="n">load_csv</span><span class="p">(</span><span class="s2">"data.csv"</span><span class="p">);</span>
+<span class="n">var</span><span class="o">&amp;</span> <span class="n">price</span> <span class="o">=</span> <span class="n">io_column</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">"price"</span><span class="p">);</span>           <span class="o">//</span> <span class="mi">1</span><span class="o">-</span><span class="n">D</span> <span class="n">view</span> <span class="n">of</span> <span class="n">the</span> <span class="s2">"price"</span> <span class="n">column</span>
+</pre></div>
+</div>
+ <div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a>, <a class="reference internal" href="#namespacevariate_1ada60dcf117c42edf2a72a9e79a8323f4"><span class="std std-ref">load_csv_columns()</span></a>, <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1a7bd39be257ee2ce4e939ad7a514c1820"><span class="std std-ref">DataFrame::read_csv()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – the CSV file. </p></li>
+<li><p><strong>col_indices</strong> – zero-based column indices to load, in the order given; empty = all columns. Only these columns are parsed. </p></li>
+<li><p><strong>nrows</strong> – maximum number of rows to load; 0 = all rows. Only those lines are read and parsed, so type inference and auto dictionary-encoding see just the rows returned (as with pd.read_csv). </p></li>
+<li><p><strong>header</strong> – row index to use as column names (like pd.read_csv). 0 (default): the first row is the header. N: skip N rows, then read row N as the header. &lt; 0: no header row; columns are auto-named “f0”, “f1”, … and all rows are data. </p></li>
+<li><p><strong>auto_dict_max_cardinality</strong> – maximum distinct values for Arrow to dictionary-encode a string column during CSV parsing (mirrors Arrow’s ConvertOptions::auto_dict_max_cardinality, default 65536); a qualifying column then takes the same dictionary-encoded storage path as a Parquet column that was dictionary-encoded on disk. &lt;= 0 disables auto dictionary-encoding. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if the file cannot be opened, read or parsed, or a column index is out of range. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a map: “columns” → vector of the column names (string), in load order; “data” → tensor of shape {ncols, nrows}. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate12load_parquetERKNSt6stringERKNSt6vectorIiEE6size_t">
+<span id="_CPPv3N7variate12load_parquetERKNSt6stringERKNSt6vectorIiEE6size_t"></span><span id="_CPPv2N7variate12load_parquetERKNSt6stringERKNSt6vectorIiEE6size_t"></span><span id="variate::load_parquet__ssCR.std::vector:i:CR.s"></span><span class="target" id="namespacevariate_1acee48d01b2ffba66a686374f5823e285"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">load_parquet</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">path</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">int</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">col_indices</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="p"><span class="pre">{</span></span><span class="p"><span class="pre">}</span></span>, <span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">nrows</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate12load_parquetERKNSt6stringERKNSt6vectorIiEE6size_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Load a Parquet file as a {“columns”, “data”} map. </p>
+<p>Column types are preserved: int32 → var int, float64 → var double, utf8 → var string, timestamps/dates → var int64, half-floats and decimals → var double, dictionaries → their value type; binary columns load as the string form of each value. Nested (list, struct, map), interval, union and extension columns are not supported and throw. Nulls load as none.</p>
+<p><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">var</span> <span class="n">r</span> <span class="o">=</span> <span class="n">load_parquet</span><span class="p">(</span><span class="s2">"data.parquet"</span><span class="p">,</span> <span class="p">{</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">},</span> <span class="mi">1000</span><span class="p">);</span>
+<span class="n">var</span><span class="o">&amp;</span> <span class="n">data</span> <span class="o">=</span> <span class="n">io_data</span><span class="p">(</span><span class="n">r</span><span class="p">);</span>                       <span class="o">//</span> <span class="n">shape</span> <span class="p">{</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1000</span><span class="p">}</span> <span class="p">(</span><span class="ow">or</span> <span class="n">fewer</span> <span class="n">rows</span><span class="p">)</span>
+</pre></div>
+</div>
+ <div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>, <a class="reference internal" href="#namespacevariate_1a08010eff4ad99ad9a6ee89cd59a18857"><span class="std std-ref">load_parquet_columns()</span></a>, <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1aecfe9032c1f3fce8b483041b30f028b7"><span class="std std-ref">DataFrame::read_parquet()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – the Parquet file. </p></li>
+<li><p><strong>col_indices</strong> – zero-based column indices to load, in the order given; empty = all columns. </p></li>
+<li><p><strong>nrows</strong> – maximum number of rows to load; 0 = all rows. Only the leading row groups covering them are decoded. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if the file cannot be opened or is not Parquet, a column cannot be read, a column has an unsupported type (the message names the column and type), or a column index is out of range. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a map: “columns” → vector of the column names (string), in load order; “data” → tensor of shape {ncols, nrows}. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate8save_csvERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE">
+<span id="_CPPv3N7variate8save_csvERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE"></span><span id="_CPPv2N7variate8save_csvERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE"></span><span id="variate::save_csv__varCR.ssCR.s.std::vector:ss:CR"></span><span class="target" id="namespacevariate_1a2bdb5e9d7f51b3a16b40846ab466ecb6"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">save_csv</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">v</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">path</span></span>, <span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">col_axis</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">col_names</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="p"><span class="pre">{</span></span><span class="p"><span class="pre">}</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate8save_csvERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Save a 2-D tensor, tensor view or rectangular vector as a CSV file with a header row. </p>
+<p>Same input rules, <code class="docutils literal notranslate"><span class="pre">col_axis</span></code> semantics and column naming as <a class="reference internal" href="#namespacevariate_1a9f39f5963e6489f4781b19098476095a"><span class="std std-ref">save_parquet()</span></a>. Each column is dtype-optimized independently before writing. Missing values are written as empty cells; the header names are quoted. An existing file is overwritten.</p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>, <a class="reference internal" href="#namespacevariate_1a9f39f5963e6489f4781b19098476095a"><span class="std std-ref">save_parquet()</span></a>, <a class="reference internal" href="#namespacevariate_1a9cb73220e78907c1901043e1eff13c6b"><span class="std std-ref">save_csv_columns()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>v</strong> – the data: a 2-D tensor, tensorview, or rectangular vector (vector_tensor). </p></li>
+<li><p><strong>path</strong> – the output file. </p></li>
+<li><p><strong>col_axis</strong> – the axis that holds the columns: 0 for {ncols, nrows}, 1 for {nrows, ncols}. </p></li>
+<li><p><strong>col_names</strong> – column names; a column without one is named “col_N”. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – as <a class="reference internal" href="#namespacevariate_1a9f39f5963e6489f4781b19098476095a"><span class="std std-ref">save_parquet()</span></a>. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate12save_parquetERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE">
+<span id="_CPPv3N7variate12save_parquetERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE"></span><span id="_CPPv2N7variate12save_parquetERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE"></span><span id="variate::save_parquet__varCR.ssCR.s.std::vector:ss:CR"></span><span class="target" id="namespacevariate_1a9f39f5963e6489f4781b19098476095a"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">save_parquet</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">v</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">path</span></span>, <span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">col_axis</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">col_names</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="p"><span class="pre">{</span></span><span class="p"><span class="pre">}</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate12save_parquetERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Save a 2-D tensor, tensor view or rectangular vector as a Parquet file. </p>
+<p>Each column is dtype-optimized independently before writing (e.g. int64 → int8, double → float), so it reads back with the narrower type. Missing values are written as nulls. An existing file is overwritten.</p>
+<p><div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">save_parquet</span><span class="p">(</span><span class="n">make_tensor</span><span class="p">({{</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">},</span> <span class="p">{</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">}}),</span> <span class="s2">"t.parquet"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="p">{</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">});</span>
+</pre></div>
+</div>
+ <div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a>, <a class="reference internal" href="#namespacevariate_1a2bdb5e9d7f51b3a16b40846ab466ecb6"><span class="std std-ref">save_csv()</span></a>, <a class="reference internal" href="#namespacevariate_1a44f72b94d6b2f2e3f8d9b99985cef9cd"><span class="std std-ref">save_parquet_columns()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>v</strong> – the data: a 2-D tensor, tensorview, or rectangular vector (vector_tensor). </p></li>
+<li><p><strong>path</strong> – the output file. </p></li>
+<li><p><strong>col_axis</strong> – the axis that holds the columns: 0 for shape {ncols, nrows} (the layout <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a> returns), 1 for shape {nrows, ncols}. </p></li>
+<li><p><strong>col_names</strong> – column names; a column without one (empty or too short a list) is named “col_N”. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if <code class="docutils literal notranslate"><span class="pre">v</span></code> is not a tensor, tensorview or rectangular vector, is not 2-D, <code class="docutils literal notranslate"><span class="pre">col_axis</span></code> is not 0 or 1, or on an I/O or type error. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate16load_csv_columnsERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t">
+<span id="_CPPv3N7variate16load_csv_columnsERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t"></span><span id="_CPPv2N7variate16load_csv_columnsERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t"></span><span id="variate::load_csv_columns__ssCR.std::vector:i:CR.s.i.int32_t"></span><span class="target" id="namespacevariate_1ada60dcf117c42edf2a72a9e79a8323f4"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">pair</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="tensor.html#_CPPv4I0EN7variate6TensorE" title="variate::Tensor"><span class="n"><span class="pre">Tensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">load_csv_columns</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">path</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">int</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">col_indices</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="p"><span class="pre">{</span></span><span class="p"><span class="pre">}</span></span>, <span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">nrows</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">header</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span>, <span class="n"><span class="pre">int32_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">auto_dict_max_cardinality</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">65536</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate16load_csv_columnsERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Load a CSV file as one owned 1-D tensor per column. </p>
+<p>Identical parsing and parameters to <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>, but each selected column is filled directly into its own tensor instead of one {ncols, nrows} block (storage as <a class="reference internal" href="#namespacevariate_1a08010eff4ad99ad9a6ee89cd59a18857"><span class="std std-ref">load_parquet_columns()</span></a>). <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1a7bd39be257ee2ce4e939ad7a514c1820"><span class="std std-ref">DataFrame::read_csv()</span></a> uses this.</p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>, <a class="reference internal" href="#namespacevariate_1a9cb73220e78907c1901043e1eff13c6b"><span class="std std-ref">save_csv_columns()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – the CSV file. </p></li>
+<li><p><strong>col_indices</strong> – zero-based column indices to load; empty = all columns. </p></li>
+<li><p><strong>nrows</strong> – maximum number of rows to load; 0 = all rows. </p></li>
+<li><p><strong>header</strong> – header row index, as in <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>. </p></li>
+<li><p><strong>auto_dict_max_cardinality</strong> – dictionary-encoding limit, as in <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – as <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>{columns, names}, with columns[i] named names[i]. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate20load_parquet_columnsERKNSt6stringERKNSt6vectorIiEE6size_t">
+<span id="_CPPv3N7variate20load_parquet_columnsERKNSt6stringERKNSt6vectorIiEE6size_t"></span><span id="_CPPv2N7variate20load_parquet_columnsERKNSt6stringERKNSt6vectorIiEE6size_t"></span><span id="variate::load_parquet_columns__ssCR.std::vector:i:CR.s"></span><span class="target" id="namespacevariate_1a08010eff4ad99ad9a6ee89cd59a18857"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">pair</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="tensor.html#_CPPv4I0EN7variate6TensorE" title="variate::Tensor"><span class="n"><span class="pre">Tensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">load_parquet_columns</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">path</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">int</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">col_indices</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="p"><span class="pre">{</span></span><span class="p"><span class="pre">}</span></span>, <span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">nrows</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate20load_parquet_columnsERKNSt6stringERKNSt6vectorIiEE6size_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Load a Parquet file as one owned 1-D tensor per column. </p>
+<p>Identical parsing and parameters to <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a>, but each selected column is filled directly into its own tensor instead of one {ncols, nrows} block, so nothing has to be split (and moved element by element) afterwards. Null-free numeric columns load compact, numeric columns with nulls load compact with missing values, and dictionary-encoded string columns load as compact strings. <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1aecfe9032c1f3fce8b483041b30f028b7"><span class="std std-ref">DataFrame::read_parquet()</span></a> uses this.</p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a>, <a class="reference internal" href="#namespacevariate_1a44f72b94d6b2f2e3f8d9b99985cef9cd"><span class="std std-ref">save_parquet_columns()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – the Parquet file. </p></li>
+<li><p><strong>col_indices</strong> – zero-based column indices to load; empty = all columns. </p></li>
+<li><p><strong>nrows</strong> – maximum number of rows to load; 0 = all rows. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – as <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a>. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>{columns, names}, with columns[i] named names[i]. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate16save_csv_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE">
+<span id="_CPPv3N7variate16save_csv_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE"></span><span id="_CPPv2N7variate16save_csv_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE"></span><span id="variate::save_csv_columns__std::vector:Tensor:var:CP:CR.std::vector:ss:CR.ssCR"></span><span class="target" id="namespacevariate_1a9cb73220e78907c1901043e1eff13c6b"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">save_csv_columns</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="tensor.html#_CPPv4I0EN7variate6TensorE" title="variate::Tensor"><span class="n"><span class="pre">Tensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">*</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">columns</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">names</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">path</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate16save_csv_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Save independent 1-D columns as a CSV file. </p>
+<p>Columnar variant of <a class="reference internal" href="#namespacevariate_1a2bdb5e9d7f51b3a16b40846ab466ecb6"><span class="std std-ref">save_csv()</span></a>, with the same rules as <a class="reference internal" href="#namespacevariate_1a44f72b94d6b2f2e3f8d9b99985cef9cd"><span class="std std-ref">save_parquet_columns()</span></a>; <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1a94dfcdd3b9b72489b4747efdc9a3ca74"><span class="std std-ref">DataFrame::save_csv()</span></a> uses this.</p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a2bdb5e9d7f51b3a16b40846ab466ecb6"><span class="std std-ref">save_csv()</span></a>, <a class="reference internal" href="#namespacevariate_1ada60dcf117c42edf2a72a9e79a8323f4"><span class="std std-ref">load_csv_columns()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>columns</strong> – the columns, all of the same length. </p></li>
+<li><p><strong>names</strong> – column names; a column without one is named “col_N”. </p></li>
+<li><p><strong>path</strong> – the output file. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if the columns differ in length, or on an I/O or type error. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate20save_parquet_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE">
+<span id="_CPPv3N7variate20save_parquet_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE"></span><span id="_CPPv2N7variate20save_parquet_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE"></span><span id="variate::save_parquet_columns__std::vector:Tensor:var:CP:CR.std::vector:ss:CR.ssCR"></span><span class="target" id="namespacevariate_1a44f72b94d6b2f2e3f8d9b99985cef9cd"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">save_parquet_columns</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="tensor.html#_CPPv4I0EN7variate6TensorE" title="variate::Tensor"><span class="n"><span class="pre">Tensor</span></span></a><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="p"><span class="pre">*</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">columns</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">names</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">path</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate20save_parquet_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Save independent 1-D columns as a Parquet file. </p>
+<p>Columnar variant of <a class="reference internal" href="#namespacevariate_1a9f39f5963e6489f4781b19098476095a"><span class="std std-ref">save_parquet()</span></a> (mirrors <a class="reference internal" href="#namespacevariate_1a08010eff4ad99ad9a6ee89cd59a18857"><span class="std std-ref">load_parquet_columns()</span></a>): each column is its own 1-D tensor instead of one combined {ncols, nrows} tensor. A compact column is written straight from its typed buffer with no boxing; <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1a19c58540e5becab5644552e35735e438"><span class="std std-ref">DataFrame::save_parquet()</span></a> uses this so a compact <a class="reference internal" href="data.html#classvariate_1_1DataFrame"><span class="std std-ref">DataFrame</span></a> column reaches that fast path (building a combined tensor first forces classic storage). The columns are only read, never modified.</p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a9f39f5963e6489f4781b19098476095a"><span class="std std-ref">save_parquet()</span></a>, <a class="reference internal" href="#namespacevariate_1a08010eff4ad99ad9a6ee89cd59a18857"><span class="std std-ref">load_parquet_columns()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>columns</strong> – the columns, all of the same length. </p></li>
+<li><p><strong>names</strong> – column names; a column without one is named “col_N”. </p></li>
+<li><p><strong>path</strong> – the output file. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if the columns differ in length, or on an I/O or type error. </p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="reading-a-loaded-table">
+<h2>Reading a loaded table<a class="headerlink" href="#reading-a-loaded-table" title="Link to this heading">#</a></h2>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7io_dataER3var">
+<span id="_CPPv3N7variate7io_dataER3var"></span><span id="_CPPv2N7variate7io_dataER3var"></span><span id="variate::io_data__varR"></span><span class="target" id="namespacevariate_1a175134b8d72552429bff4deaebfefae0"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">io_data</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">r</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7io_dataER3var" title="Link to this definition">#</a><br /></dt>
+<dd><p>Return the “data” tensor of a <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a> / <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a> result, by reference. </p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a62c83732f661b6d47703a25e77cfb32d"><span class="std std-ref">io_columns()</span></a>, <a class="reference internal" href="#namespacevariate_1ac612b8f1c6fadb67781a602d36afc5d6"><span class="std std-ref">io_column()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>r</strong> – a map returned by <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a> or <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>. </p>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">std</span><span class="p">::</span><span class="n">out_of_range</span></span></span> – if <code class="docutils literal notranslate"><span class="pre">r</span></code> has no “data” key. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the {ncols, nrows} data tensor inside <code class="docutils literal notranslate"><span class="pre">r</span></code>. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10io_columnsER3var">
+<span id="_CPPv3N7variate10io_columnsER3var"></span><span id="_CPPv2N7variate10io_columnsER3var"></span><span id="variate::io_columns__varR"></span><span class="target" id="namespacevariate_1a62c83732f661b6d47703a25e77cfb32d"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">io_columns</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">r</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10io_columnsER3var" title="Link to this definition">#</a><br /></dt>
+<dd><p>Return the column names of a <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a> / <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a> result, by reference. </p>
+<p>The value is a vector of strings in load order: element i names row i of <a class="reference internal" href="#namespacevariate_1a175134b8d72552429bff4deaebfefae0"><span class="std std-ref">io_data()</span></a>.</p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a175134b8d72552429bff4deaebfefae0"><span class="std std-ref">io_data()</span></a>, <a class="reference internal" href="#namespacevariate_1ac612b8f1c6fadb67781a602d36afc5d6"><span class="std std-ref">io_column()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>r</strong> – a map returned by <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a> or <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>. </p>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">std</span><span class="p">::</span><span class="n">out_of_range</span></span></span> – if <code class="docutils literal notranslate"><span class="pre">r</span></code> has no “columns” key. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the column-name vector inside <code class="docutils literal notranslate"><span class="pre">r</span></code>. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate9io_columnER3varRKNSt6stringE">
+<span id="_CPPv3N7variate9io_columnER3varRKNSt6stringE"></span><span id="_CPPv2N7variate9io_columnER3varRKNSt6stringE"></span><span id="variate::io_column__varR.ssCR"></span><span class="target" id="namespacevariate_1ac612b8f1c6fadb67781a602d36afc5d6"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="sig-prename descclassname"><span class="n"><span class="pre">variate</span></span><span class="p"><span class="pre">::</span></span></span><span class="sig-name descname"><span class="n"><span class="pre">io_column</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">r</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">name</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate9io_columnER3varRKNSt6stringE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Return one named column of a <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a> / <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a> result as a 1-D view. </p>
+<p>The view is the one cached inside <code class="docutils literal notranslate"><span class="pre">r:</span></code> no copy is made, it stays valid while <code class="docutils literal notranslate"><span class="pre">r</span></code> is alive, and writes through it reach the loaded data.</p>
+<p><div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#namespacevariate_1a175134b8d72552429bff4deaebfefae0"><span class="std std-ref">io_data()</span></a>, <a class="reference internal" href="#namespacevariate_1a62c83732f661b6d47703a25e77cfb32d"><span class="std std-ref">io_columns()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>r</strong> – a map returned by <a class="reference internal" href="#namespacevariate_1acee48d01b2ffba66a686374f5823e285"><span class="std std-ref">load_parquet()</span></a> or <a class="reference internal" href="#namespacevariate_1a4c1a4af9267d516e3668803c6c05daa5"><span class="std std-ref">load_csv()</span></a>. </p></li>
+<li><p><strong>name</strong> – the column name. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if no column is named <code class="docutils literal notranslate"><span class="pre">name</span></code>. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a 1-D tensor view of that column. </p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="random.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Random numbers and grouping</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="histogram.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Histogram and Bin</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#binary-serialization">Binary serialization</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate9serializeERK3varRNSt7ostreamEb"><code class="docutils literal notranslate"><span class="pre">serialize()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate11deserializeERNSt7istreamEb"><code class="docutils literal notranslate"><span class="pre">deserialize()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate4saveERK3varRKNSt6stringEbb"><code class="docutils literal notranslate"><span class="pre">save()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate4loadERKNSt6stringEb"><code class="docutils literal notranslate"><span class="pre">load()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#csv-and-parquet">CSV and Parquet</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate8load_csvERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t"><code class="docutils literal notranslate"><span class="pre">load_csv()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate12load_parquetERKNSt6stringERKNSt6vectorIiEE6size_t"><code class="docutils literal notranslate"><span class="pre">load_parquet()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate8save_csvERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE"><code class="docutils literal notranslate"><span class="pre">save_csv()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate12save_parquetERK3varRKNSt6stringE6size_tRKNSt6vectorINSt6stringEEE"><code class="docutils literal notranslate"><span class="pre">save_parquet()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate16load_csv_columnsERKNSt6stringERKNSt6vectorIiEE6size_ti7int32_t"><code class="docutils literal notranslate"><span class="pre">load_csv_columns()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate20load_parquet_columnsERKNSt6stringERKNSt6vectorIiEE6size_t"><code class="docutils literal notranslate"><span class="pre">load_parquet_columns()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate16save_csv_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE"><code class="docutils literal notranslate"><span class="pre">save_csv_columns()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate20save_parquet_columnsERKNSt6vectorIPK6TensorI3varEEERKNSt6vectorINSt6stringEEERKNSt6stringE"><code class="docutils literal notranslate"><span class="pre">save_parquet_columns()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reading-a-loaded-table">Reading a loaded table</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7io_dataER3var"><code class="docutils literal notranslate"><span class="pre">io_data()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10io_columnsER3var"><code class="docutils literal notranslate"><span class="pre">io_columns()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate9io_columnER3varRKNSt6stringE"><code class="docutils literal notranslate"><span class="pre">io_column()</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/reference/cpp/io.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

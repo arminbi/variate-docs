@@ -1,0 +1,6 @@
+﻿variate.maximum
+===============
+
+.. currentmodule:: variate
+
+.. autofunction:: maximum

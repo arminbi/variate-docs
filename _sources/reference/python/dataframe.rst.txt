@@ -1,0 +1,116 @@
+DataFrame
+=========
+
+.. currentmodule:: variate
+
+A table of named, equal-length columns.
+
+.. autosummary::
+   :toctree: generated/
+
+   DataFrame
+
+Printing
+--------
+
+.. autosummary::
+   :toctree: generated/
+
+   print_limits
+   set_print_limits
+   PrintConfig
+
+Constructors, input and output
+------------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   DataFrame.read_csv
+   DataFrame.read_parquet
+   DataFrame.from_io
+   DataFrame.from_series
+   DataFrame.from_pandas
+   DataFrame.from_polars
+   DataFrame.concat_rows
+   DataFrame.concat_columns
+   DataFrame.save_csv
+   DataFrame.save_parquet
+   DataFrame.to_pandas
+   DataFrame.to_polars
+   DataFrame.to_tensor
+   DataFrame.clone
+
+Attributes
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   DataFrame.height
+   DataFrame.width
+   DataFrame.shape
+   DataFrame.columns
+   DataFrame.has_column
+
+Columns
+-------
+
+.. autosummary::
+   :toctree: generated/
+
+   DataFrame.column
+   DataFrame.get_column
+   DataFrame.with_column
+   DataFrame.select
+   DataFrame.drop
+   DataFrame.rename
+
+Rows
+----
+
+.. autosummary::
+   :toctree: generated/
+
+   DataFrame.row
+   DataFrame.head
+   DataFrame.tail
+   DataFrame.slice
+   DataFrame.filter
+   DataFrame.take
+   DataFrame.sort
+   DataFrame.argsort
+   DataFrame.stratified_split
+
+Grouping, counting and joining
+------------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   DataFrame.groupby
+   DataFrame.value_counts
+   DataFrame.factorize
+   DataFrame.join
+
+Statistics
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   DataFrame.cov
+   DataFrame.corrcoef
+
+Grouped frames
+--------------
+
+``DataFrame.groupby`` returns a ``DataFrameGroupBy``.
+
+.. autosummary::
+   :toctree: generated/
+
+   DataFrameGroupBy
+   DataFrameGroupBy.agg
+   DataFrameGroupBy.count
+   DataFrameGroupBy.keys

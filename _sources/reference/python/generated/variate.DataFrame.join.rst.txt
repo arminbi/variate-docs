@@ -1,0 +1,6 @@
+﻿variate.DataFrame.join
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.join

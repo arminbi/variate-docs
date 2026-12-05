@@ -1,0 +1,6 @@
+﻿variate.Var.is\_extendedtypes
+=============================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_extendedtypes

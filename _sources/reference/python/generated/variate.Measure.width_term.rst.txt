@@ -1,0 +1,6 @@
+﻿variate.Measure.width\_term
+===========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Measure.width_term

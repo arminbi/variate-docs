@@ -1,0 +1,6 @@
+﻿variate.PerformanceDecay.variance\_intercept
+============================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PerformanceDecay.variance_intercept

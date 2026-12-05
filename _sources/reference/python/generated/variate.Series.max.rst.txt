@@ -1,0 +1,6 @@
+﻿variate.Series.max
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.max

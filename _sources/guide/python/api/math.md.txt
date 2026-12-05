@@ -1,0 +1,54 @@
+# Math Functions
+
+> Part of the [Python module map](../modules.md). See also [`operators.md`](operators.md), [`aggregation.md`](aggregation.md).
+
+All functions return a new `Var` (no in-place variant).
+
+```python
+Var(9.0).sqrt()       # Var(3.0)
+Var(4).sqrt()         # Var(2.0)     -- int in, double out
+Var(0.0).exp()        # Var(1.0)
+Var(1.0).exp()        # Var(e ≈ 2.718)
+Var(2.718).log()      # Var(≈1.0)   natural log
+Var(-1.0).log()       # Var(NaN)     (IEEE)
+Var(8.0).log2()       # Var(3.0)
+Var(100.0).log10()    # Var(2.0)
+Var(3.7).floor()      # Var(3.0)     -- the dtype is kept (numpy); an int stays int
+Var(3.2).ceil()       # Var(4.0)
+Var(2.5).round()      # Var(3.0)     -- halves away from zero (numpy rounds half to even)
+Var(-5.0).abs()       # Var(5.0)
+Var(2.0).power(10)    # Var(1024.0)
+Var(2.0).power(0.5)   # Var(1.414...)   -- double in, double out
+
+# trig (radians)
+Var(0.0).sin()         # Var(0.0)
+Var(0.0).cos()         # Var(1.0)
+Var(0.0).tan()         # Var(0.0)
+Var(0.0).asin()        # Var(0.0)     -- asin / acos outside [-1, 1] give NaN
+Var(1.0).acos()        # Var(0.0)
+Var(1.0).atan()        # Var(pi/4)
+Var(0.0).sinh()        # Var(0.0)
+Var(0.0).cosh()        # Var(1.0)
+Var(0.0).tanh()        # Var(0.0)
+Var(0.0).sigmoid()     # Var(0.5)
+
+# sign and clip
+Var([-5, 0, 3]).sign()          # [-1, 0, 1]
+Var([-5.0, 3.0, 10.0]).clip(0.0, 5.0)   # [0.0, 3.0, 5.0]
+
+# element-wise over collections
+v = Var([4.0, 9.0, 16.0])
+v.sqrt().to_list()     # [2.0, 3.0, 4.0]
+v.log().to_numpy()     # array of ln values
+
+# element-wise extremes and choices (numpy.minimum / maximum / select)
+vt.minimum(v, 10.0)                             # [4.0, 9.0, 10.0]; a missing value propagates
+vt.maximum(v, 10.0)
+vt.select([v < 5, v < 10], [0, 1], 2)           # first true condition's choice, else 2
+
+# matrix operations
+A = Var(np.eye(3))
+B = Var(np.ones((3, 3)))
+A.matmul(B)            # 3×3 result, as A @ B in numpy (A @ B works too)
+Var(np.ones((2, 3, 3))).matmul(B)   # batched: (2, 3, 3) @ (3, 3) -> (2, 3, 3)
+```

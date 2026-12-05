@@ -1,0 +1,6 @@
+﻿variate.Histogram.set\_params
+=============================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.set_params

@@ -1,0 +1,132 @@
+# Aggregation Functions
+
+> Part of the [Python module map](../modules.md). See also [`shape.md`](shape.md).
+
+All aggregations support `axis` and `skip_null` keyword arguments. `skip_null=True`
+skips NaN as well as null; with `skip_null=False` a missing value (NaN or None)
+propagates (numpy's NaN rule, `min`/`max` included): `median` is NaN when a value
+is NaN, and `cummax`/`cummin` keep a missing value once seen (`[1, nan, 3]` gives
+`[1, nan, nan]`). On an empty `Var`, `min`/`max`/`mean`/`std`/`variance`/
+`median`/`mode`/`quantile` return None (`sum` is 0, `prod` 1). With `skip_null=True` an
+all-missing `Var` (or axis slice) behaves exactly as an empty one (`sum` 0 and `prod` 1, as
+numpy's `nansum`/`nanprod`).
+`std(skip_null=True)` over values including ±inf is inf (numpy's `nanstd` gives NaN).
+
+| Method | Description |
+|--------|-------------|
+| `sum(axis=None, skip_null=False)` | Sum of elements |
+| `prod(axis=None, skip_null=False)` | Product of elements |
+| `min(axis=None, skip_null=False)` | Minimum |
+| `max(axis=None, skip_null=False)` | Maximum |
+| `mean(axis=None, skip_null=False)` | Arithmetic mean |
+| `std(axis=None, skip_null=False)` | Population standard deviation (divides by n; no `ddof`) |
+| `variance(axis=None, skip_null=False)` | Population variance (`std()` squared, reuses its fast path) |
+| `median(axis=None, skip_null=False)` | Median |
+| `mode(axis=None, skip_null=True)` | Most frequent value (ties resolve to the smallest value) |
+| `skewness(axis=None, skip_null=False)` | Population skewness |
+| `kurtosis(axis=None, use_excess=True, skip_null=False)` | Population kurtosis (`use_excess=True` subtracts 3) |
+| `rank(axis=None, skip_null=False)` | Average ranks, 1-based, ties averaged |
+| `rank_inplace(axis=None, skip_null=False)` | `rank` in place (a vector becomes a tensor); returns self |
+| `chi2_survival(df)` | Chi-square survival function (p-value) of every element; compact in, compact out |
+| `chi2_test()` | Pearson chi-square test of independence on a 2-D count table: `{"statistic", "df", "p_value"}` |
+| `quantile(q, axis=None, skip_null=False)` | The single q-th quantile, `q` a fraction in `[0, 1]`, linearly interpolated; `axis` an int or a list of ints |
+| `quantile_edges(q, axis=None)` | `q+1` evenly-spaced quantile breakpoints (see note below) |
+| `nth_element(n, axis=None)` | n-th smallest element (0-based) |
+| `nth_element_inplace(n, axis=None)` | Partial sort in place so the n-th smallest lands at position `n`; returns self |
+| `cumsum(axis=None, skip_null=False)` | Cumulative sum |
+| `cumprod(axis=None, skip_null=False)` | Cumulative product |
+| `cummax(axis=None, skip_null=False)` | Cumulative maximum |
+| `cummin(axis=None, skip_null=False)` | Cumulative minimum |
+| `cumsum_inplace`, `cumprod_inplace`, `cummax_inplace`, `cummin_inplace` `(axis=None, skip_null=False)` | The scans in place; return self |
+| `diff(n=1, axis=None)` | n-th order discrete difference |
+| `covariance(other)` | Sample covariance with `other` |
+| `correlation(other, method="pearson")` | Correlation with `other` (`"pearson"`, `"spearman"`, or `"kendall"`) |
+| `cov()` | Fused covariance matrix, self = 2-D (rows=observations, cols=variables) |
+| `corrcoef()` | Fused correlation matrix, same shape convention as `cov()` |
+
+```python
+# flat aggregation
+v = Var([1.0, 2.0, 3.0, 4.0, 5.0])
+v.sum().value()           # 15.0
+v.mean().value()          # 3.0
+v.std().value()           # ~1.414
+v.variance().value()      # ~2.0
+v.median().value()        # 3.0
+v.min().value()           # 1.0
+v.max().value()           # 5.0
+
+# skip null and NaN values
+v = Var([1.0, None, 3.0, float('nan'), 5.0])
+v.sum(skip_null=True).value()    # 9.0
+v.mean(skip_null=True).value()   # 3.0
+
+# along axis
+arr = np.array([[1.0, 2.0, 3.0],
+                [4.0, 5.0, 6.0]])
+t = Var(arr)
+t.sum(axis=0).to_numpy()    # [5. 7. 9.]   (column sums)
+t.sum(axis=1).to_numpy()    # [6. 15.]      (row sums)
+t.mean(axis=0).to_numpy()   # [2.5 3.5 4.5]
+t.min(axis=1).to_numpy()    # [1. 4.]
+
+# along multiple axes
+t.sum(axis=[0, 1]).value()  # 21.0
+
+# nth element (partial sort)
+v = Var([5.0, 3.0, 1.0, 4.0, 2.0])
+v.nth_element(2).value()    # 3.0  (3rd smallest)
+v.nth_element_inplace(2)    # sort in-place up to n
+
+# partition a vector in place by the built-in rule (string elements first, stable);
+# returns where the second half starts
+v.partition()               # int index
+
+# skewness / kurtosis
+v = Var([2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0])
+v.skewness().value()               # population skewness
+v.kurtosis().value()               # excess kurtosis (default)
+v.kurtosis(use_excess=False).value()   # add 3 back
+
+# rank -- 1-based, ties get the mean of their ranks
+v = Var([10.0, 20.0, 20.0, 30.0])
+v.rank().value()            # [1.0, 2.5, 2.5, 4.0]
+
+# cumulative scans (same shape as input) -- flat form works on any Var;
+# an axis-scoped scan needs a real tensor (on a nested list it leaves the values unchanged)
+v = Var([1, 2, 3, 4])
+v.cumsum().value()          # [1, 3, 6, 10]
+v.cumprod().value()         # [1, 2, 6, 24]
+
+t = make_tensor([2, 3], 0.0)
+for r, row in enumerate([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]):
+    for c, x in enumerate(row):
+        t[r, c] = x
+t.cumsum(axis=1).value()    # [[1, 3, 6], [4, 9, 15]]
+
+# covariance / correlation
+x = Var([1.0, 2.0, 3.0, 4.0, 5.0])
+y = Var([2.0, 4.0, 6.0, 8.0, 10.0])
+x.covariance(y).value()          # 5.0
+x.correlation(y).value()         # 1.0 (perfectly correlated)
+x.correlation(y, "spearman").value()
+
+# fused covariance/correlation matrix over several variables at once:
+# self is 2-D, rows=observations, cols=variables
+data = make_tensor([5, 3], 0.0)  # fill with per-row observations
+data.cov().value()                # NxN covariance matrix
+data.corrcoef().value()           # NxN correlation matrix
+```
+
+**`quantile(q)` and `quantile_edges(q)` mean different things.**
+`quantile(q)` takes a fraction in `[0, 1]` and returns the single
+interpolated quantile — `x.quantile(0.5)` is the median (pandas semantics,
+and the same definition `Series.quantile` uses).
+
+`quantile_edges(q, ...)`, by contrast, does **not** return "the q-th
+percentile": it divides the data into `q` equal-width intervals and returns
+the `q + 1` breakpoint values (0th through 100th percentile, evenly spaced)
+— e.g. `quantile_edges(4)` returns 5 values: min, 25th, 50th, 75th, and max.
+Passing `q < 1` rescales it as a percentage (`q=0.5` becomes `q=50`, i.e. 51
+breakpoints), on both the flat and multi-axis overloads. `quantile_edges`
+was called `quantile` before the single-value `quantile` was added; an old
+`quantile(4)` call now raises (`q` must lie in `[0, 1]`).

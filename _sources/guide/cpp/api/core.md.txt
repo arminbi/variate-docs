@@ -1,0 +1,1232 @@
+# Core API: `var`, `Tensor<T>` / `TensorView<T>`, `ShapeStrides`
+
+This page covers the two things almost every variate program touches:
+the dynamic value type `var` (`c++/include/variate/core/var.hpp`, with
+behavior spread across `variate.cpp`, `math.cpp`, `relational.cpp`,
+`iterator.cpp`, `sort.cpp`, `stats.cpp`, `types.cpp`, `search.cpp`, and
+`indexing.cpp`), and the tensor engine it sits on top of
+(`c++/include/variate/core/tensor.hpp`, `shape_strides.hpp`).
+
+## `var`: the dynamic variant
+
+`var` is a `std::variant`-backed value that can hold, at any point in time,
+exactly one of these kinds (`var::code`, in `var.hpp`):
+
+| Kind | Typedef | Backing |
+|---|---|---|
+| `bool`, `int8_t`, `int16_t`, `int`, `int64_t`, `size_t`, `float`, `double` | — | stored inline in the variant |
+| `-inf` / `+inf` / `NaN` / `null` | — | sentinel alternatives (`ninf_t`, `inf_t`, `nan_t`, `null_t`); constants `ninf`, `inf`, `NaN`, `none` |
+| string / wstring | — | `std::string` / `std::wstring`, held via a small ref-counted handle |
+| interval | `interval_type` | `std::pair<var, var>` |
+| vector | `vector_type` | `std::vector<var>` (arbitrarily nestable) |
+| tensor | `tensor_type` | `Tensor<var>` |
+| tensor view | `tensorview_type` | `TensorView<var>` |
+| map | `map_type` | `std::unordered_map<var, var, var::hash, var::is_same>` |
+| set | `uset_type` | `std::unordered_set<var, var::hash, var::is_same>` |
+
+All container payloads (`vector_type`, `tensor_type`, `tensorview_type`,
+`map_type`, `uset_type`, `interval_type`) are held through `shared_ptr`.
+Copy *construction* (`var y = x;`, `auto y = x;`) is a **deep copy**: the
+container is copied element by element and a tensor view becomes an owned
+tensor, so `y` never writes back. *Assigning* to an existing `var`
+(`y = x;`) is a **shallow handle copy** instead: both `var`s share the
+container, like rebinding a Python name. Indexing a tensor returns a
+reference to a cached child view; binding that reference, or assigning it to
+an existing `var`, keeps a view, while copy-constructing from it copies:
+
+```cpp
+var x = make_tensor({{1.0, 2.0, 3.0}, {4.0, 5.0, 6.0}});
+var& row  = x[0];   // a child view: row[1] = 9 writes x[0][1]
+var  alias;
+alias = x[0];       // assignment: also the view, alias[1] = 9 writes x[0][1]
+var  copy = x[0];   // copy-constructed: an independent tensor {3}
+```
+
+A cached child view lives in its parent's view cache: assigning to the
+parent (or growing it, below) drops the cache, so do not keep a `var&` to a
+view across that.
+
+`pair_type` is `map_type::value_type` (a `std::pair<const var, var>`), used
+when iterating a map.
+
+`var(double)` / `var(float)` canonicalize non-finite values: `±inf` becomes
+`inf` / `ninf` and NaN becomes `NaN` (type name `"nan"`, `is_nan()`). `NaN`
+counts as arithmetic/numeric but not finite. `is_missing()` is true for
+`null` and `NaN` — it is what `skip_null` tests. When strings are converted,
+`"nan"`/`"NaN"` become `NaN`, while `"null"`/`"none"`/`"na"`/`"n/a"` become
+`null`. The constant is spelled `NaN` (not `nan`) to avoid clashing with C's
+`::nan`.
+
+`dtype(depth, skip_null=true)` names the type codes of the elements
+(`core_detail::element_code_set`, one walk for every storage): their one code,
+`"mixed"` for several, `"null"` for none. A vector or set is one level, a
+tensor or view of `ndim` k is k levels (shallower, it is `"tensor"` /
+`"tensorview"`, as in `dtypes(depth)`), and elements then open further, so a
+tensor `[1, [2]]` is `"int"` at full depth and `"mixed"` at depth 1. With
+`skip_null`, `null`, `NaN` and `±inf` are values of the dtype around them
+(`[1.0, inf]` is `"double"`, like the compact tensor holding them); a container
+of only `±inf` is named by them (`[inf]` is `"inf"`). Indexing takes a list key
+as a bool mask when it holds bools, `null` / `NaN` entries aside, which select
+nothing (`core_detail::is_bool_mask`; Python's `Var[...]` uses the same rule).
+
+### Ordering of the variant
+
+The comment at the top of `var.hpp` calls out an invariant the code relies
+on: the `enum code` values are ordered `ninf < (all numeric types) < inf <
+nan < ... < null`, and the `code` enum's declaration order must always
+match the order of alternatives in the underlying `std::variant`. If you
+ever add a new alternative, keep both in sync. This is also the total order
+`sort` and `var::less_var_key` use across types.
+
+### Constructing a `var`
+
+Every scalar constructor is `explicit` — `var x = 3;` does not compile, but
+`var x(3);` and `var x = var(3);` do. Containers have both a copying
+constructor (deep-copies the input) and, where relevant, a move constructor
+that adopts storage without copying:
+
+```cpp
+var i   = var(42);                 // int
+var d   = var(3.14);                // double
+var s   = var("hello");             // string
+var v   = var(std::vector<int>{1,2,3});   // vector_type from std::vector<T>
+```
+
+For everyday container construction, use the **factory functions** instead
+of the raw constructors — they are shorter and handle nested
+`initializer_list`s:
+
+```cpp
+var vec  = make_vector();                    // empty vector
+var vec2 = make_vector({1.0, 2.0, 3.0});     // 1-D vector_type
+var vec3 = make_vector({{1, 2}, {3, 4}});    // nested vector_type (2x2, ragged-capable)
+
+var t  = make_tensor({{1.0, 2.0, 3.0},
+                       {4.0, 5.0, 6.0}});    // 2x3 tensor from nested init-lists
+var t2 = make_tensor(std::vector<size_t>{2, 3});  // empty 2x3 tensor (shape ctor)
+var t4 = make_tensor(shape_var);             // shape given as a var (exactly a var, no
+                                             // conversions) -- so make_tensor({x}) is
+                                             // always the 1-element tensor {x}, never shape x
+
+var m  = make_map();                         // empty map
+m("k", 1)("k", 2);                           // m(k, v) sets an entry: "k" -> 2, size 1
+var st = make_uset(1)(2);                    // unordered set {1, 2}; st(v) inserts v
+var u  = make_vector_like(other, depth);     // vector shaped like `other`
+var t3 = make_tensor_like(other);            // tensor shaped like `other`
+```
+
+> **Gotcha — `make_tensor({2, 3})` is NOT a 2x3 tensor.** `make_tensor`
+> has an overload for `const std::vector<size_t>&` (interpreted as a
+> *shape*) and a separate templated overload for
+> `std::initializer_list<T>` (interpreted as 1-D *tensor data*). A
+> braced two-element list like `{2, 3}` binds to the `initializer_list<T>`
+> overload, producing a 1-D tensor holding the two values `[2, 3]` — not an
+> uninitialized 2x3 tensor. To get a shape, construct the vector
+> explicitly: `make_tensor(std::vector<size_t>{2, 3})`.
+
+An initializer list of native numbers (`bool`, `int8_t`, `int16_t`, `int`,
+`int64_t`, `size_t`, `float`, `double`), 1-D, 2-D or 3-D, gives a **compact**
+tensor of that type's dtype — what `compact()` would make of the same values
+(`NaN`/`±inf` in a `float`/`double` list give compact-with-missing). A list of
+`var` items, strings or other types gives a classic tensor, and `var` items
+that are tensors, views or vectors are stacked as before. Writing an element
+(`t[0] = ...`) promotes a compact tensor to classic storage, so a test that
+needs a classic twin forces it with `t.get_tensor().flattenData()`.
+
+`make_vector`/`make_tensor` also have overloads that build directly from a
+`Tensor<T>`/`TensorView<T>`, from a `var` holding a shape, and (for vectors)
+a variadic overload `make_vector(args...)` that appends each argument as an
+element — handy for building small heterogeneous vectors on one line:
+
+```cpp
+var row = make_vector(1, "two", 3.0, make_vector({4, 5}));
+```
+
+For a numeric buffer, `from_buffer(buf, shape = {})` builds a compact tensor
+that adopts the `std::vector<U>` (moved in, no copy; 1-D of `buf.size()`
+unless a shape is given), and `full(x, shape)` / `zeros<T>(...)` /
+`ones<T>(...)` give compact tensors of a constant. `U` is a compact buffer
+type (`uint8_t` for bool, `int8_t`, `int16_t`, `int`, `int64_t`, `size_t`,
+`float`, `double`); a `float`/`double` buffer with `NaN`/`±inf` gives a
+compact-with-missing tensor (see [Ownership and layout](#ownership-and-layout)):
+
+```cpp
+var d = from_buffer(std::vector<double>{1.0, 2.0, 3.0});          // compact double, shape {3}
+var m = from_buffer(std::vector<int64_t>{1, 2, 3, 4}, {2, 2});    // compact int64, 2x2
+var h = zeros<size_t>(4);                                         // compact size_t counters
+```
+
+`concatenate(parts, axis=0)` joins a list of tensor/tensor-view parts along
+an axis in one allocation (faster than repeated `var::operator()` appends,
+which reallocate on every call); a part with one fewer dimension than the
+others is treated as a single slice and unsqueezed with a leading dim of 1.
+
+### Extracting and converting values
+
+`var` gives you three distinct ways to get a native value or a converted
+container back out, and they are **not interchangeable**:
+
+| API | Returns | Mutates `*this`? | Use for |
+|---|---|---|---|
+| `get_*()` (e.g. `get_string()`, `get_tensor()`) | reference into the stored value | no (throws `std::bad_variant_access` if the wrong kind is stored) | zero-copy access when you already know the kind |
+| `get_value_as<T>()` | a **converted copy** of type `T` | no | pulling a native value (`int`, `double`, `std::string`, `tensor_type`, ...) out of a `var` whose exact stored dtype you don't want to assume |
+| `cast<T>()` / `cast_inplace<T>()` | a `var` (structure preserved: a tensor stays a tensor, a map stays a map, every element is cast; both give a tensor the same storage: compact whenever every value converts — a classic source too, its nulls/`NaN`/`±inf` then compact-with-missing) | `cast_inplace` yes, `cast` (const overload) no | changing the *dtype* of every element while keeping the same container shape |
+| `to_tensor()` / `to_vector()` / `to_tensorview()` / `to_interval()` | a **new** `var` holding the named container kind | no | converting between container kinds (e.g. turning a nested `vector_type` into a `tensor_type`) |
+
+```cpp
+var x = make_tensor({{1.0, 2.0}, {3.0, 4.0}});
+double d      = x[0][1].get_value_as<double>();   // 2.0, converted copy
+var::tensor_type& t = x.get_tensor();             // reference, no copy, throws if x isn't a tensor
+var as_ints   = x.cast<int>();                    // new tensor, every element cast to int
+var as_vec    = x.to_vector();                    // new var: nested vector_type instead of tensor_type
+```
+
+`get_value_as<T>` for arithmetic `T` is a **lossless-strict** conversion: it
+throws if the source value is out of range or would lose information (e.g.
+a fractional `double` truncated to `int`), rather than silently truncating.
+Strings are parsed (and rejected on trailing garbage). `NaN`, `inf` and
+`-inf` convert to a floating-point `T`; an integral `T` throws. Scalar tensors and
+tensor views unwrap transparently (`get_value_as<double>()` on a 0-D/1x1
+tensor works). `get_value_as<var::tensor_type>()` throws unless the source
+is genuinely convertible to a tensor (e.g. a uniform nested vector); calling
+it on a non-scalar of the wrong kind throws rather than reinterpreting data.
+Reading a value as its own stored type (`get_value_as<double>()` on a double,
+`get_value_as<int64_t>()` on an int64, ...) is always exact, so that case is
+inlined at the call site and skips the conversion engine; element loops over
+classic tensors run several times faster for it, with the same results.
+
+`to_tensor(true)` additionally tries to shrink the result's storage via
+`Tensor<var>::compact(CompactMode::narrow, dict_max_ratio)`: numeric content
+goes to **compact typed storage**, and — only when that doesn't apply — a
+uniform string result with a low enough distinct/total ratio goes to
+**dictionary-encoded storage** instead (`dict_max_ratio` gates that, default
+0.5). The default (`to_tensor()`/`to_tensor(false)`) stays in the normal
+per-element `var` representation, which is what you want if the caller is
+about to touch individual elements anyway (compacting just to immediately
+promote back costs more than it saves).
+
+`optimize_dtype()` / `optimize_dtype_inplace()` casts a tensor to the
+smallest dtype that holds every element and then ends with
+`compact(CompactMode::preserve)`: numeric content — nulls, `NaN` and `±inf`
+included — ends compact (e.g. `[1.0, NaN, 3.0]` becomes an `int8` buffer
+with a NaN class), and strings are dictionary-encoded when at most half of
+them are distinct.
+
+"Holds every element" means without loss, on the same dtype lattice compact
+storage uses: integers with floats become `double` when every integer is
+exact in it (`[16777217, 0.5f]` → `double`); `int64` / `size_t` values beyond
+2^53 with floats have no such dtype and stay as they are. A sampled stride
+(`stride > 1`) that misses a value retries on every element; `stride` must be
+positive (0 throws). A number never narrows to `bool`: `[0.0, 1.0]` becomes
+`int8`, and `bool` comes only from bools (and `"true"` / `"false"` strings);
+bools with numbers take the numbers' dtype (`[true, 2]` → `int8`). A negative
+zero has no integer form, so `-0.0` stays a `float` with its sign.
+
+`cast<T>()` / `cast_inplace<T>()` are lossless and all or nothing: a value
+that does not fit `T` throws (or, under `ignore_error`, stays as it is) before
+anything changes. A string spelling a number converts as that number would —
+integer strings are read exactly (`"9223372036854775807"` → `int64`, past
+`INT64_MAX` → `size_t`), `"1.5"` to `int` throws, `"1e39"` to `float` throws.
+Set elements and map keys (`is_mapKey`) that would become the same value
+(`"1"` and `"01"` → `1`) throw; under `ignore_error`, and in
+`optimize_dtype`, the colliding ones keep their original values, so nothing
+is dropped. `cast_inplace` on a mutable view writes into the parent.
+
+Text round-trips: `cast<std::string>()` / `get_value_as<std::string>()` write a
+`float` / `double` as the shortest text that reads back as exactly that number
+(`core_detail::format_real`, `std::to_chars`: `1234567.0` → `"1234567"`,
+`0.1` → `"0.1"`, `1e6` → `"1e+06"`), and `-inf` as `"-inf"` (the old `"ninf"`
+still reads back). Printing (`operator<<`, `print`, table cells) keeps its
+6-digit display. `"true"` / `"false"` in any case are bools — in casts,
+`get_value_as<bool>()` and `optimize_dtype` (as bools they convert to any
+number: `["true", "2"]` narrows to `int8`). String specials (`"null"`, `"nan"`,
+`"inf"`, …) map to the same values everywhere, map keys and histogram binning
+included (`core_detail::string_special_value`).
+
+`to_tensorview()` returns a `var` holding a **non-owning** view into the
+source's storage — the referenced tensor must outlive the view.
+
+### Arithmetic and dtype promotion
+
+Binary `+`, `-` and `*` on two numeric `var`s are **width-preserving**: the
+result keeps the operands' dtype, and widens only when the operation would
+actually overflow.
+
+```cpp
+var a(int8_t(3)),   b(int8_t(4));
+(a + b).type();                  // "int8"  -- dtype preserved
+
+var c(int8_t(127)), d(int8_t(1));
+(c + d).type();                  // "int16" -- widened on overflow, not wrapped
+(c + d);                         // 128
+```
+
+On overflow the result widens to the smallest type that holds it, along the
+ladder `int8 → int16 → int → int64 → double` (`size_t → double`).
+
+Mixed integer dtypes promote to the higher-ranked of the two first (the enum's
+declaration order *is* the rank order — see
+[Ordering of the variant](#ordering-of-the-variant)), then apply the same
+rule. A result that is not integer by integer follows numpy
+(`core_detail::real_result_code`, one rule for every path):
+
+| Operands | `+ - * % **` | `/` | `matmul` / `tensordot` | `sum` / `prod` / `cumsum` |
+|---|---|---|---|---|
+| two integers | integer rule above | `double` | `double` | integer rule (at least `int`) |
+| float with bool / int8 / int16 / float | `float` | `float` | `float` | `float` |
+| float with int / int64 / size_t | `double` | `double` | `double` | `double` |
+| anything with double | `double` | `double` | `double` | `double` |
+
+Integer `sum`/`prod`/`cumsum` are exact on every storage: a fold whose partial
+sums could pass 2^53 goes to the exact integer fold instead of rounding (an
+`int64` sum past 2^53 is the exact `int64`). An axis reduction types each cell
+by the values in it, as a flat reduction of that cell would. Sorting keeps
+every element's value and dtype (a classic `[int8 3, int8 1]` stays int8; a
+mix is permuted, ties in their original order).
+
+A native integer literal against a float container is a float when float
+holds it exactly (`float_t + 100000` stays float; `float_t + 16777217` is
+double), as under numpy's NEP 50. Float matmul accumulates in double and
+rounds each sum once. `floordiv` (Python `//`, numpy `floor_divide`) is exact for two
+integers (the integer rule above; an integer zero divisor gives 0) and numpy's
+`fmod`-based quotient otherwise (`1 // 0.1` is 9), in the table's float dtype. A `bool` counts as a 0/1 `int8`, so `true + true` is an `int8` 2 and
+`-true` an `int8` -1. The rounding ops (`floor`/`ceil`/`round`) leave
+`inf`/`-inf`/`NaN` unchanged. The full rule set is in
+[Integer semantics and IEEE special values](#integer-semantics-and-ieee-special-values).
+
+`operator++` and `operator--` apply that same rule, adding or subtracting 1
+**in the var's own dtype** — i.e. they behave like `v + var(same_dtype(1))`:
+
+```cpp
+var a(int8_t(5));
+++a;                             // int8 var holding 6 -- dtype preserved
+
+var b(int8_t(127));
+++b;                             // int16 var holding 128 -- widens, does not wrap
+```
+
+> **Behaviour change.** `++`/`--` previously computed `n + 1` in C++, which
+> integer-promotes `int8_t`/`int16_t` to `int` — so incrementing an `int8`
+> var silently retyped it to `int` even with no overflow. It now preserves
+> the dtype. Code that relied on `++` widening should apply an explicit
+> `cast<int>()`.
+
+`++`/`--` are defined for the numeric dtypes *except* `bool`; they throw on
+`bool`, strings, containers (vector/tensor/tensorview/map/set), intervals
+and `null`, and leave `inf`/`-inf`/`NaN` unchanged.
+
+#### Compound operators (`+= -= *= /=`) and broadcasting
+
+`x op= y` works in place while the broadcast result has `x`'s shape (every
+ordinary case, e.g. a `[2,3]` tensor `+=` a `[3]` row): `x`'s own elements
+are updated, and a `var` sharing `x`'s container (see assignment above)
+sees the change. When `x` is the **smaller** operand (`[3] += [2,3]`,
+`[2,1] += [1,3]`), an owning vector or tensor `x` is rebound to the
+broadcast result — exactly `x = x op y`: it takes the broadcast shape (a
+vector `x` becomes a tensor when `y` is one), drops its cached child views
+like any assignment, and a `var` that shared its container keeps the old
+value. A child view `x` (e.g. `x[0] += big`) cannot change shape and throws
+`cannot modify shape of a sub tensor`; incompatible shapes throw as before.
+
+#### Strings and `*`
+
+`s * n` (and `s *= n`) repeats a string `n` times for a whole, non-negative
+count (a `double` count must be integral); against a vector or tensor of
+counts it repeats element-wise. A negative or fractional count, another
+string, or a count of `none`, `NaN`, `inf` or `-inf` throws; so does a
+count whose result would exceed the string's maximum size
+(`repeated string too long`).
+
+### Integer semantics and IEEE special values
+
+The integer-preserving ops are `+`, `-`, `*`, `%`, `power`, unary `-` and
+`abs`. For them:
+
+1. The result keeps the **wider** operand dtype (`int8 + int16 → int16`).
+   When the exact result leaves that dtype it widens to the smallest type
+   that holds it (`int8 → int16 → int → int64 → double`). A tensor widens as
+   a whole — one result dtype for every element (also for `sign`, `floor`,
+   `ceil` and `round`) — and compound ops (`+=`, ...) widen in place.
+2. `sqrt`, `exp`, `log`/`log2`/`log10`, the trig family, `sigmoid`, `tanh`
+   and `invert` (`1/x`) of an integer or `bool` return `double`; of a `float`
+   they stay `float`.
+3. `bool` is a 0/1 `int8` in arithmetic: `true + true` is `int8` 2, `-true`
+   is `int8` -1.
+4. The `size_t` family is computed exactly (in 128 bits): a negative result
+   becomes `int64` if it fits, else `double`; `size_t - size_t` underflow
+   gives `int64`, and `-size_t(2^63)` is `int64` `INT64_MIN`.
+5. `%` keeps the wider dtype and is the floor modulus of numpy / Python
+   (the sign of the divisor: `var(-5) % var(3)` is `1`, `var(5) % var(-3)`
+   is `-1`); `MIN % -1` is `0`; an integer `x % 0` is `0` (numpy); a float
+   `x % 0` is `NaN`.
+6. `~x` (`operator~`) is numpy's invert: logical not of a `bool`, bitwise
+   not of an integer in its dtype (`~var(5)` is `-6`); a float throws.
+   `invert()` is the reciprocal `1/x`, not `~`.
+
+An integer combined with a `float`/`double` computes in that floating type,
+the integer read by a raw cast: for `+ - * % **` an `int64`/`size_t` beyond
+2^53 (or an integer beyond 2^24 against a `float`) rounds instead of
+throwing.
+`/` always computes in `double` (`int / int` and `float / float` included);
+it reads its divisor losslessly, so an `int64`/`size_t` divisor beyond 2^53
+still throws.
+An integer raised to a non-negative integer power is an exact integer
+(`var(2).power(var(10))` is `int` 1024), widening on overflow; a negative exponent gives
+`double`. `floor`/`ceil`/`round` keep the dtype, as numpy: a `float`/`double`
+stays `float`/`double` (`var(2.7).floor()` is `2.0`), an integer is itself.
+
+**Native numbers are weak scalars** (numpy's NEP 50 rule). A C++ number
+combined with a `var` (`x + 1`, `2 * x`, `x += 1`, `x.power(2)`) takes the
+other operand's dtype instead of imposing its own. An integer is boxed by
+`var::weak_int(int64_t value, const var& other)` /
+`weak_uint(uint64_t value, const var& other)`: in `other`'s dtype when
+`other` is a non-bool numeric scalar whose dtype holds the value exactly (so
+an int16 `x + 1` is a same-dtype op), otherwise in the smallest integer
+dtype holding it (int8 … int64, `size_t` past `INT64_MAX`) — rule 1 above
+gives the same result either way. So an int8 `x + 1` stays int8 and a
+literal too large for the operand widens like an overflow (int8 `x + 1000`
+is int16, where numpy would raise). Against a container of float32 numbers
+an integer literal that `float` holds exactly is a `float` (`float_t + 100000`
+stays float32; `float_t + 16777217` is `double`). A `float`/`double` becomes a `float`
+when the other operand holds float32 numbers and the value fits `float`,
+else a `double` (`var::weak_float`), so a float32 tensor `* 0.5` stays
+float32 and an int8 `+ 0.5` is `double`. An explicit `var` is strong:
+`x + var(1)` combines with an `int` as rule 1 says. `bool` and character
+types are not weak.
+
+
+IEEE special values follow IEEE 754:
+
+- `x / 0` is `±inf`; `0 / 0` is `NaN`.
+- `inf - inf`, `0 * inf`, `inf / inf` and `inf % x` are `NaN`.
+- `NaN` propagates through every op, except `NaN ** 0 = 1` and
+  `pow(1, NaN) = 1`.
+- `log` of a negative number is `NaN`; `sign(±inf)` and `exp(-inf)` return a
+  `double`.
+- `none` stays `none` (`none ** 0` is `none`).
+- A scalar op a container applies per element (`lhs op e`).
+
+> **Behaviour change.** Integer ops used to widen `int8`/`int16` results to
+> `int` and `bool` to `int`; `x / 0`, `0 / 0`, `x % 0` and the indeterminate
+> forms used to return `none`. They now follow the rules above.
+
+### Comparisons: operators vs. bool helpers
+
+`var` provides both `operator==`/`operator<`/... (returning a `var`, so
+they stay element-wise over tensors/vectors and can themselves be
+compared/branched on) and a parallel set of **bool-returning** helpers:
+
+```cpp
+bool less() const;          bool less_equal() const;
+bool greater() const;       bool greater_equal() const;
+bool equal() const;         bool not_equal() const;
+```
+
+Prefer the bool helpers whenever you only need a plain `bool` — they skip
+constructing a `var` temporary and are meaningfully cheaper in tight loops
+(e.g. binary search, sort comparators). Avoid the pattern
+`(a < b).get_value_as<bool>()`; call `a.less(b)` instead. Comparisons with
+`NaN` follow IEEE: `==`, `<` and `>` are false, `!=` is true. `none` orders
+like `NaN` (`<`, `<=`, `>`, `>=` with it are false, element-wise too) but
+`none == none` is true; sorting uses `var::sort_less`, which places missing
+values last (`NaN`, then `none`).
+
+`operator bool()` on `var` itself is `explicit`, so it only participates in
+contextual-bool positions (`if (v)`, `while (v)`, `v && ...`, `v ? a : b`) —
+you cannot implicitly convert a `var` to `bool` in ordinary expressions. It
+calls `truthy()`:
+
+- `none` and `NaN` are false; `inf`/`-inf` are true; a number is true when
+  `x != 0`.
+- strings, maps, sets and intervals are true when non-empty.
+- vectors/tensors follow NumPy: empty is false, one element is that
+  element's truthiness, more than one throws ("ambiguous").
+
+`any`/`all`, `&&` and `||` use the same rule. `!v` returns a `bool`-typed
+`var` (element-wise on vectors/tensors) and throws on strings, intervals,
+maps and sets.
+
+> **Behaviour change.** `any`/`all` used to test `x > 0` (so `-1` was
+> false), and `!` returned `none` for `none`/`inf`/`-inf`.
+
+### Structural equality: `is_same` and `is_close`
+
+Beyond `equal()`/`operator==` (which compare `var`s the way you'd expect
+for a single value), `var` has two functor types for deep, recursive
+equality over vectors/tensors/tensorviews/maps/usets/intervals — both are
+used as `bool operator()(const var& a, const var& b) const`:
+
+```cpp
+struct is_same {
+    bool ignore_dtype;               // default true
+    is_same();                       // ignore_dtype = true
+    is_same(bool ignore_dtype);
+};
+```
+
+`var::is_same` is also `map_type`/`uset_type`'s `KeyEqual`, so it backs
+every `var` map/set lookup. With `ignore_dtype=true` (the default), finite
+numbers compare equal across dtypes exactly when their values are equal,
+by the same rule as `==`: integers exactly, any pair involving a float at
+double precision, and `-0.0` equal to `0.0`. So `var(3)`, `var(3.0)` and
+`var(true)`/`var(1)` match, while `var(0.1f)` and `var(0.1)` do not (the
+float widens to `0.10000000149…`). With `ignore_dtype=false`, the dtypes
+must match too. A string never equals a wstring. Unlike `==`, `is_same`
+treats `NaN` as equal to `NaN`, so all NaNs are one key in maps, sets,
+`value_counts` and `groupby`. For a tolerance, use `is_close` below.
+
+`var::hash` agrees with `is_same`: values it equates hash alike. A number
+hashes by its value (an integral value as that integer, any other as its
+double), so `3`, `3.0` and `3.0f` are one key in a map or set; a nested
+vector hashes like the tensor of the same values; and a map's or set's
+hash does not depend on its iteration order.
+
+> **Behaviour change.** `is_same` used to treat finite numbers within
+> `1e-6` (absolute) or one float epsilon (relative) as equal, so
+> `contains`, `find`, `replace_inplace(pattern, …)` and whole-container
+> `is_same` matched nearly equal values, and neighbouring integers above
+> 2^23. They now match exactly. `var::hash` used to hash each dtype on its
+> own, so `3` and `3.0` were separate keys in a map or set; they are now
+> one key.
+
+```cpp
+struct is_close {
+    bool ignore_dtype;               // default true
+    double rtol;                     // default 1e-05
+    double atol;                     // default 1e-08
+    bool treat_nan_as_equal;                  // default false
+    size_t max_edit_distance;        // default 0 (exact string match)
+    bool ignore_case;                // default false
+    is_close(bool ignore_dtype=true, double rtol=1e-05, double atol=1e-08,
+              bool treat_nan_as_equal=false, size_t max_edit_distance=0, bool ignore_case=false);
+};
+```
+
+`var::is_close` is `is_same`'s tolerance-based counterpart: numeric
+comparison follows NumPy's `isclose` convention
+(`|a-b| <= atol + rtol*|b|`, with `treat_nan_as_equal` controlling whether two NaNs
+compare equal), and string comparison allows up to `max_edit_distance`
+Levenshtein edits, optionally case-insensitive via `ignore_case`. It
+recurses through containers exactly the way `is_same` does — use it
+wherever two floating-point-derived structures should be compared "close
+enough" instead of bit-for-bit (e.g. comparing a SIMD fast path's tensor
+result against a reference computed a different way).
+
+```cpp
+var::is_close()(var(1.0), var(1.0 + 1e-9));                 // true (default tolerance)
+var::is_close(true, 1e-05, 1e-08, false, 1)(var("hello"), var("hallo")); // true (1 edit)
+```
+
+`replace_inplace(map)` / `replace_inplace(pattern, value)` on a compact tensor
+evaluate the replacement once per distinct value -- a dictionary's entries, or a
+numeric tensor's factorization when few of its values are distinct (else once per
+element) -- and rewrite the elements by code. The result stays compact when every
+matched value keeps the storage's kind: numbers of a numeric tensor's dtype, or
+strings / none for dictionary strings (the dictionary rebuilt, entries that become
+one string merged); any other result is classic, and nothing matched leaves the
+tensor as it is.
+
+`var::find`/`find_all`, `contains`/`containsValue`, and
+`replace_inplace(pattern, value)` all take a trailing `bool
+ignore_dtype = true` parameter with the same meaning as `is_same`'s,
+threaded down to the `is_same` comparison they use internally (`find`
+also threads it through the compact-tensor SIMD fast path, falling back
+to a scalar cross-dtype scan rather than promoting the tensor when
+`ignore_dtype=true` hits a differently-typed compact buffer). A
+nullable-compact tensor gets the same treatment via a masked scalar scan
+(no SIMD kernel takes a mask parameter): a masked position is skipped when
+searching for a non-null needle, and searching for `var()` itself (null) is
+its own branch — every masked position is a hit. `contains(var())`/
+`containsValue(var())` answer `true` iff the tensor has any null at all.
+
+### Iterators: axis, cross_axis, region
+
+`var` exposes the same three iterator families that `Tensor`/`TensorView`
+do, for walking a tensor-shaped `var` (or a nested `vector_type`) along one
+or more axes. All of them share a **unified set of coordinate accessors** —
+no `get`-prefixed names, and no `index()`:
+
+- `coordinates()` — the full N-D coordinate of the current element/view.
+- `positions()` — the position along just the *iterated* axes.
+- `axes()` — which axes this iterator is walking.
+- `linearPosition()` — an O(1) scalar cursor (position within the
+  iteration range; `end` corresponds to the total size).
+
+The three families differ in *what* they iterate:
+
+- **`axis_begin(axis)` / `axis_begin({axes...})`** — walks *along* the given
+  axis (or axes), in Cartesian-product/C-order, dereferencing to a sub-view
+  with the remaining (free) dimensions left open. `axis_begin(k)` produces
+  the hyperplane slices stacked along axis `k`.
+- **`cross_axis_begin(axis)` / `cross_axis_begin({axes...})`** — walks
+  *across* (perpendicular to) the given axes: the given axes are left free
+  and every other axis is fixed at each step, so `cross_axis_begin(k)`
+  dereferences to the 1-D fibers parallel to axis `k`. This is the complement of
+  `axis_begin`; `cross_axis_complement(axes, ndim)` (in `indexing.hpp`) is
+  the single source of truth for computing that complement — don't
+  hand-roll the "every axis except these" logic elsewhere.
+- **region iterators** (`Tensor`/`TensorView` `regionBegin`/`regionEnd`,
+  exposed as `const_region_iterator`/`region_iterator`) — iterate the
+  elements of a sub-region defined by a fixed-coordinate vector (`SIZE_MAX`
+  marking the free dims), reporting coordinates in the **parent frame**.
+  This is distinct from `view(coords).begin()`, whose iterator reports
+  coordinates local to the sub-view.
+
+```cpp
+var t = make_tensor({{1, 2, 3}, {4, 5, 6}});   // 2x3
+for (auto it = t.axis_begin(0); it != t.axis_end(0); ++it) {
+    var row = *it;                              // each row, in turn
+}
+for (auto it = t.cross_axis_begin(0); it != t.cross_axis_end(0); ++it) {
+    // walks columns (perpendicular to axis 0)
+}
+```
+
+Separately from these three families, `cBegin()`/`cEnd()` (and
+`begin()`/`end()`) walk a collection's **elements**: for a vector that is
+the underlying `std::vector` iterator, and for a tensor/tensorview a
+depth-1 iterator yielding one element at a time.
+
+Writing the end iterator inline in the loop condition — `it != c.cEnd()`,
+`it != t.axis_end(0)` — is fine: across the element, depth, axis and region
+families, an end iterator is cheap to build. That was not always true. Each
+of them used to allocate the same per-axis vectors (or, for region
+iteration, a whole sub-`TensorView`) that a *begin* iterator needs, and the
+loop condition paid it on **every** iteration — up to 975 ns per step. They
+are now lazy end-sentinels; see
+[Iterator end-sentinels are lazy](numeric_internals.md#iterator-end-sentinels-are-lazy)
+for what each family changed and the before/after numbers. Hoisting the end
+iterator out of the loop is still somewhat faster, but it is no longer the
+difference between 35 ns and 635 ns per element.
+
+The same holds for reverse iteration (`crBegin()`/`crEnd()`) and for the
+`var`-level axis wrappers. Those two were the last stragglers — a reverse
+end sentinel used to build a full forward *begin* iterator, and the `var`
+axis wrappers went through a const-conversion that rebuilt (and rehydrated)
+the iterator they had just been handed; both are documented in
+[the internals page](numeric_internals.md#iterator-end-sentinels-are-lazy).
+
+### Math, stats, and sort — a quick tour
+
+`var` implements NumPy-style reductions and elementwise math directly:
+`sum`, `min`, `max`, `argmin`, `argmax`, `mean`, `std`, `variance`, `median`,
+`mode`, `skewness`, `kurtosis(use_excess=true, skip_null=false)` each come in a
+whole-array form and `axis`/`axes`-taking forms (`skip_null` controls whether
+missing entries — `null` and `NaN`, see `is_missing()` — are ignored,
+default `false` except `mode`'s default `true`; with `skip_null=false` a
+missing value (`NaN` or `null`) propagates — `min`/`max`/`argmin`/`argmax`
+included, numpy's NaN rule for both). With `skip_null=true` an all-missing input (or
+axis slice) behaves exactly as an empty one: `min`, `max`, `argmin`, `argmax`, `mean`, `std`,
+`variance`, `median`, `mode` and `quantile` are `none`, `sum` is 0 and `prod` 1 (numpy's
+`nansum`/`nanprod`). `median(skip_null=false)` (flat and axis) is `NaN` when any
+element is `NaN`. An odd-count median is the middle element unchanged (an int stays an
+int), an even one the average of the two middle elements; `quantile` interpolates
+linearly between its two bracketing elements. Both select on a typed buffer for a
+compact tensor (with or without missing values) and a classic tensor of one numeric
+dtype, either `skip_null`, with the same answer and dtype as the element-wise path.
+`cummax`/`cummin` with `skip_null=false` keep a missing value once seen (numpy: `[1, nan, 3]` → `[1, nan, nan]`; `null` likewise).
+On an empty input `min`, `max`, `argmin`, `argmax`, `mean`, `std`, `variance`,
+`median`, `mode` and `quantile` return `none`; `sum` is 0 and `prod` 1. An axis list naming every axis
+(`x.sum(std::vector<int>{0, 1})` on a 2-D tensor, `x.sum(0)` on a 1-D one) is
+the full reduction, the same scalar as the no-axis form (numpy `axis=None`;
+for `argmin`/`argmax` the flat index); a repeated axis throws. `std(skip_null=true)`
+over values including `±inf` returns `inf` (numpy's `nanstd` gives `NaN`;
+kept by design). `value_counts`/`unique`/`nunique`/`dtype` skip `NaN` under
+`skip_null` too, and `fillna` fills it.
+`argmin`/`argmax` return the first-occurrence index (a `size_t` var; matching
+`argsort`'s index convention) of the extreme rather than its value — for the
+`axis`/`axes` forms, the index is local to the reduced axis (or the combined
+reduced axes, if more than one), i.e. numpy's `argmin(axis)` convention;
+elementwise ops include `abs`, `sqrt`, `exp`, `log`/`log2`/`log10`, `power`,
+the trig family (`sin`/`cos`/`tan`/`asin`/`acos`/`atan`/`sinh`/`cosh`/
+`tanh`), `sigmoid`, `sign`, and `clip(lo, hi)`. Free functions `min(a, b)` / `max(a, b)`
+compare two `var`s element-wise; a missing operand (`none` or `NaN`) gives a
+missing result, the first one when both are missing (as `NaN` propagates in
+`np.minimum`/`np.maximum`), so `min(none, 1)` and `min(1, none)` are both `none`.
+A number, string or missing scalar against a vector, tensor or view is compared with
+each element, either side; a native number is a weak scalar (`min(int8_tensor, 2)` stays
+`int8`, as `int8_tensor + 2` does), while `var(2)` is a strong `int`.
+
+Chi-square helpers:
+
+```cpp
+var p = make_tensor({2.77, 3.84, 10.0}).chi2_survival(1.0);   // P(chi2_1 >= s) per element
+var r = make_tensor({{10.0, 20.0, 30.0},
+                     {25.0, 15.0, 5.0}}).chi2_test();          // Pearson test of independence
+r["statistic"]; r["df"]; r["p_value"];
+```
+
+`chi2_survival(df)` is the chi-square survival function (p-value of a
+statistic), applied elementwise; `null` stays `null`, `df` must be positive.
+A (nullable-)compact numeric tensor is evaluated straight off its typed
+buffer and returns a compact `double` tensor (nulls keep their mask).
+`chi2_test()` takes a 2-D table of non-negative counts and runs Pearson's
+test of independence (no continuity correction, matching
+`scipy.stats.chi2_contingency(correction=False)`); rows/columns whose total is
+0 are left out, and `p_value` is 1 when the kept table has `df = 0`. A compact
+table is read without promoting it.
+
+```cpp
+var x = make_tensor({{1.0, 2.0, 3.0}, {4.0, 5.0, 6.0}});
+var col_sums = x.sum(0);        // sum along axis 0 -> shape {3}
+var total    = x.sum();         // scalar sum over all elements
+var y        = x.sqrt();        // elementwise sqrt, same shape
+var v        = x.variance();    // == x.std().power(2), reuses std()'s fast path
+```
+
+`variance()` is defined as `std().power(2)` rather than its own
+computation, so it inherits `std()`'s compact/SIMD fast path rather than
+running a separate always-slow reduction.
+
+`power(exponent)` follows ordinary numeric promotion: the result takes the
+wider of the two operand types, so a `double` base always yields a `double`
+result. Two integer operands with a non-negative exponent give an exact
+integer (see
+[Integer semantics](#integer-semantics-and-ieee-special-values)). (Before 2026-09-02 the `double` base handler alone computed in
+`float` and returned a float-typed `var` — the widest input type produced
+the narrowest result. Because `variance()` is `std().power(2)`, that cost
+it half its significant digits even though `std()` itself was exact:
+`0.083592109382152557` where the correct value is `0.083592107683110359`.
+Code that relied on `power` returning a float-typed `var` for a double base
+now gets a double one.)
+
+`mode()` breaks ties by **value**: among equally-frequent entries it returns
+the smallest by `var::less_var_key`, the same total order the DataFrame, io
+and histogram code sort `var` keys with. It is defined for every `var` type
+(mixed types order by type code, strings lexicographically) and, for
+numerics, compares by value rather than by storage dtype — exactly, without
+throwing on integers beyond 2^53; a 0-d (scalar) tensor or view
+holding a number orders as that number. The rule has to be
+explicit because `mode()` reads `value_counts()`, an `unordered_map` whose
+traversal order depends on key hashing and insertion order — without it, a
+compact tensor and its classic twin holding the same values in the same
+order could report different modes for tied data. Returning the smallest
+among ties also matches the pandas/scipy convention.
+
+`rank(skip_null=false)` (also `rank(axis)`/`rank(axes)`) computes average
+ranks (1-based; ties get the mean of their ranks) — the same routine
+`correlation(other, "spearman")` uses internally. `rank_inplace` mutates in
+place, mirroring `sort`/`sort_inplace`'s split below. Strings rank off
+dictionary codes (a classic tensor of strings cast to a dictionary copy
+first): the average rank of each code from per-code counts, O(n) with no sort.
+
+`cumsum`/`cumprod`/`cummax`/`cummin` (each with a `_inplace` twin) and
+`diff(n=1)` are same-shape scans: no axis given walks the flattened
+elements; an axis scans in place along that one axis only via the same
+cross-axis "gather the fiber, transform, write it back" idiom
+`sort_inplace(axis)` uses — which means it shares that idiom's requirement
+of a genuine tensor/tensorview backing (a nested `vector_type` has no
+writable view, so an axis-scoped scan on one silently no-ops; see
+[`api/numeric_internals.md`](numeric_internals.md) and the code comments at
+each `_inplace` overload).
+
+Along axes, `sort` / `argsort` (no key), `is_sorted` and the axis scans and
+`diff` run on a typed buffer for a plain compact numeric tensor, and for a
+classic tensor whose elements share one numeric dtype (cast to one first):
+each slab or fiber is gathered off the buffer, worked natively (stable sort,
+scalar scans in fiber order) and scattered back, slabs in parallel, with the
+element-wise path's values and dtypes. An in-place op keeps its target's
+storage (a classic tensor stays classic). Missing values, a mix of dtypes, a
+view, a custom key, or an integer scan total leaving int32 (or not exact in
+double) take the element-wise path. A typed `argsort` along axes returns a
+compact `size_t` tensor. A whole-tensor `argsort` (no key) of a classic
+tensor of strings orders a dictionary copy's codes (the same stable order,
+without comparing strings per row); `sort` / `sort_inplace` of one sorts that
+copy (`sort` returns it, `sort_inplace` boxes it back, so the tensor stays
+classic). A typed whole-tensor `argsort` sorts (key, index) pairs with the
+parallel chunk sort and merge `sort` uses, the index breaking ties: the stable
+order at any thread count (2M doubles, 8 threads: 205 -> 23 ms; a
+`DataFrame.sort` by one float column 219 -> 37 ms).
+
+```cpp
+var v = make_vector({1, 2, 3, 4});
+var cs = v.cumsum();            // {1, 3, 6, 10}
+var d  = v.diff();              // {1, 1, 1}   (first difference)
+var r  = v.rank();              // {1, 2, 3, 4}
+```
+
+`covariance(other)` / `correlation(other, method="pearson")` are `var`
+methods mirroring the free functions `covariance(x, y)` /
+`correlation(x, y, method)` (`method` ∈ `"pearson"`, `"spearman"`,
+`"kendall"`), added for symmetry with `min`/`max`'s dual method/free-function
+form. `cov(data)` / `corrcoef(data)` are free functions that compute a fused
+NxN covariance/correlation matrix over a 2-D tensor (rows = observations,
+cols = variables) with one fused pass over the rows, rather than one pass per
+column pair — the N-variable generalization of `covariance`/`correlation`.
+`covariance`, Pearson/Spearman `correlation`, `cov` and `corrcoef` are
+two-pass: each column is first centered on its mean, so the
+results are shift-invariant and stay exact to rounding when a column's mean
+dwarfs its spread (timestamps, prices), where raw-moment sums
+`Σxy − Σx·Σy/n` cancel to garbage (even a negative variance). `cov` / `corrcoef` sum
+the rows in fixed chunks (at most 36, fixed by the row and column counts)
+merged in chunk order, so the matrix is the same at any thread count.
+
+```cpp
+var x = make_vector({1.0, 2.0, 3.0, 4.0, 5.0});
+var y = make_vector({2.0, 4.0, 6.0, 8.0, 10.0});
+var r = x.correlation(y);                 // == correlation(x, y)
+
+var data = make_tensor({{1.0, 5.0}, {2.0, 3.0}, {3.0, 6.0}});  // 3 obs, 2 vars
+var C = cov(data);                        // 2x2 covariance matrix
+var R = corrcoef(data);                   // 2x2 correlation matrix
+```
+
+`sort`/`argsort` support whole-array, per-axis, and multi-axis forms, plus
+an optional key function (`std::function<var(const var&)>`) for custom
+ordering, and an `is_ascending` flag.
+
+```cpp
+var v = make_vector({3, 1, 2});
+var sorted  = v.sort();                 // {1, 2, 3}
+var indices = v.argsort();              // {1, 2, 0}
+```
+
+There are two distinct quantile methods, and they mean different things:
+
+| Method | `q` means | Returns |
+|---|---|---|
+| `quantile(double q, bool skip_null=false)` | a fraction in `[0, 1]` | the **single** interpolated q-th quantile |
+| `quantile_edges(float q)` | a number of intervals | the whole curve of `q + 1` cut points |
+
+```cpp
+var x = make_tensor({1.0, 2.0, 3.0, 4.0, 5.0});
+x.quantile(0.5);            // 3.0        — the median, one value
+x.quantile_edges(4);        // {1, 2, 3, 4, 5} — min, 25th, 50th, 75th, max
+```
+
+`quantile(q)` is the pandas/polars meaning and is the same definition
+`Series::quantile` uses: it interpolates linearly between the bracketing
+order statistics via `var::nth_element`, so it partial-sorts rather than
+sorting. Both overloads (`quantile(q, axis)` / `quantile(q, axes)`) reduce
+the given axes away, like `median()`. Missing values follow `median()` too: with
+`skip_null=false` (the default) the first missing value is the result, with `skip_null=true`
+they are skipped (`Series::quantile` defaults to `skip_null=true`).
+
+> **`quantile_edges(q)` does not return "the q-th percentile."** It divides
+> the data into `q` equal-width intervals and returns the `q + 1` breakpoint
+> values (0th through 100th percentile, evenly spaced) — e.g.
+> `quantile_edges(4)` returns 5 values. Passing `q < 1` rescales it as a
+> percentage (`q=0.5` becomes `q=50`, i.e. 51 breakpoints), consistently on
+> both the flat and axes overloads. This method was named `quantile` before
+> the single-value `quantile(double)` was added; old `quantile(4)` calls now
+> resolve to the new overload and throw (`q` must lie in `[0, 1]`), so they
+> fail loudly rather than silently changing meaning.
+
+`var::matmul(other, self_axes, other_axes)` performs a general tensor
+contraction (see [`indexing.md`](indexing.md) for how contraction axes are
+planned); `var::matmul(other)` is `numpy.matmul` (the `@` operator): the
+standard matrix product over the last two axes, leading (batch) axes
+broadcast, a 1-D operand promoted to a row (lhs) or column (rhs) whose unit
+axis is dropped from the result (1-D x 1-D is a scalar inner product).
+Mismatched inner dimensions throw.
+
+## `Tensor<T>` / `TensorView<T>`
+
+`Tensor<T>` and `TensorView<T>` (`tensor.hpp`) are the N-dimensional array
+engine that `var`'s `tensor_type`/`tensorview_type` are built on — they are
+also directly usable for a statically-typed `T` (e.g. `Tensor<double>`).
+
+### Ownership and layout
+
+- **`Tensor<T>`** *owns* a flat `std::vector<T>` buffer plus a `dimensions`
+  vector. It is **invariantly C-contiguous** (row-major): its strides are
+  never stored, only *derived* from `dimensions` on demand — there is no
+  way to construct a non-contiguous `Tensor<T>`. (An older, in-place
+  `broadcast_to` on `Tensor` was retired for exactly this reason: it would
+  have broken the C-contiguity invariant.)
+- **`TensorView<T>`** is a *non-owning* handle into a `Tensor<T>` (or into
+  another `TensorView<T>`): a `(parent, data pointer)` pair plus its own
+  `ShapeStrides` metadata (shape + possibly-non-contiguous, possibly
+  negative strides). It tracks const-ness explicitly (`is_const()`, a flag
+  kept in the top bit of its offset word) — a mutable `TensorView<T>` handle wrapping a view that was
+  constructed as const still refuses mutating operations at runtime (they
+  throw), rather than silently allowing writes.
+- `Tensor<T>::as_view()` is a zero-copy way to get a `TensorView<T>`
+  spanning the whole tensor (used pervasively so that generic code, e.g.
+  the broadcast engine, only has to deal with `TensorView<T>`).
+
+For `T = var` specifically, `Tensor<var>` has four optional, mutually
+exclusive shrunk-storage modes, all tagged in the low bits of a single
+`atomic<uintptr_t>` (`StoreKind`) so `sizeof(Tensor<var>)` stays 56 bytes
+regardless of which kind is active. Numeric compaction is reached through
+`compact(CompactMode mode = preserve, double dict_max_ratio = 0.5)`; string
+dictionary-encoding via that same entry point or the standalone
+`compact_string()`. `compact()` also produces the with-missing variants
+(content with nulls, or with `NaN`/`±inf`); an all-null tensor is not
+compacted. Loaders (CSV/Parquet) and row-subsetting operations
+(`gather_column`, `row_sample`, `Series::take`) build them directly via
+`from_compact_numeric_buffer` / `from_compact_string_buffer`. Reads never
+promote any of these kinds (see [No-promotion guarantee](#no-promotion-guarantee)
+below; `sort`/`argsort` put null after every value, matching
+`var::sort_less`/`less_var_key`'s type-code ordering — `var::less()` itself
+treats null like NaN: every ordering comparison with it is false). The four kinds:
+- **compact typed storage**: when every element is numeric, finite, and
+  non-null, the tensor stores them in a single homogeneous typed buffer
+  (`std::vector<double>`, `std::vector<int>`, etc.) instead of one `var` per
+  element (`is_compact_numeric()` — dense and finite —
+  / `compact_numeric_dtype()`).
+- **dictionary-encoded storage**: when numeric compaction doesn't apply but
+  every element is a uniform, non-null string with a low enough
+  distinct/total ratio (`dict_max_ratio`, default 0.5), the tensor stores the
+  distinct values once plus one narrow integer code per element
+  (`is_compact_string()`; `compact_string_values()` returns the dictionary
+  of either dictionary-encoded form) — see `compact_string()`
+  for the standalone, string-only entry point `compact()` falls back to.
+- **compact typed storage with missing values**: same typed buffer as above
+  plus a `std::vector<bool> null_mask`, for numeric columns that contain
+  nulls and/or `NaN`/`±inf` (`is_compact_numeric_with_missing()` /
+  `compact_numeric_with_missing_dtype()` /
+  `visit_compact_numeric_with_missing(visitor)`).
+  - A `float`/`double` buffer holds `NaN`/`±inf` raw. An integer/`bool`
+    buffer holds them in a `std::vector<uint8_t> special_class` (empty unless
+    present; codes `Tensor::special_nan = 1`, `special_inf = 2`,
+    `special_ninf = 3`; a null wins over a class). The dtype stays the
+    buffer's, and `compact()` strips the specials before choosing it.
+  - The visitor receives `(buf, const MissingView&)`; `MissingView` has
+    `null_mask`, `special_class` (`nullptr` if none), `null_at(i)` and
+    `special_at(i)`. Helpers: `compact_missing_at(buf, mv, i)` (null or
+    NaN), `compact_class_at(buf, mv, i)` → `CompactClass` (`compact_value`,
+    `compact_null`, `compact_nan`, `compact_inf`, `compact_ninf`), and
+    `special_double(code)`. More static helpers read one element without
+    boxing it: `compact_class_at(buf, const std::vector<bool>* null_mask,
+    const uint8_t* special_class, i)` (raw arrays, `nullptr` when absent, so
+    it reads a plain compact buffer too), `compact_class_of(var code)`,
+    `special_code_of(CompactClass)` (`CompactClass` = special code + 1),
+    `compact_code_of(class, dtype)` / `compact_code_at(buf, mv, i, dtype)`
+    (the element's `var` type code), `compact_double_at(buf, mv|special_class,
+    i)` (the value as a `double`, `NaN`/`±inf` included; a null slot reads a
+    sentinel, so check `null_at` first). `compact_box(v)` and
+    `compact_missing_element(buf, mv, i)` box one element exactly as
+    promotion does (a `uint8_t` buffer value becomes a `bool`, a null `none`,
+    a class `NaN`/`inf`/`-inf`).
+  - `from_compact_numeric_buffer(dims, buf[, null_mask[, special_class]])`
+    builds one directly (classes on a float buffer throw; an all-zero class
+    vector is dropped). The `(dims, buf, known_specials{b})` and `(dims, buf,
+    null_mask, special_class, known_specials{b})` overloads take the caller's
+    word on whether a float/double buffer holds `NaN`/`±inf` and skip the
+    scan in release builds (a debug build scans and throws on a mismatch; a
+    "has specials" claim for an integer/bool buffer throws in every build). `compact_numeric_with_missing_data<U>(null_mask,
+    special_class)` returns the buffer, with a second out-param for the
+    classes.
+- **dictionary-encoded storage with missing values**: same code/dictionary
+  layout as above plus a `std::vector<bool> null_mask`, for string columns
+  that contain nulls (`is_compact_string_with_missing()` /
+  `visit_compact_string_with_missing(visitor)`, visitor receives
+  `(codes, dict, null_mask)`). `compact_string()` accepts nulls but refuses
+  `NaN`/`inf` among the strings.
+
+All four are much more memory- and cache-efficient than one `var` per
+element. No storage mode is visible to correctness, only to
+performance/memory.
+
+`is_compact_any()` tells whether any of the four is active;
+`is_compact_numeric_any()` / `is_compact_string_any()` whether a numeric /
+string one is, with or without missing values (one lock-free load each).
+`visit_compact_boxed(fn)` calls `fn(n, box_at)` on a compact tensor of any
+kind, `box_at(i)` boxing element `i` exactly as promotion would (returns
+`false` for a classic tensor) — the generic way to read a compact tensor
+element by element without promoting it.
+
+**Writing in place.** Each typed read accessor has a writable `mutable_`
+twin that changes values in the store without promoting it:
+`mutable_compact_numeric_data<U>()`,
+`mutable_compact_numeric_with_missing_data<U>(null_mask, special_class)`,
+`visit_mutable_compact_numeric(v)`,
+`visit_mutable_compact_numeric_with_missing(v)` (visitor gets
+`(std::vector<U>&, const MissingView&)`), `visit_mutable_compact_string(v)`
+and `visit_mutable_compact_string_with_missing(v)` (visitor gets the codes
+writable, the dictionary and null mask read-only). The contract is the
+caller's to keep, unchecked: never resize the buffer; a plain compact
+numeric buffer stays finite; a string code stays below the dictionary size;
+a null or special slot stays so (the null mask and special classes are
+read-only, so a write there is never read). Each throws, like its read
+twin, when the tensor is not that kind or `U` is not the stored type, and
+the reference is valid only until the tensor is promoted; hold
+`lock_compact_reads()` while reading through it if another thread may
+promote the tensor (the promotion then leaves the buffer to its last
+reader). A write through
+these is not seen by const views of the tensor made before it (they read a
+boxed copy of the range) until the tensor is promoted.
+
+`var` forwards all of these, read and write, to its tensor under the same
+names (`v.compact_numeric_data<U>()`, `v.mutable_compact_numeric_data<U>()`,
+`v.visit_compact_string(...)`, ...), so a compact tensor in a `var` needs no
+`get_tensor()`:
+
+```cpp
+var h = zeros<size_t>(4);
+std::vector<size_t>& hb = h.mutable_compact_numeric_data<size_t>();
+++hb[2];                                         // h = {0, 0, 1, 0}, still compact
+size_t c = h.compact_numeric_data<size_t>()[2];  // 1
+```
+
+**Result storage.** A typed fast path always produces compact storage
+(compact-with-missing when the result holds nulls or `NaN`/`±inf`): a
+classic `double ⊕ double` element-wise op, a broadcast with a compact
+operand (`[n,m] op [m]`, `[n,1] op [1,m]`), `matmul`, a compound op on a
+tensor (`+= -= *= /=` keep a compact self compact, and a classic self with
+no live views becomes compact when a typed path applies), and float32 ops (a float32 compact
+tensor has typed `+ - * /` paths, against another float32 tensor (or a bool / int8 / int16
+one) or a native scalar, with a float32 result). `cast<T>()` and `cast_inplace<T>()` give the
+same storage (see the conversion table above). `sign`/`floor`/`ceil`/`round`
+choose one result dtype for the whole container, like `+ - *`.
+
+Dtype-changing functions end compact whenever the result holds one dtype
+(plus nulls / `NaN` / `±inf`; `CompactMode::preserve` refuses a mix): axis
+`sum`/`prod` (and the reductions sharing `CompactAxisReduction`) on any
+storage, `cumsum`/`cumprod`, `optimize_dtype` and `optimize_dtype_elementwise`
+(tensors nested in vectors and map values too), a numeric `cast<T>` of a
+strided view or of an all-missing input, and a numeric `cast<T>` of a
+dictionary-string tensor (each dictionary entry parsed once). A string
+`cast<std::string>` result is dictionary-encoded when at most half its values
+are distinct; a dictionary-string source stays one. An int-family compact
+result holding a value past INT32 range is `int64` throughout.
+
+#### No-promotion guarantee
+
+Reading a tensor never converts its compact storage (numeric, numeric with
+missing values, dictionary strings with or without nulls) to classic
+storage. Among others, these leave the source compact:
+
+- `apply` / `parallelApply` (classic result) / `parallelReduce`
+  (`Tensor::parallelReduce(init, combine, merge)` boxes every kind;
+  `var::parallelReduce` delegates to it), `to_std_vector<T>` /
+  `operator std::vector<T>`, `get_value_as<vector_type>`, a 0-d tensor's
+  `get_value_as<T>`, printing;
+- the `Tensor` value-returning `reshape`, `transpose`, `swapaxes`,
+  `moveaxis`, `rot90`, `diagonal`, `broadcast_to`, `reverse`,
+  `take_flat_range`, `split_axis` (all keep compact storage), `take`, and
+  `concatenate`: parts that are all compact of one kind and dtype -- whole
+  tensors or views of compact tensors, in any of the three forms -- join
+  typed into a compact result, read from the typed buffers through each
+  view's geometry (string dictionaries merged); other compact parts are read
+  through throwaway classic copies;
+- `loc` with a bool mask or index keys, `Series` slicing and
+  `Series`/`DataFrame` `filter`;
+- `hash`, `is_same`, `is_close`, element-wise arithmetic and comparisons
+  (a typed path, or throwaway classic copies of compact operands) — a
+  dictionary string column against a string scalar compares each dictionary
+  entry once and gives a compact `bool` result — `truthy()`, and `any`/`all`
+  (flat and per axis);
+- flat and axis reductions, including axis reductions with missing values
+  (`CompactAxisReduction::reduceNullable`), `min`/`max`/`argmin`/`argmax`
+  (a typed missing-aware fold), `median`, `quantile`, `nth_element`,
+  `argsort`, `sort`, `rank`, `cumsum`/`cumprod`/`cummax`/`cummin`, `diff`,
+  `cov`/`corrcoef`, `matmul`;
+- `searchsorted`, `find`/`contains`, `unique`/`nunique`/`value_counts`
+  (and `Series::factorize`: an integer buffer whose min and max lie within 2n
+  of each other counts into one slot per integer, no hashing; wider integer
+  data and float buffers count in a `FlatHashMap`),
+  `fillna` (in place: a fill value of the buffer's dtype, or a string fill of
+  a dictionary column, keeps the tensor compact; any other fill builds the
+  classic result from a boxed copy), `DefaultRNG::shuffle` (flat or one
+  axis)/`choice`/`stratified_split`;
+- the Python `Var.__iter__`, `__getitem__` and `to_numpy`.
+
+Const views read without promoting: a const `view()` (or a view reached
+through a const tensor / `var`), its copies and sub-views, const element
+reads (`x[i]`, full coordinates) and the const iterators read a boxed copy of
+the range they cover (`TensorView::Window`; past a budget, one boxed copy of
+the whole tensor shared by all of them), built by the view's first element
+read -- a view that is only reduced boxes nothing (`boxed_cells_count()` counts
+what windows box) -- and references read through them stay valid for the
+tensor's life. So a read-only slice of a compact tensor no
+longer needs `take` to keep the tensor compact; `take` is still the way to
+gather arbitrary positions into a new, independent tensor. Copying such a
+view out (`to_tensor()`, `Tensor(view)`) reads the typed buffer through the
+view's geometry into a compact tensor of the same kind, with no boxing, and
+the flat `sum`/`prod`/`mean`/`std`/`min`/`max`/`argmin`/`argmax` of a
+contiguous view read the typed values of the range it covers.
+
+What still promotes, by design: anything that hands out a writable `var&`
+into the tensor (non-const element access, `flattenData()`), a mutable
+`TensorView` of it (`view()` / `as_view()` / the `_view` methods on a
+non-const tensor — views write back), iterating it through its mutable
+iterators, `map`/`parallelMap`, and other in-place per-element writes. A
+promotion re-seats existing const views onto the classic storage, so they
+see later writes. Promotion is one-way, at most once, and safe for
+concurrent readers.
+
+#### Factorization cache
+
+`value_counts` / `unique` / `nunique`, `Series::factorize`,
+`replace_inplace` and `Bin` (entropy, mutual information, every measure that
+bins a column) share one factorization of a compact tensor
+(`core_detail::factorize`, `<variate/core/factorize.hpp>`): its distinct
+values (`uniques`, in the tensor's dtype, or strings), their counts, the
+counts of null / `NaN` / `+inf` / `-inf`, and optionally one code per
+element. Each unique value then costs one bin lookup instead of one per
+element.
+
+A tensor with few distinct values -- at most one per 8 elements -- keeps
+its factorization on its compact store, so a second `value_counts`, entropy or
+MI of the same column skips the pass over its elements. The cache:
+
+- is shared by copies of the tensor (they share the store) and freed with
+  the store (promotion to classic, or replacing it);
+- is dropped by every mutable access to the buffer (`mutable_compact_*`,
+  `visit_mutable_compact_*`, narrowing), so it never describes stale values;
+- is set at most once per store under the store's lock, so concurrent first
+  readers agree;
+- does not change any result: the same counts in the same order, the same
+  bins, the same bits.
+
+A classic tensor is not factorized (it keeps the element-by-element paths).
+
+Callers that would throw a factorization of a mostly-distinct column away
+(`Bin`, `Series::factorize`, `replace_inplace`) ask
+`core_detail::factorize_if_few_distinct` instead: it returns the cached
+factorization, or factorizes when at most one in 8 of up to 65536 evenly
+strided rows is distinct, and otherwise returns `nullptr` after that sample
+only.
+
+String dictionaries are built by one class,
+`core_detail::StringDictionaryBuilder`
+(`<variate/core/string_dictionary.hpp>`): `code_of(string_view)` returns a
+string's code, its position in the dictionary in first-appearance order, and
+`take_dictionary()` hands the dictionary over in code order. A lookup copies
+nothing; a string seen for the first time is copied once into storage the
+builder owns, so the strings looked up need not outlive the call.
+`compact_string()`, `concatenate`'s dictionary merge, `where` / `select`,
+`replace_inplace` and the Arrow loaders' multi-chunk dictionary columns
+(`io.cpp`) build their dictionaries through it.
+
+### Broadcasting
+
+Both `Tensor<T>` and `TensorView<T>` support NumPy-style broadcasting via
+`broadcast_to(shape)`. On a `TensorView<T>` (or `t.as_view()`) it returns a
+`TensorView<T>` with stride-0 axes wherever the shape was expanded — no data
+is copied; `Tensor<T>::broadcast_to` returns a new owning tensor holding the
+broadcast copy (a compact source gives a compact result). This is the mechanism
+elementwise tensor arithmetic in `var` is built on (see
+[`indexing.md`](indexing.md#the-elementwise-broadcast-engine-tensor_broadcast_op)
+for the shared broadcast engine).
+
+#### Conditional select: `where`, `select`, `when`
+
+`where(cond, a, b)` (numpy.where), `select({{c1, v1}, {c2, v2}}, otherwise)`
+and the builder `when(c1).then(v1).when(c2).then(v2).otherwise(v0)` broadcast
+every condition and value together. Each output element is the value of the
+first branch whose condition is truthy (`var::truthy()`: none and `NaN`
+false, `±inf` true, a number nonzero, a string nonempty), else the otherwise
+value. The element is copied as it is, keeping its dtype.
+
+**Compact results.** If every value is a compact tensor or a scalar, and all of
+them are numbers of one dtype or all are strings, the result is compact of
+that kind. It gets a null mask and special classes when a picked element is
+missing, or a merged dictionary for strings. No operand is promoted. A none
+scalar fits either kind; a `NaN`/`±inf` scalar fits only numbers. In any
+other case — a classic tensor, view or vector value, or values of different
+dtypes — the result is a classic tensor, as before. Conditions can be of any
+storage.
+
+**Native numbers are weak scalars** (numpy NEP 50, as for the arithmetic
+operators): a native value takes the dtype of the `var` values, so a compact
+`double` `x` stays compact. An explicit `var(0)` is a strong `int`, which
+mixes dtypes:
+
+```cpp
+var x = rng.random(std::vector<size_t>{n});         // compact double
+var a = where(x < 0.5, x, 0);                        // compact double (0 -> 0.0)
+var b = where(x < 0.5, x, var(0));                   // classic: doubles and an int 0
+var c = when(x < 0.2).then(1).when(x < 0.7).then(x).otherwise(0);   // compact double
+var i = where(mask, int8_col, 300);                  // 300 does not fit int8: int16, classic
+```
+
+### View-creation methods
+
+On a `TensorView<T>` all of these return a `TensorView<T>` (non-owning);
+calling one composes with the existing view, it does not require re-basing
+through the owning `Tensor<T>`. On a `Tensor<T>`, `view(...)` returns a
+`TensorView<T>` too, while the other names are value-returning (see below
+the table):
+
+| Method | What it does |
+|---|---|
+| `view(coords)` / `view(Slice)` / `view(MultiSlice)` / `view(slice, slice, ...)` | index/slice into (a sub-region of) the tensor |
+| `reshape(shape)` | reinterpret the same data under a new shape (view form; throws for a non-C-contiguous view -- copy it with `to_tensor()` first, while `var::reshape` copies such a view itself, as `numpy.reshape` does; `Tensor<T>::reshape` is value-returning, and `reshape_inplace` changes the shape in place) |
+| `transpose(axes)` | permute axes (no-arg form reverses all axes, like NumPy) |
+| `swapaxes(axis1, axis2)` | swap two axes |
+| `moveaxis(from_axes, to_axes)` | move axes to new positions, keeping the others in relative order |
+| `broadcast_to(shape)` | NumPy-style broadcast (stride-0 on expanded axes) |
+| `diagonal(offset=0, axis1=0, axis2=1)` | view of the diagonal across two axes |
+| `reverse(axes={})` / `reverse(axis)` | reverse one or more axes (negative strides) |
+| `rot90(k=1, axes={0, 1})` | rotate by `k` quarter turns in the plane of two axes |
+
+`Tensor<T>` also exposes `_view`-suffixed convenience wrappers
+(`reverse_view`, `swapaxes_view`, `moveaxis_view`, `transpose_view`,
+`diagonal_view`) that go through `as_view()` for you. Its own `reshape(...)` /
+`transpose(...)` / `reverse(...)` / `swapaxes(...)` / `moveaxis(...)` /
+`diagonal(...)` / `rot90(...)` / `broadcast_to(...)` are value-returning (materialize a new
+`Tensor<T>`, on a const or non-const tensor alike). In-place forms carry an
+`_inplace` suffix: `Tensor<T>::reverse_inplace(axes)` flips the elements,
+`transpose_inplace()` transposes a square matrix.
+
+### Gather: `var::take`
+
+`var::take(indices, axis = 0)` is `numpy.take`: it gathers the positions in
+`indices` (any 1-D integer collection; order kept, repeats allowed) along
+`axis` into a new **owned** value, same shape except `dims[axis] ==
+indices.len()`. Tensors and views go through `Tensor<T>::take` /
+`TensorView<T>::take` (a compact source gives a compact result); a vector
+gathers its elements, axis 0 only. Out-of-range indices and non-collections
+throw.
+
+```cpp
+var t = make_tensor({{1.0, 2.0, 3.0}, {4.0, 5.0, 6.0}});
+var cols = t.take(make_vector({2, 0}), 1);   // [[3, 1], [6, 4]]
+var boot = y.take(DefaultRNG(b).integers(std::vector<size_t>{n}, 0, static_cast<int>(n)));  // bootstrap resample
+```
+
+### Gotcha: relative vs. absolute `base_offset`
+
+Several `TensorView<T>` constructors are chained: the
+`TensorView(TensorView<T>* parent_view, size_t base_offset, dims, strides)`
+constructor **always adds** `parent_view->get_base_offset()` to the
+`base_offset` you pass it. Every view-returning method (`view`, `reshape`,
+`transpose`, `swapaxes`, `moveaxis`, `broadcast_to`, `diagonal`, `reverse`,
+...) therefore must compute and pass a `base_offset` **relative to the
+current view**, not the absolute offset into the root `Tensor<T>`'s flat
+buffer — passing the already-absolute `this->base_offset` double-counts it.
+The source has explicit comments at each of these call sites reiterating
+this ("`new_base_offset` is relative to this view; the constructor re-adds
+`this->base_offset`, so it must not be pre-seeded with it"). This has been
+the source of real bugs in the past (double-counted offset → out-of-bounds
+access on double-indexed/negative-stride views), so if you're implementing
+a new view-returning method, follow the existing pattern exactly rather
+than reasoning about it from scratch. Negative *relative* offsets are
+legitimate for reversed/negative-stride views; what's validated is that the
+resulting **absolute** offset (`get_base_offset() + relative_offset`) is
+non-negative, not the relative offset itself.
+
+`total_size` is *derived*, not stored, on `TensorView<T>` (`count()` is the
+product of the dimensions). `base_offset` is stored (`get_base_offset()`, in
+one word with the const flag), so reading it never touches the elements and a
+const view of a compact tensor stays unboxed.
+
+## `shape_strides.hpp`: `ShapeStrides` and `Span<T>`
+
+- **`Span<T>`** is a minimal, non-owning, read-only view over contiguous
+  elements — a C++17 stand-in for `std::span<const T>`. It implicitly
+  converts to `std::vector<T>` (a copy) so existing vector-typed call sites
+  keep compiling; hot paths should bind the `Span` itself (`auto`) instead
+  of triggering that conversion. Note: there is deliberately no free
+  `operator==(vector, Span)` at namespace scope — that would shadow the
+  global `operator==(const T&, const var&)` for unqualified lookup inside
+  `namespace variate`; use the `Span` member overloads (`span == vec`)
+  instead.
+- **`ShapeStrides`** fuses a tensor view's dimensions and strides into a
+  **single heap allocation**: one `unique_ptr<size_t[]>` block laid out as
+  `[dims (nd slots)][strides (nd slots)]`, with strides read back through
+  their signed (`ptrdiff_t`) type (permitted by the aliasing rules since
+  both are the same size — there's a `static_assert` enforcing that). This
+  replaced two separate `std::vector` members, shrinking `TensorView<T>`
+  and cutting the number of allocations per view created. `dims()` and
+  `strides()` return `Span<size_t>` / `Span<ptrdiff_t>` respectively.
+
+```cpp
+ShapeStrides meta({2, 3}, {3, 1});   // 2x3, C-contiguous strides
+meta.ndims();       // 2
+meta.dims()[0];     // 2
+meta.strides()[1];  // 1
+```

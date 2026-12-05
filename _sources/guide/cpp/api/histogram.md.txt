@@ -1,0 +1,797 @@
+# Histogram, BIN, and GroupBy
+
+Headers: `c++/include/variate/info/histogram.hpp`, `c++/include/variate/info/tally.hpp`, `c++/include/variate/data/groupby.hpp`
+Sources: `c++/src/variate/info/histogram.cpp`, `c++/src/variate/info/tally.cpp`, `c++/src/variate/data/groupby.cpp`
+
+`Bin` is the library's streaming binning primitive: given data whose value
+range and cardinality are not known up front (and may be too large to hold
+exactly), it builds a bin structure (discrete, continuous, or
+multidimensional) in a two-phase pipeline. `Histogram` wraps `Bin` for the
+common "digitize + count, optionally conditioned on another feature" use
+case. `GroupBy` (a different type from `DataFrame::GroupBy`, see
+[`dataframe.md`](dataframe.md)) reuses an exact-mode `Bin` to implement
+grouped aggregation directly over `var` tensors.
+
+## Why streaming binning
+
+Building an exact histogram normally means either holding every distinct
+value (unbounded memory for high-cardinality/continuous data) or knowing
+the value range ahead of time. `Bin` instead runs a two-phase contract:
+
+1. **Ingest** (`ingest_data_chunk` / `ingest_data` / `add_data`) accumulates statistics
+   over one or more chunks of data — min/max, value-count maps and a
+   reservoir sample — without deciding the final bin
+   structure yet. `reduce_data_chunks()` (invoked by `build()`) merges the
+   chunks and resolves bin type/scale/count from those statistics.
+2. **Tally** (`tally_chunk`) re-feeds data (once bins exist) to accumulate
+   per-leaf-bin weights, which `optimize()` then uses to merge adjacent
+   same-type bins for a more uniform histogram.
+
+**Digitize once.** `tally_chunk` locates every value, and so does the
+`ravel_packed` that follows `optimize`. A caller that needs the
+digitization anyway can locate each value once instead:
+
+```cpp
+const PackedIndex ids = bin.ravel_packed(data);   // on the built bins
+bin.tally_index(ids);                             // leaf weights from the index
+std::vector<size_t> remap;
+bin.optimize(3, &remap);                          // old leaf -> new leaf
+const PackedIndex final_ids = ids.remapped(remap);   // == ravel_packed(data) now
+```
+
+- **`tally_index`** adds one per row to that row's leaf weight, as
+  `tally_chunk` would; out-of-range rows are skipped. It works on 1-D bins
+  only, and throws unless the index's bound (`n_slots()`) is this Bin's
+  `n_bins()`, as `ravel_packed` gives it.
+- **`optimize(power, &remap)`** fills `remap` with each old leaf's new
+  position. Merges only fold a leaf into its left neighbour, so the remapped
+  index equals a fresh `ravel_packed`.
+
+**Locating a value.** A continuous value's bin on non-uniform (e.g.
+quantile) edges is found as follows:
+
+- **Up to 24 edges:** count the edges `e` with `!(x < e)`. That is what
+  `std::upper_bound` returns; +inf lands past the last edge. NaN never
+  reaches this search: it is a discrete key of its own (see "NaN and
+  infinities" below).
+- **More than 24 edges:** a binary search whose halving step is a
+  conditional move, so unordered data costs no branch mispredictions.
+
+Equal-width edges keep their arithmetic path. On one thread, a compact
+tally of 2M unordered doubles takes 6.4 ms at 6 edges, 9.6 ms at 34, 12.4
+at 130 and 14.5 at 302. Before, it took 13.5 ms at 66 edges (count), 23.7
+at 130 (count) and 30.5 at 308 (`std::upper_bound`). Part of that came from
+outside the search. On a feature with continuous bins, the typed feeds no
+longer catch an exception per row, since the edge search can't throw.
+Classic tensors and contiguous views are read in place, and their `double`
+elements take the typed search. 2M doubles at 258 leaves tally in about 16
+ms classic and 14 ms compact, where they took 42 and 29.
+
+**Quantile edges with ties.** `tie_aware_quantile_edges` gives a value
+holding at least its share of the rows a bin of its own. When a run of
+values closed right before such a tie, the edges came out descending, with
+a zero-width bin, and every search then binned at random. They are now
+strictly ascending. The reservoir merge used to draw each slot of the merged
+sample *with* replacement, so after a parallel ingest's dozens of merges a
+continuous column's reservoir held some rows many times, and those read as
+ties. It now keeps a uniform sample with no repeats: a union that fits is
+kept whole, otherwise each side gives a uniform subset of its own sample.
+2M continuous doubles at 1000 bins now get 1002 leaves, where they got 1878.
+
+This lets `Bin` be built from data too large to materialize as a single
+value-count map, and from multiple parallel/streamed chunks whose
+statistics are combined afterward.
+
+**Approximate mode.** `StatMode::approximate` reads every
+`int(1 / sample_fraction)`-th element of each feature's sample order (C order
+over the non-feature axes), as one pass over the whole data would, whatever
+the storage and however the ingest is split. Each parallel chunk is told
+where it starts in that order (`sample_offset`). A chunk must be one
+contiguous run of the order. When the split falls back to a later axis
+(the first non-feature extent is 2 to 7, e.g. `{4, 1000000}`), it isn't, so
+a sampled ingest of that shape runs as one chunk. Exact mode reads every
+element and is split as before.
+
+**Classic columns.** A classic tensor, or a contiguous view of one such as
+a 1-D parallel chunk, is read in place as a `var` span. This applies when
+none of its elements is a container, which the flatten iterator would
+descend into; other data keeps the iterator. Only string elements are
+copied and normalized. Min and max fold with `less()` / `greater()`, the
+same comparison as the operators without a `var` result. On one thread,
+2M classic doubles ingest in about 32 ms, against 85 ms before and about
+20 ms for the same values stored compact.
+
+**Compact columns with few distinct values.** An exact ingest of a whole
+1-D compact column (no feature axes, no shared distinct sketch, not one of
+several inputs) whose distinct values number at most one per 8 elements and
+fit under the value-count cap reads the column's factorization (see "Factorization
+cache" in [core.md](core.md)) instead of its elements: each distinct value is
+added once, with its count. Locating such a column (`ravel_packed`, the
+tally) finds each distinct value's bin once and gathers it per element.
+The bins, weights and digitized ids are the same as the element-by-element
+path, which a classic column or a column with many distinct values still
+takes. With 2M int64 elements holding 32 values (8 threads), an exact
+entropy drops from 4.7 ms to 1.4 ms on the first call and 0.35 ms on a
+repeated call, which reuses the cached factorization.
+
+**Integers past 2^53.** Binning works on double edges, so every number
+becomes a double: rounded to nearest, as the compact feeds and the exact
+counts' quantiles already did (`numeric_as_double`). Before, the strict
+`get_value_as<double>()` was used for classic ingest, for a continuous
+feature's min/max edges and for classic location, so an `int64` / `size_t`
+past 2^53 threw: continuous bins on any storage, any classic column. Values
+and edges round the same way, so order is kept. The minimum is the first
+edge, and the top edge `nextafter(max)` lies above the true maximum. Two
+integers that round to one double share a bin. Exact value counts still key
+the integer itself.
+
+**Several inputs as one.** `add_data(data, axes, mode, sample_fraction,
+shared_distinct)` is `ingest_data` without the reduction. Each call adds
+`data`'s chunks, ingested in parallel exactly as `ingest_data` does, to those
+already ingested. `build()` then reduces them all, so separate inputs (two
+samples to be cut into the same bins, say) are binned as one without being
+copied together:
+
+```cpp
+DistinctSketch distinct;           // one distinct-value sketch for all inputs
+bin.add_data(a, {}, Bin::StatMode::exact, 1, &distinct);
+bin.add_data(b, {}, Bin::StatMode::exact, 1, &distinct);
+bin.build();                       // then tally_chunk(a), tally_chunk(b), optimize()
+```
+
+- **Same bins as one ingest.** Below the value-count cap, the bins are
+  exactly those of `build(a stacked on b)`.
+- **Shared distinct count.** Passing one sketch makes the exact value
+  counts switch to the reservoir at the same distinct count as for a
+  single input.
+- **Reservoir seeds.** Each input's seeds are offset by the chunks ingested
+  before it, so two inputs never share a random stream. A fresh `Bin`'s
+  first input seeds exactly as `ingest_data` does.
+
+### Tiered-hybrid reservoir sampling
+
+The unbounded case — a numeric or discrete/string feature with far more
+distinct values than can be tracked exactly — is handled by a tiered
+strategy (see `FeatureStats` in `histogram.hpp` and the accumulation logic
+in `histogram.cpp`):
+
+- While a feature's distinct-value count stays under a cardinality cap
+  (`VC_CARDINALITY_CAP = 100000`, or `max(VC_CARDINALITY_CAP,
+  max_bin_count)` if a larger `max_bin_count` was requested), an **exact**
+  `value_counts` map is maintained and quantiles/frequencies are computed
+  from it directly.
+- Once the map would exceed the cap, it is **dropped** (freeing the O(N)
+  memory) and the feature switches to reading from a **bounded uniform
+  reservoir sample** collected via Vitter's reservoir-sampling algorithm
+  (`reservoir_offer` in `histogram.cpp`) — 16384 values for numeric
+  features (`NUMERIC_RESERVOIR_SIZE`), 4096 for discrete/string features
+  (`DISCRETE_RESERVOIR_SIZE`).
+- The reservoir is fed continuously from the start (not only after
+  overflow), so it is an unbiased uniform sample of everything seen, not
+  just a first-N-seen cutoff. When multiple chunks are ingested in
+  parallel, `reservoir_merge` combines their reservoirs into a single
+  uniform sample over the union.
+- When one ingest is split across chunks/threads, the chunks share a
+  `DistinctSketch`: a HyperLogLog of each feature's distinct numeric
+  values (4096 one-byte registers per feature, about 1.6% relative error,
+  updated with an atomic max, plus a count of registers per rank, so an
+  estimate sums 54 rank counts exactly instead of every register). Each
+  chunk starts its exact map at the estimate so far, at most its row
+  count and the cap. A chunk drops its exact map once its own
+  count passes the cap, or once the shared estimate passes it by 12.5%
+  (about 8 standard errors), read every 256 new keys. So the cap applies
+  to the column's distinct count, not per chunk (otherwise splitting a
+  column C ways would let each chunk's map stay under the cap and never
+  overflow), and a value seen by several chunks counts once (a summed
+  per-chunk count tripped a 48-chunk column of about 2,100 distinct
+  values). A column the estimate lets through is checked exactly when
+  the chunks' maps are merged. Features have their own registers.
+- The chunks' exact maps are merged by key: the keys are split into 64
+  parts by hash, each part folded over the chunks on a thread of its own,
+  and the disjoint parts gathered into one map (one thread, or a small
+  merge, folds the chunks in order). The counts are integers, so the
+  merged map is the same either way. Compact columns count straight into
+  the `(dtype, value bits)`-keyed map, with no per-value boxing. On 2M
+  rows, 90,000 distinct values, ingest takes 160 ms on one thread and
+  24 ms on 18; past the cap the sketch stops the counting early, and
+  ingest is about 20 / 2 ms.
+- Each chunk's PRNG is seeded from its index in the ingest (the same seed
+  for compact and classic storage), so the reservoir, and the bins, do not
+  depend on the thread count or on the storage of the same values.
+
+```cpp
+static constexpr size_t UNCAPPED = SIZE_MAX;   // Bin::UNCAPPED
+```
+
+Passing `Bin::UNCAPPED` as `max_bin_count` disables the cardinality cap
+entirely for that feature — every distinct value keeps its own bin and the
+exact map is never dropped for the reservoir.
+
+`BinParams::exact()` (`Bin::set_exact()`) sets the exact grouping preset:
+`{"discrete", "singleton", UNCAPPED}`, recognized by
+`BinParams::is_exact()`. With these params, `Bin::build(data, …)` stops after
+tallying (stage `tallied`) and skips `optimize()`. That merge would join
+adjacent values whose weights are skewed, and its uniformity DP is far too
+slow at key-like cardinalities. `GroupBy`'s exact mode and
+`MaxMutualInformationSelector`'s history mode rely on this.
+
+## `Bin` basics
+
+```cpp
+enum StatMode { exact, approximate };
+enum class Stage { empty, ingesting, built, tallied, optimized };
+```
+
+`Stage` tracks pipeline progress and gates method preconditions:
+`ravel`/`locate`/`tally_chunk`/`tally_index`/`optimize()` need `built` and
+throw before it. `optimize()` on built bins that were never tallied merges
+nothing, and the stage stays `built`.
+
+```cpp
+Bin b;
+BinParams params;
+params.max_bin_count = var(size_t(30));
+b.set_params(params);
+b.add_data(data, /*axes=*/{0});       // ingest stats (repeatable: several inputs, one set of bins)
+b.build();                             // reduce the stats + build initial bins
+b.tally_chunk(data, {0});             // populate leaf weights
+b.optimize();                          // merge adjacent bins to maximize uniformity
+// b.build(data, {0}) runs all of the above in one call (ingest + build + tally + optimize)
+
+b.optimize(data, {}, y);               // supervised (1-D bins): merge against a target y
+std::vector<size_t> remap;             // same, from existing digitizations; remap = old -> new leaf
+b.optimize(leaf_index, y_index, &remap);   // y_index.n_slots() target bins; then leaf_index.remapped(remap)
+
+var indices = b.ravel(data, {0});      // per-element/row raveled bin index
+var counts  = b.ravel_counts(data, {0}); // bin index -> assignment count
+var located = b.locate(data, {0});     // per-feature bin position, shaped like data
+```
+
+The unsupervised `optimize(power)` merges adjacent same-type in-range leaves
+into the contiguous groups maximizing `U = E^power / log2(t)` (`E` the plugin
+entropy of the group weights, `t` the group count), trying `t` from `m − 1`
+down and stopping once `log2(t)^(power − 1)` cannot beat the best `U`. One
+DP table (the best split of the first `i` leaves into `j` groups) serves
+every `t` (it refilled the table per `t` before, `O(m⁴)`: ~70 ms at `m ≈ 260`,
+`power = 3`, ~350 ms at `power = 1`, which was 90% of a 2M-element `build` at
+18 threads). The table is banded: the best `U` only rises from the unmerged
+leaves' `U`, so no `t` below the first one that value already rules out is
+scored, and a split of `i` leaves into `j` groups merges `i − j` of them, so
+only cells with `i − j ≤ C = m − t_lowest` are filled. The groups are those of
+the full table; the cost is `O(m·C²)`, the full `O(m³)` only when the bound never
+stops the search (`power < 1`, or merges that keep paying). With many sparse,
+near-uniform leaves the search stops after a few `t`: plug-in `H` of a discrete
+column of 200k rows went from 99 ms to 1.2 ms at 1000 values and from 6.5 s to
+4.4 ms at 3000.
+
+`ravel` and `locate` return compact `size_t` tensors. A compact `data` of
+any kind (numeric or dictionary strings, with or without missing values,
+any rank, one or several feature axes) is read without promoting it: each
+feature is gathered into its own compact column (`compact_feature_columns`)
+and digitized from its typed storage.
+
+The supervised `optimize` overloads (single-feature bins only; a
+multidimensional bin throws) merge leaves so the bin keeps only the splits a
+target `y` supports. Leaves merge within runs of same-type leaves: the
+continuous out-of-bound edge leaves `(-inf, e0)` / `(e_last, inf)` take part
+(they hold the rows beyond the outer edges; a group that merges one with
+in-range leaves is no longer out-of-bound), while a discrete "Unknown" leaf
+(values unseen at build time) stays as it is. A continuous run is merged in value order, a
+discrete run in the order of the first principal component of its leaves'
+`p(y | leaf)` vectors (Coppersmith, Hong & Hosking 1999) — for a binary `y`
+exactly the `p(y=1 | leaf)` (Fisher/Breiman) order, for which contiguous
+groups contain the optimum. Each run is then cut, exactly by dynamic
+programming, into the contiguous groups minimizing
+
+```
+sum_G n_G · H(Y | G)  +  (K − 1)/2 · log2(N)  per group      (BIC, in bits)
+```
+
+with `K` the occupied target bins and `N` the rows with an in-range leaf
+index. A continuous feature unrelated to `y` collapses to a single
+`(-inf, inf)` leaf. The DP is
+`O(m² K)` per run at worst; for a run sorted by its own value (not by the
+target), a cut start that can no longer win is dropped (PELT: `n · H` never
+falls when groups merge), the same partition in far fewer steps. A run of more
+than 2048 leaves is first cut, in order,
+into 2048 consecutive chunks that stay whole. `leaf_index` rows that are
+out of range are ignored; `remap` lets a caller move an existing
+digitization over with `PackedIndex::remapped` instead of re-raveling.
+
+Two guards keep a target with very many values, such as a joint multi-feature
+grouping, from blowing up:
+- **No split can pay.** Splitting a run into g groups gains at most
+  N·log2(g) ≤ N·(g − 1) bits and costs (g − 1) times the per-group penalty.
+  So when `(K − 1)/2 · log2(N) > N`, every run stays whole. The DP is skipped,
+  with the same result, and so is the discrete run's principal order when it
+  would need a K × K covariance (K greater than the run's leaves).
+- **`principal_order` with K > m** (more target values than items) never
+  forms the K × K covariance. It power-iterates `C·v` straight from the
+  m × K deviations instead: O(m·K) memory and time per iteration. With K ≤ m
+  it uses the covariance as before, bit for bit.
+
+`principal_scores` gives the scores `principal_order` sorts by, for items
+given as probability vectors rather than counts:
+
+```cpp
+std::vector<double> principal_scores(const std::vector<double>& probs,     // m * K
+                                     const std::vector<double>& weights,   // m (rows)
+                                     size_t m, size_t K);                  // one score per item
+```
+
+Each item's vector `probs[i·K .. i·K + K)` is projected on the first
+principal component of the weights-weighted covariance (the same power
+iteration). Items of weight ≤ 0 take no part in the axis. For K = 2 the
+vectors lie on a line and the score is `probs[i·2 + 1]` itself, in closed
+form: the same order up to direction. Contiguous cuts of the sorted scores
+group items alike in `p(y)`. `MaxMutualInformationSelector`'s history mode
+orders its posterior predictive distributions this way for a multiclass `y`.
+
+All of a Bin's parameters travel together as one `BinParams`:
+
+```cpp
+struct BinParams {
+    var types = none;                     // "continuous" / "discrete"
+    var scales = none;                    // "linear" / "logarithmic" / "quantile"; "singleton" / "set"
+    var max_bin_count = none;             // null = default_bin_count(), see below
+    size_t n_table_variables = 0;         // variables sharing the table (sets a null max_bin_count)
+    static BinParams exact();             // {"discrete", "singleton", Bin::UNCAPPED}
+    bool is_exact() const;                // the three scalars exact() sets
+    bool is_per_feature() const;          // any field a vector, or a map keyed by feature index
+};
+Bin& Bin::set_params(const BinParams&);              // drops built bins (stage empty)
+const BinParams& Bin::params() const;
+Histogram& Histogram::set_params(const BinParams&);   // also unsets the data bins
+BinParams BinParams::feature(size_t j) const;         // feature j's entries, for a one-feature Bin
+```
+
+Each field may be null (types/scales inferred, counts at their defaults), a
+scalar for every feature, or per-feature as a `var` vector or a map keyed by
+feature index. `BinningOptions::bin_params` (info_theory) and `TreeParams::bin_params`
+(tree_model) are `BinParams`, so the entropy classes and trees accept exactly the same
+parameters; both bin each feature on its own, through `feature(j)`. `set_params(const BinParams&)`
+is the only way to set them: to fix just type/scale or just the count, fill those fields and leave
+the others null. Type is
+resolved as `"discrete"` or `"continuous"` per feature (inferred from the
+ingested stats unless given explicitly); scale controls how bin edges are
+spaced within a type.
+
+**Scale inference.** A feature with fewer distinct numeric values than
+`max_bin_count` (`DEFAULT_DISCRETE_MAX_DISTINCT`, 40, when null) is
+discrete; otherwise it is continuous, and an inferred continuous scale is
+always `"quantile"`: tie-aware equal-count bins. Edges are placed left to
+right; a value holding at least (rows left) / (bins left) rows is a *tie* and
+gets a bin of its own, `[v, nextafter(v))` (or `[v, v')` up to a
+neighbouring tie `v'`, so a column of ties keeps one bin per value); a gap
+between a tie and a run gets its own (empty) bin, so a run's bin spans only
+its own values; the remaining bins cut the other rows into equal-count runs,
+each closed by the value whose rows fill it (4 values in 2 bins split 2 + 2;
+plain quantile cuts started the next run there and split 1 + 3). Plain quantile cuts would pile every cut point
+into a heavy tie and lose them (90% zeros, 10 bins → 1 bin). These bins
+depend only on the order of the values, so a monotone transform of a column
+leaves every row's bin, and every mutual-information estimate, unchanged.
+`"linear"` and `"logarithmic"` are used only when given. The unsupervised
+`optimize()` keeps a tie's `[v, nextafter(v))` leaf and the gap leaves beside it as fixed
+boundaries, as it does the missing-value leaves: its uniformity search never groups the leaves on
+either side of one, so the bins it scores are the bins it keeps.
+
+Whatever the continuous scale (`linear`, `logarithmic`, `quantile`), the
+outer edges are exactly the feature's `min` and `nextafter(max, +inf)`; the
+scale only places the interior edges (for `quantile`, the tie-aware
+equal-count cuts above, from the exact value counts or the reservoir; for
+`logarithmic`, edges spaced evenly in `log v` when `min > 0`, else in
+`log(v − min + 1)` over `[0, log(max − min + 1)]`; neither `linear` nor
+`logarithmic` leaves a sliver bin next to `max`). Bins are
+half-open `[a, b)`, so the nudged top edge keeps `max` inside the last
+in-range bin: every value seen at build time lands in an in-range bin, a
+feature gets `max_bin_count` in-range bins (fewer only when edges
+coincide), and the out-of-bound edge bins `(-inf, min)` / `(nextafter(max),
+inf)` catch only values outside the built range. A constant feature gets a
+single in-range bin `[min, nextafter(min))`. The one visible trace is a
+top edge like `8.000000000000002` in `get_end_points()`.
+
+**NaN and infinities.** NaN is a discrete leaf of its own — never null's
+leaf — on both classic and compact storage (a raw NaN in a float/double
+buffer, or an integer buffer's NaN class). ±inf never enters `min`/`max`,
+the quantile edges or the discrete value counts; it is counted
+apart (`FeatureStats::inf_count`/`ninf_count`). In a continuous feature it
+lands in the open outer bins `(-inf, e0)` / `[e_last, inf)`; in a discrete
+feature `inf` and `-inf` each get a leaf. (Classic continuous features used
+to give ±inf leaves of their own.) The missing-value leaves (NaN and null)
+are never grouped with other values (frequency grouping at build) or merged
+(`optimize()`, both the unsupervised and the supervised pass, which
+`build(data)` runs last): each is a bin of its own, appended after the
+value leaves under both discrete scales (`"singleton"` and `"set"`). When
+the discrete scale is inferred, `inf` and `-inf` count as distinct values
+(each has its own leaf). The value leaves are ordered by descending count,
+and values of equal count by value (`var::sort_less`: numbers by value, then
+strings), so the order depends on the data alone, not on how it was ingested.
+`Bin::missing_leaves()` flags them for a 1-D bin: one entry per leaf (by
+ravel index), 1 where the leaf holds null or NaN. Looking up each row's
+`ravel_packed` index in it gives a per-row missing mask, whatever the
+column's storage. `Bin::fixed_leaves()` flags, the same way, every leaf
+`optimize(power)` keeps as it is: the missing-value leaves, each tie's leaf
+`[v, nextafter(v))` and the in-range continuous leaves beside it.
+`Bin::leaf_log2_widths()` gives, per leaf of a 1-D bin, log2 of its width:
+the term that turns the entropy of the bin labels into the differential
+entropy estimate `h(X) ≈ Σ_i p_i log2(Δ_i / p_i)` (see
+[info_theory](info_theory.md)). An in-range interval `[a, b)` gives
+`log2(b − a)`; an out-of-bound interval gives its nearest in-range
+interval's; a tie's interval and every discrete leaf give 0 (a point mass,
+counted as `−p log2 p`).
+
+```cpp
+Bin& set_exact();
+```
+
+`set_exact()` is a preset — `set_params(BinParams::exact())`, i.e.
+`{"discrete", "singleton", Bin::UNCAPPED}` — one bin per distinct value at any cardinality. This is
+exactly the semantics `DataFrame::GroupBy` uses for its own exact hash
+grouping, and what `GroupBy(keys, values, use_exact=true)` below builds
+internally.
+
+`Bin` also indexes like a tree: `b[i]` on a multidimensional bin descends
+into the per-feature sub-bin; `to_var(return_counts)` exports the bin
+structure (optionally with per-bin counts) as a plain `var`, leaving the
+`Bin` itself untouched. `contains(value)` checks membership against the
+built structure (half-open `[first, second)` for continuous bins, set
+membership for discrete).
+
+The rest of `Bin`'s public interface:
+
+```cpp
+// structure
+var    type(size_t depth = SIZE_MAX) const;   // "unset" / "discrete" / "continuous" / "vector", per sub-bin
+bool   is_unset() const;  bool is_discrete() const;  bool is_continuous() const;
+bool   is_vector() const; bool is_multidimension() const;  bool is_outofbound() const;
+var    shape() const;                          // leaves per feature: {n}, or {n_0, n_1, ...}
+size_t n_bins() const;                         // product of shape(), saturating at SIZE_MAX
+size_t n_inbound_bins() const;                 // same, without the out-of-bound leaves
+var    len() const;                            // per leaf: interval width, or number of values
+var    centroid() const;                       // per leaf: midpoint, or the median value
+var    get_end_points(bool insertRightEnd = true) const;   // one edge / value set per leaf
+var    get_scale() const;                      // resolved scale name, one per feature
+size_t weight() const;  size_t index() const;  // tallied count; raveled leaf index
+Stage  stage() const;   var stage_name() const;            // "empty" ... "optimized"
+Bin&   unset();                                // back to stage empty, parameters reset
+
+// building by hand, and copies
+Bin& operator=(const var& value);              // one leaf: interval -> continuous, else discrete
+Bin& operator()(const Bin& b);                 // append a bin (a vector, then a multidimensional Bin)
+Bin& extend(const var& value);                 // enlarge a leaf in place
+Bin& merge(const Bin& other);                  // extend() by a same-type leaf, weights added
+Bin  clone() const;                            // deep copy of the structure
+static Bin from_var(const var& value);         // inverse of to_var(false)
+
+// digitize
+var                 ravel_counts(const var& data, const std::vector<int>& axes = {}) const;   // bin index -> count
+std::vector<size_t> ravel_indices(const var& data, const std::vector<int>& axes = {}) const;  // raw, flat sample order
+PackedIndex         ravel_packed(const var& data, const std::vector<int>& axes = {}) const;   // narrowest width
+var                 unravel(const var& flat_index, const std::vector<int>& axes = {}) const;  // joint index -> per-feature positions
+var                 bin_at(const var& flat_index) const;                                      // joint index -> the bins' values
+
+// supervised merge, from a leaf x target tally: cnt[leaf * (n_y + 1) + y]
+std::vector<std::vector<size_t>> supervised_groups(const std::vector<size_t>& cnt, size_t n_y) const;
+```
+
+`Bin::Locator` (`bin.make_locator()`, for a built 1-D Bin or `bin[f]` of a
+multidimensional one) is a reusable lookup of the sub-bin a value falls
+into, the one `tally_chunk`/`ravel` use. It is move-only.
+`locate(value)` gives the position, or `SIZE_MAX` for no bin.
+`locate_rows(column, dictionary_positions, rows, m, positions)` does the same
+for `m` rows of a compact column read once as a `Locator::CompactColumn`
+(any compact storage kind; pass `dictionary_positions(column)` when
+`column.is_dictionary()`, else `nullptr`). `TreeSplit::route_left` uses it.
+
+Free functions of `histogram.hpp`:
+
+```cpp
+size_t default_bin_count(size_t n_rows, size_t n_table_variables);
+std::vector<var> compact_feature_columns(const var& data, const std::vector<int>& axes);
+std::vector<size_t> principal_order(const std::vector<size_t>& cnt, size_t m, size_t K);
+std::vector<size_t> supervised_grouping(const std::vector<size_t>& cnt, size_t m, size_t K, double penalty,
+                                        bool was_reordered = false, size_t leaves_per_item = 1);
+```
+
+`supervised_grouping` is the supervised `optimize`'s merge step on its own:
+it cuts `m` ordered items (`cnt[i * K + y]`) into the contiguous groups
+minimizing `sum_G (n_G · H(Y | G) + penalty)` and returns the boundaries
+`[0, b1, .., m]`. With `was_reordered` each group also pays
+`m_G * log2(m / m_G)` bits and no start is pruned. `DistinctSketch` has
+`reserve_features(n)`, `add(feature, x)` (thread-safe), `estimate(feature)`
+and `n_features()`.
+
+## `Histogram`
+
+`Histogram` pairs a data `Bin` with an optional conditioning `Bin`, adding
+the digitize/count/cache machinery on top:
+
+```cpp
+Histogram hist(/*keep_cache=*/true);
+BinParams params;
+params.max_bin_count = var(size_t(30));
+hist.set_params(params);
+
+var h = hist.compute(data, /*axis=*/0);          // dense histogram tensor
+Bin& bins = hist.get_bins();                      // underlying Bin, e.g. for printing
+
+var loc = hist.locate(z);                         // per-feature bin positions for new data
+```
+
+```cpp
+hist.condition_on(cond_data, /*axis=*/0);
+var hc = hist.compute(data, 0);   // now conditioned on cond_data's bins
+```
+
+`compute()` builds the data bins from `data` if unset, then digitizes and
+counts. Every call digitizes its data; to reuse a digitization, hand it over
+with `set_data(bin, index)` (for example another Histogram's
+`data_flat_index()`), after which the adopted index is used for whatever
+`data` is passed.
+
+Once built, the data bins are reused by every later `compute()`. To bin
+different data afresh with the same parameters, call `hist.reset()`: it
+drops the data and conditioning bins and both indexes but keeps the
+`set_params` parameters, so the next `compute()` rebuilds the bins
+(`unset()` / `unset_data_bins()` drop the parameters too).
+`unset_cond_bins()` drops the conditioning bins, index and groups.
+`get_conditional_bins()` and `conditional_flat_index()` are the conditioning
+side's `get_bins()` and `data_flat_index()`. `compute(data, axes, normalize)`
+with `normalize = true` divides the counts by their total. `Histogram(bin,
+keep_cache)` and `Histogram(bin, cond_bin, keep_cache)` start from given bins
+(shallow copies).
+
+`compute_grouped_counts` (conditional) is the entropy-oriented sibling of `compute()`: it returns a
+sparse integer tally instead of dense histogram tensors, for reductions (e.g. entropy computations)
+that only need count values, and keeps the data digitization (`data_flat_index()`). For the
+unconditional counts alone, tally a digitization with `occupied_counts` (`info/tally.hpp`).
+
+```cpp
+GroupedCounts gc;                     // keep one around and reuse it
+hist.condition_on(cond_data, 0);
+hist.compute_grouped_counts(data, {0}, gc);
+for (size_t g = 0; g < gc.size(); ++g) {               // ascending cond bin
+    for (size_t k = gc.offsets[g]; k < gc.offsets[g + 1]; ++k) {
+        // gc.data_bins[k] (SIZE_MAX = out of range) occurs gc.counts[k] times
+    }
+}
+```
+
+**Supervised merge of categories.** `Bin::optimize(leaf_index, y_index)` sorts a discrete run by the target before cutting it, which is a search over which categories go together. So each group also pays `m_G * log2(m / m_G)` bits for its `m_G` of the `m` leaves, and pure-noise categories stay one group. Many categories can still lose real signal: they are first grouped by frequency into at most `max_bin_count` leaves, without seeing the target.
+
+**The default bin count.** A null `max_bin_count` gives `default_bin_count(N, d)` bins:
+`round(N^(0.8 / d))`, at least 2 and at most 256, for `N` rows and a table of `d` variables, so
+every table holds about `N^0.2` rows per cell. `BinParams::n_table_variables` is `d`: `Entropy`,
+`MutualInformation` and joint KL count it per call, and a `Bin` on its own, the selectors and the
+trees take a pair. A column's type does not depend on `N`: under `DEFAULT_DISCRETE_MAX_DISTINCT` (40) distinct
+values is discrete, however few rows there are. `tests/c++/profile/profile_entropy_accuracy.cpp`
+holds the accuracy tests behind this rule.
+
+The count kernels live in `tally.hpp`, included by `histogram.hpp`.
+Every kernel reads an index's bound from the index itself (`PackedIndex::n_slots()`, see
+[indexing](indexing.md)), so none takes a separate count.
+`tally_cells(group_ids, ids, gc)` is the one way rows become counts of two variables: a dense
+counter when the table is small, else a walk of each group's rows, with cells in one fixed order either way.
+`tally_cells(groups, ids, gc)` is that walk, for rows already grouped; the ids' bound can vastly exceed the
+row count. Its result, `GroupedCounts`, holds the occupied cells in four flat buffers. Asked for
+`cell_ids`, both also give each row's cell as a `PackedIndex` at the width the count of cells
+needs (the dense counter writes it at that width directly).
+One digitization is counted three ways. `count_slots(ids, slots)` is dense: one slot per bin
+plus one for the rows out of range, behind `Bin::tally_index`. The internal
+`info_detail::count_by_bin(ids)` maps each occupied bin to its count (a
+`FlatHashMap<size_t, size_t>`, see [utilities](utilities.md)), behind `Bin::ravel_counts`. `occupied_counts(ids,
+counts, out_of_range)` gives the same counts without the keys, for callers that only read the values.
+The last two count with `count_slots` while `counter_fits(n_bins, n)` (at most about four bins per row),
+and otherwise hash the ids (`info_detail::count_by_bin`) or count them as sparse keys (`occupied_counts`).
+`info_detail::count_sparse_keys(n, key_at, counts, keys)` is that sparse count, for keys far more
+numerous than the rows: the keys are scattered into buckets by a mixed hash (about
+`PARALLEL_GRAIN_BUCKET` keys each) and each bucket is counted in a small table a thread reuses,
+cleared only where touched. It returns the counts (and the keys, asked) in an order fixed by the data
+at any thread count; it keeps no first row and no map, which is what makes it 2.5-4x faster than
+`partitioned_tally` for a caller that needs only counts. `occupied_cell_counts(group_ids, ids, counts)`
+counts a table of two variables the same way: a counter over its cells where one fits, their keys
+`group * (bins + 1) + id` counted sparse past it, no rows grouped (`tally_cells`' walk when that key
+would not fit 64 bits). Its optional `cells_of_group` receives each group's count of occupied cells.
+The same rule numbers joint keys: `info_detail::FirstSeenCodes(bound, n)` gives keys below `bound`
+codes 0, 1, ... in the order they first appear, from a table of `bound` codes while
+`counter_fits(bound, n)`, else a `FlatHashMap`. The selectors' refinements of a conditioning by a pick
+(`a * width + b`, bound `saturating_product(value_bound(a), width)`), their cross-fitted cell tallies,
+and `RecordSimilarityTree`'s root cell counts number their cells this way.
+`Bin::n_bins()` saturates at `SIZE_MAX`,
+which also means the joint index of `ravel_indices` has wrapped around: entropy and
+mutual information then group rows feature by feature instead of trusting it.
+
+`compute_grouped_counts` is the flat form of the conditional tally: one group per
+occupied conditioning bin in ascending order, in four flat buffers instead
+of a hash map per conditioning bin, and written into a caller-owned
+`GroupedCounts` so a hot loop allocates nothing per call. It uses a dense
+(cond × data) grid while that grid is small, and otherwise walks the rows
+grouped by conditioning bin (`group_rows_by_key`, see
+[indexing](indexing.md)); that grouping is memoized per conditioning index,
+so many computes against the same `condition_on` pay for it once.
+Its tally is `tally_cells` (above), the same one `EntropyChain` (behind `Entropy` and
+`MutualInformation`) and `GroupEntropyGapSelector` build their tables with, so a
+`Histogram` count and an entropy over the same bins read the same cells. The conditional
+`compute()` scatters these cells into its dense per-group tensors, so it keys every
+out-of-range conditioning id as `SIZE_MAX` (one entry) and throws on a data index past the bins.
+
+```cpp
+PackedIndexPtr idx = hist.data_flat_index();     // shared_ptr<const PackedIndex>
+other_hist.set_condition(some_bin, idx);                     // share, no copy
+other_hist.set_data(some_bin, idx);                           // data-side twin of set_condition
+```
+
+Digitized indices are shared via `PackedIndexPtr` (an immutable,
+atomically-refcounted `shared_ptr<const PackedIndex>` — each index stored at
+the narrowest width that holds it, see [indexing](indexing.md#packed-per-row-indexes);
+`Bin::ravel_packed(data, axes)` builds one directly, writing single-feature
+bins straight into that width) so the same
+per-sample digitization can be handed to many `Histogram` instances at
+once — e.g. one per feature, all conditioning on a shared column — without
+each one paying an O(n_samples) copy. `set_condition`/`set_data` adopt an
+already-built `Bin` plus its flat index directly, skipping `Bin::build`/
+`ravel` entirely when the caller already has both in hand.
+
+```cpp
+hist.set_condition_groups(group_index, row_groups);   // group_index->n_slots() groups; row_groups optional
+hist.is_conditional();                                          // any conditioning set
+```
+
+`set_condition_groups` conditions on a row grouping instead of on binned
+data: `group_index[row]` is the row's group id in `[0, n_groups)`, and the
+optional shared `row_groups` is the same grouping by rows (see
+`refine_row_groups` in [indexing](indexing.md)), so many histograms can
+tally against it without each re-sorting the rows. No `Bin` is involved —
+the conditional `Bin` is left unset, so test for a conditioning with
+`is_conditional()`.
+
+## `GroupBy` (var-level, `Bin`-backed)
+
+```cpp
+var x = /* values */;
+var y = /* keys */;
+
+GroupBy g(y, x, /*use_exact=*/false);     // or: x.groupby(y, use_exact)
+var counts   = g.count();
+var sums     = g.sum();
+var means    = g.mean();
+var medians  = g.median();
+var variances = g.variance();
+var modes    = g.mode();
+```
+
+`GroupBy`'s constructor matches `keys`'s and `values`'s shapes via
+`findLongestConsecutiveMatch` to infer which axes of `values` are grouped
+per key-row versus which axes of `keys` form the composite key (throws
+`"[GroupBy] incompatible values and keys dimensions"` if no consistent
+match exists). It then builds an internal `Bin` over the key axes:
+
+```cpp
+GroupBy(const var& keys, const var& values, bool use_exact = false);
+GroupBy(const var& keys, const var& values, std::shared_ptr<const Bin> bin);
+```
+
+`use_exact=true` builds the internal `Bin` with `set_exact()` — grouping on
+every distinct key value regardless of cardinality, matching
+`DataFrame::GroupBy` semantics. The default (`use_exact=false`) uses ordinary
+binned grouping (subject to the same cardinality/reservoir behavior as any
+other `Bin`), which is appropriate when keys are effectively continuous or
+too high-cardinality to bin exactly.
+
+The second constructor lets a caller supply an already-built `Bin` (e.g.
+reused across several `GroupBy` calls that share the same keys). `GroupBy`
+takes **shared ownership** of it (not a copy) via the `shared_ptr`, so the
+`Bin` stays alive for as long as this `GroupBy` does even if the caller
+drops its own reference — the constructor still validates that the `Bin` is
+not null, is already built (`bin->stage() >= Bin::Stage::built`) and that its
+feature count matches the key axes.
+
+```cpp
+var GroupBy::apply(const std::function<var&(var&, const var&)>& agg_func);
+```
+
+`apply()` folds each group through `agg_func(acc, item)`: `acc` starts as
+`none`, the group's items arrive in their order in `values`, and the final
+`acc` is the group's result. One thread folds a whole group, so the result
+does not depend on the number of threads; different groups run on different
+threads when `values` is large enough, so `agg_func` must be safe to call
+concurrently on different accumulators. An exception thrown by `agg_func`
+reaches the caller. A step that finishes a result (a sum and a count into a
+mean, say) is applied by the caller to the returned map.
+
+```cpp
+var maxes = g.apply([](var& acc, const var& item) -> var& {
+    if (acc.is_null() || item.greater(acc)) { acc = item; }
+    return acc;
+});
+```
+
+`count()`, `sum()`, `mean()`, `median()`, `variance()`, and `mode()` return a
+`var` map from each group's key value (recovered via `Bin::bin_at`) to its
+aggregated value — not a tensor or `DataFrame`. Each takes `skip_null`
+(default `false`); with it set, missing values (`none` and NaN) are skipped.
+
+**Definition.** A group's result is the `var` reduction over axis 0 of the
+group's items stacked along a new axis 0, with the same `skip_null`:
+`g.sum(skip_null)` gives, per group, `stacked.sum(0, skip_null)` (likewise
+`mean`/`median`/`variance`/`mode`; `count` is the per-position number of
+items, or with `skip_null` of present values). With 1-D values each item is a
+scalar and the result a scalar. With N-D values each item is a slice and
+every aggregation is **per position**, shaped like one item: a `none` inside
+a row is skipped (or, with `skip_null=false`, propagated) at its own position
+only.
+
+```cpp
+var keys   = make_vector({var(0), var(0), var(0)});
+var values = make_vector(make_vector(var(1), none), make_vector(var(2), var(5)),
+                         make_vector(var(4), var(1))).to_tensor();
+GroupBy g(keys, values);
+g.sum(true);     // {{0}: [7, 6]}      == values.sum(0, true)
+g.sum(false);    // {{0}: [7, none]}
+g.count(true);   // {{0}: [3, 2]}
+```
+
+Two paths compute it. The groups themselves (each one's rows and key) are
+built once, at construction, from `Bin::ravel_indices` of the keys. When
+`values` is a plain 1-D tensor, a fast path gathers the values once in group
+order and reduces each group as a typed range (`data_detail::reduce_groups`;
+variance is the per-group std squared; `count` reads the group sizes). Otherwise
+(N-D values, a list, a view) the values are read as a tensor with the
+matched axes merged into one, and each group is `take()`n along that axis
+and reduced over it with the `var` axis reduction — the definition above,
+literally. Neither goes through `apply()`.
+
+```cpp
+GroupBy var::groupby(const var& keys, bool use_exact = false);   // convenience: x.groupby(y)
+```
+
+### Not the same type as `DataFrame::GroupBy`
+
+This `GroupBy` is unrelated to the nested `DataFrame::GroupBy` class
+documented in [`dataframe.md`](dataframe.md), beyond sharing a name and an
+`exact` grouping concept. Differences worth keeping straight:
+
+| | `variate::GroupBy` (this page) | `DataFrame::GroupBy` |
+|---|---|---|
+| Operates on | raw `var` tensors (`keys`, `values`) | a `DataFrame`'s named columns |
+| Grouping mechanism | `Bin` (binned by default; `use_exact=true` for hash-like exact grouping) | always exact hash map on row values |
+| Aggregation API | `apply()` / `count()` / `sum()` / `mean()` / `median()` / `variance()` / `mode()` | `agg({{col, op}, ...})` / `count()`, more ops (`min`, `max`, `std`, `first`, `last`) |
+| Result type | `var` map: key -> aggregate | `DataFrame`: key columns + `"<col>_<op>"` columns |
+
+Use `DataFrame::GroupBy` when working with a `DataFrame`; use
+`variate::GroupBy` (or `Histogram`/`Bin` directly) when working with
+raw `var` tensors, especially when the grouping needs `Bin`'s
+approximate/streaming behavior for high-cardinality or continuous keys.
+
+## Gotchas worth knowing
+
+- `Bin::build`/`tally_chunk`/`optimize` are staged (`Stage` enum) and most
+  read-side methods assume a specific minimum stage; calling `ravel`/
+  `locate`/`tally_chunk`/`optimize()` before `build()` will hit
+  a precondition check rather than silently returning garbage. `optimize()`
+  before `tally_chunk()` does not throw: with all weights 0 it merges nothing.
+- **A `Bin` copy is shallow.** Sub-bins, intervals and value sets are shared
+  through `shared_ptr`, so `optimize`/`merge`/`extend` on a copy also change
+  the original. Use `Bin::clone()` for an independent copy, e.g. before a
+  supervised `optimize` of bins that are reused elsewhere. The per-feature
+  resolved type and scale stay shared in a clone.
+- Exact numeric value counts are kept natively, keyed by (dtype, value bits),
+  not in a `var` map. Quantile edges are bit-identical to the old `var`-map
+  implementation, and continuous columns build about 3× faster. The one
+  visible difference: a value seen first as `-0.0` is reported as `0` in a
+  discrete bin, since the two compare equal.
+- The reservoir-based fallback is an **approximation** — once a feature's
+  cardinality exceeds the cap, `numeric_value_counts`/
+  `discrete_value_counts` are dropped, so exact per-value counts are no
+  longer available for that feature; only the reservoir-derived estimate
+  is. This is the tradeoff that keeps memory bounded for
+  effectively-unbounded value ranges.
+- `PackedIndexPtr` sharing across instances assumes the shared
+  data truly is the same underlying data; `set_data`/`set_condition` are
+  trusted unconditionally (no validation): after `set_data`, a compute uses
+  the adopted index for whatever `data` it is passed.
+- `GroupBy(keys, values, std::shared_ptr<const Bin>)` validates the external
+  bin's feature count against the key axes and takes shared ownership of
+  it, so a `Bin` passed this way can no longer dangle out from under a live
+  `GroupBy` (fixed; the constructor previously took a bare `const Bin&`
+  with a documented-but-unenforced "must outlive this" contract).

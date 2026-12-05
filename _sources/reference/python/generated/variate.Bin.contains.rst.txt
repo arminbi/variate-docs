@@ -1,0 +1,6 @@
+﻿variate.Bin.contains
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.contains

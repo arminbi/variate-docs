@@ -1,0 +1,6 @@
+﻿variate.MaxMutualInformationSelector.entity\_id\_candidates
+===========================================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: MaxMutualInformationSelector.entity_id_candidates

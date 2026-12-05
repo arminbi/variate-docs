@@ -1,0 +1,6 @@
+﻿variate.MaxMutualInformationSelector.score
+==========================================
+
+.. currentmodule:: variate
+
+.. automethod:: MaxMutualInformationSelector.score

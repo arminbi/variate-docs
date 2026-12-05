@@ -1,0 +1,1667 @@
+# Gradient-Boosted Decision Trees
+
+Headers: `c++/include/variate/ml/loss.hpp`, `c++/include/variate/ml/tree_model.hpp`,
+`c++/include/variate/ml/boosting_objective.hpp`, `c++/include/variate/ml/constrained_objective.hpp`,
+`c++/include/variate/ml/ratio_constrained.hpp`, `c++/include/variate/ml/precision_constrained.hpp`,
+`c++/include/variate/ml/recall_constrained.hpp`, `c++/include/variate/ml/fbeta.hpp`,
+`c++/include/variate/ml/gbm.hpp`, `c++/include/variate/ml/tailored_logistic.hpp`,
+`c++/include/variate/ml/p_classification.hpp`, `c++/include/variate/ml/cascade_boosted_trees.hpp`,
+`c++/include/variate/ml/temporal_gbm.hpp`, `c++/include/variate/ml/periods.hpp`,
+`c++/include/variate/ml/metrics.hpp`, `c++/include/variate/ml/calibration.hpp`
+Sources: the matching `.cpp` files under `c++/src/variate/ml/`
+
+A gradient-boosted decision tree stack built on `var`/`DataFrame`/`Bin`: a
+pluggable Newton-boosting loss (`LossFunction`), a single split tree
+(`DecisionTreeBaseLearner`), and a multi-round ensemble
+(`GradientBoostedTrees`). Ported from a Python reference implementation
+(`DecisionTreeBaseLearner` in an external `pysql`-based project) — only the
+tree-learner concept was kept; query-string filters, multiprocessing, and the
+`pysql`-specific objectives (fscore, R@P) were dropped in favor of `Bin`-based
+splits and a small, extensible `LossFunction` hierarchy.
+
+## `LossFunction` — the pluggable objective
+
+```cpp
+class LossFunction {
+public:
+    virtual void gradients(const var& y, const var& y_pred,
+                           std::vector<double>& grad, std::vector<double>& hess) const = 0;
+    virtual double loss(const var& y, const var& y_pred) const = 0;
+    virtual void check_labels(const var& y) const;          // default: no check
+    virtual std::string name() const = 0;                   // the objective keyword, make_loss's inverse
+    virtual var params_to_var() const;                      // its parameters (make_loss(name, params) rebuilds it)
+    virtual var predict_proba(const var& y_pred) const;     // default: throws
+};
+```
+
+`y`/`y_pred` are `var` (matching how they arrive from a `DataFrame` column),
+but `grad`/`hess` come back as plain `std::vector<double>`, not `var`. This
+is deliberate: grad/hess are read scattered and repeatedly inside a tree's
+split search (`grad[row]`, once per feature per node), where a `var`
+element's ~32-byte boxing and variant-unbox cost would directly tax the hot
+loop. `var` is the right type at the API boundary (one O(n) extraction per
+`fit()` call); raw doubles are the right type for the loop that actually
+dominates runtime — the same "box at boundaries, compute in raw types
+internally" split `compact_tile_reduce.hpp` uses elsewhere in the library.
+
+Five concrete losses:
+
+| Loss | Use case | Gradient / hessian |
+|---|---|---|
+| `SquaredLoss` | Regression | `grad = y_pred - y`, `hess = 1` |
+| `LogisticLoss` | Binary classification (`y_pred` pre-sigmoid) | `grad = w(sigmoid(y_pred) - y)`, `hess = max(w p(1-p), hessian_floor)`; `w = (1-y) + pos_weight*y` (pos_weight for positives, 1 for negatives; soft labels `y` in [0, 1] allowed) |
+| `SoftmaxLoss` | Multiclass classification | one-vs-rest Newton approx: `grad_k = p_k - 1{y=k}`, `hess_k = max(p_k(1-p_k), hessian_floor)` |
+| `TailoredLogisticLoss` (`tailored_logistic.hpp`) | Binary, with extra emphasis on part of the score range | `LogisticLoss`'s `grad` / `hess` times `psi(y_pred)`, rescaled so the total Hessian equals `LogisticLoss`'s -- see below |
+| `PClassificationLoss` (`p_classification.hpp`) | Binary, top-of-ranking push (Ertekin & Rudin 2011) | `top`: `grad = -y e^-F + (1-y) e^(nu F)`, `hess = y e^-F + (1-y) nu e^(nu F)`; `bottom` mirrors it; `predict_proba = sigmoid((1+nu) F)` |
+
+`LogisticLoss` and `SoftmaxLoss` take their parameters at construction and keep them
+immutable (the loss is shared by an ensemble, its copies and its trees):
+
+```cpp
+struct LogisticLossParams { double hessian_floor = 1e-12; double pos_weight = 1.0; };
+struct SoftmaxLossParams  { double hessian_floor = 1e-12; };
+
+auto loss = std::make_shared<LogisticLoss>(LogisticLossParams{1e-12, 3.0});   // pos_weight 3
+GradientBoostedTrees gbm(params, loss);
+```
+
+`PrecisionConstrainedLossParams`, `RecallConstrainedLossParams` (both through `RatioConstrainedLossParams`)
+and `FBetaLossParams` derive from `LogisticLossParams`, so the constrained
+losses share `hessian_floor` and `pos_weight`, and with the constraint inactive their gradients are
+exactly `LogisticLoss`'s. `LogisticLoss::loss()` (inherited by both) is the same `w`-weighted
+cross-entropy, summed and divided by N -- what the gradients optimize -- so monitoring and early
+stopping follow it (with `pos_weight` 1 it is the plain mean cross-entropy). Each row's term is
+computed from the margin as `y softplus(-F) + (1 - y) softplus(F)` -- exactly `softplus(-F)` for a
+positive and `softplus(F)` for a negative -- overflow-free and unclamped, so a confidently wrong row
+costs about `|F|` rather than a capped constant, and a confidently right one keeps its tiny loss
+(`softplus(-40)` ~ 4.25e-18) instead of rounding to 0.
+
+Each loss parameter struct has a `validate()` its loss's constructor calls (so `make_loss()`, the
+keyword path and `from_var` check too), throwing `StringException` naming the parameter:
+`hessian_floor` finite and >= 0, `pos_weight` finite and > 0 (LightGBM's `scale_pos_weight`),
+`penalty_weight` and `ce_weight` finite and >= 0, `pr_min` / `re_min` in [0, 1], `beta` finite and
+> 0. `ConstrainedScheduleParams::validate()` (called by the constrained objectives' constructors and
+`set_schedule()`) requires `lr_decision_th`, `lr_lagrange_multiplier`, `lr_half` (and F-beta's
+`lr_fbeta_target`) finite and >= 0, and both temperatures finite and > 0; `dual_step_every >= 1` is
+still checked at `fit()`, only for schedules that take dual steps.
+
+### `TailoredLogisticLoss`: proper losses with a prediction-dependent emphasis
+
+Every proper loss is a mixture of cost-weighted misclassification losses (Schervish; Buja, Stuetzle
+& Shen 2005); composed with the logistic link its Newton gradient is `(p - y) * psi(z)`, where the
+**emphasis** `psi` depends on the current margin `z` only. `psi == 1` is `LogisticLoss`; any other
+`psi >= 0` is still proper (the population minimizer is still the posterior), and only moves where a
+finite model puts its error. `TailoredLogisticLoss` implements
+
+```
+psi(z) = p^a (1-p)^b * gate(z) + kernel_weight * exp(-(z - logit(kernel_center))^2 / (2 kernel_width^2))
+gate(z) = sigmoid(gate_sharpness * (z - logit(gate)))          (1 when gate_sharpness == 0)
+grad = scale * w (p - y) psi,   hess = max(scale * w p(1-p) psi, hessian_floor)      (Fisher Hessian)
+scale = sum w p(1-p) / sum w p(1-p) psi       (total Hessian = LogisticLoss's: lambda_l2 keeps its strength)
+```
+
+```cpp
+struct TailoredLogisticLossParams : LogisticLossParams {
+    double a = 0, b = 0;                                      // Beta tilt towards high / low p
+    double kernel_weight = 0, kernel_center = 0.5, kernel_width = 1.0;   // logit-space bump
+    double gate = 0.5, gate_sharpness = 0;                    // soft gate (0 = off)
+};
+TailoredLogisticLossParams tp;
+tp.kernel_weight = 10; tp.kernel_center = 0.97; tp.kernel_width = 0.5;
+GradientBoostedTrees gbm(params, std::make_shared<TailoredLogisticLoss>(tp));
+```
+
+`loss()` reports the proper loss itself (tabulated once in logit space). On the isFraud benchmark
+(`tests/c++/profile/profile_gbm_targeted_loss_compare.cpp`; 12 split / seed runs, paired bootstrap) a
+kernel with `kernel_weight` 10, `kernel_width` 0.5, centered 0.5 logit units above the margin where
+validation precision reaches 0.9, gave +0.0036 test AP over logistic as a single model (significant in
+8/12 runs, never worse) and is `CascadeBoostedTrees`' default head. Beta tilts (`a`, `b`), a kernel
+aimed at the high-recall end, and the soft gate did not beat logistic; nor did `PClassificationLoss`.
+
+`GradientBoostedTrees::fit` validates every label set (train, valid, test) once through
+`LossFunction::check_labels` and throws on a bad label: `LogisticLoss` requires every `y` finite
+and in [0, 1] (`TailoredLogisticLoss` inherits that check), `PrecisionConstrainedLoss`, `RecallConstrainedLoss`, `FBetaLoss` and `PClassificationLoss` exactly 0 or 1. The other losses don't check.
+
+`SoftmaxLoss` **is** a `LossFunction` (not a separate hierarchy) even though
+class `k`'s probability depends on every class's margin, not just its own —
+what would otherwise require an extra `n_classes` parameter is instead read
+directly off `y_pred.shape()[1]`, since `y_pred` for `SoftmaxLoss` must be a
+`{n_samples, n_classes}` tensor (throws if it isn't 2-D). `grad`/`hess` come
+back row-major, same flattened layout: sample `i` class `k` at
+`i * n_classes + k`.
+
+```cpp
+static std::vector<double> SoftmaxLoss::softmax_rows(const std::vector<double>& y_pred,
+                                                      size_t n_samples, size_t n_classes);
+```
+
+Numerically-stable (max-subtraction) row-wise softmax, exposed as a public
+static helper since both `gradients()`/`loss()` and `GradientBoostedTrees::predict_proba()`
+need it.
+
+## `BoostingObjective` — what the ensemble optimizes
+
+`GradientBoostedTrees` boosts a `BoostingObjective`: the loss (immutable, shared with every tree),
+and -- for objectives beyond a plain loss -- everything else that objective owns: its training
+schedule, its learned state (a decision threshold, a Lagrange multiplier, ...), its per-iteration
+history and its own save/load. Each child holds all of it:
+
+```
+BoostingObjective                    boosting_objective.hpp
++-- StandardObjective                any plain loss (squared / logistic / softmax)
++-- ConstrainedObjective             constrained_objective.hpp: warmup, temperature anneal,
+    |                                extragradient lookahead tree, tree centering, decision_th /
+    |                                dual steps, ConstraintPathHistory
+    +-- RatioConstrainedObjective      ratio_constrained.hpp: the shared count-ratio constraint engine
+    |   |                              (RatioConstrainedLossParams, RatioConstrainedScheduleParams)
+    |   +-- PrecisionConstrainedObjective  precision_constrained.hpp: PrecisionConstrainedLossParams,
+    |   |                                  PrecisionConstrainedLoss
+    |   +-- RecallConstrainedObjective     recall_constrained.hpp: RecallConstrainedLossParams,
+    |                                      RecallConstrainedLoss
+    +-- FBetaObjective                 fbeta.hpp: FBetaLossParams, FBetaLoss, FBetaScheduleParams,
+                                       fbeta_target, FBetaPathHistory
+StandardObjective
++-- TemporalObjective                temporal_gbm.hpp: state-space (random-walk) leaves per time period
+```
+
+The boosting loop calls the objective's hooks each iteration: `gradients`, then one tree per class
+(`post_process_tree` on each, `rank1`/`rank1_split` handed to them), the margin update,
+`update_state`, then `record_history` and the loss monitoring (margins less `margin_shift()`), and
+`print_verbose`. `prepare` validates the objective's settings against the fit and resets its state
+unless resuming. The objective reaches the trees only through `BoostingContext` (the per-fit data
+sets, margins, the current `iteration` and tree services `fit_tree` / `predict` / `center_tree`,
+plus `leaf_index(tree)` -- each training row's leaf id -- and `set_leaf_value(tree, id, value)`, which
+rewrite a grown tree's leaves).
+
+```cpp
+GradientBoostedTrees a(params);                                    // params.objective's defaults
+GradientBoostedTrees b(params, std::make_shared<LogisticLoss>(lp)); // a plain loss -> StandardObjective
+GradientBoostedTrees c(params, PrecisionConstrainedObjective(pc, schedule));   // copied into the model
+c.objective();                                                     // the model's own (stateful) objective
+c.objective_as<PrecisionConstrainedObjective>().path_history();   // throws for another type
+```
+
+A constrained loss passed on its own (`std::make_shared<PrecisionConstrainedLoss>(pc)`) is boosted
+with its objective's default schedule.
+
+## `DecisionTreeBaseLearner` — one split tree
+
+```cpp
+struct TreeParams {
+    enum class HistogramMode { local, global };   // see below
+
+    size_t max_depth = 5, max_leaves = 16, min_data_in_leaf = 100;
+    double min_split_gain = 0.01, min_child_weight = 1.0, lambda_l2 = 1.0;
+    double feature_fraction = 1.0, bagging_fraction = 1.0;  // per-fit() subsampling
+    double learning_rate = 0.1;
+    BinParams bin_params;  // each feature's Bin parameters (histogram.md); null = inferred / defaults,
+                           // per-feature vectors/maps index the DataSet's columns; see Gotchas below
+    HistogramMode histogram_mode = HistogramMode::local;
+    SplitCriterion split_criterion = SplitCriterion::gradient_gain;  // see below
+    EntropyEstimator entropy_estimator = EntropyEstimator::miller_madow;  // weighted_entropy only; see below
+    bool post_prune = false;                                  // see Pruning below
+    int64_t seed = -1;                                        // <0 = clock-seeded; see below
+};
+
+DecisionTreeBaseLearner tree(TreeParams{}, std::make_shared<SquaredLoss>());
+tree.fit(DataSet(X, y));              // X: DataFrame, y: var — grows one tree
+var pred = tree.predict(X);           // this tree's contribution alone (leaf value * learning_rate)
+```
+
+Growth is depth-first (a `std::vector` used as a LIFO stack, mirroring the
+Python reference's `deque.pop()`), bounded by `max_leaves`/`max_depth`/
+`min_data_in_leaf`, with `feature_fraction`/`bagging_fraction` subsampling
+applied once per `fit()` call. Splits are found via the standard XGBoost/
+LightGBM-style regularized gain:
+
+```
+gain = 0.5 * (GL^2/(HL+lambda) + GR^2/(HR+lambda) - G^2/(H+lambda))
+```
+
+accepted only if `gain > min_split_gain` (a real gate — the Python
+reference had this parameter but never wired it up), and only if both
+children clear `min_data_in_leaf` (row count) **and** `min_child_weight`
+(sum of `hess`, XGBoost's complementary check — matters most for losses
+like `LogisticLoss` where a confidently-predicted row's `hess` shrinks
+toward 0, so a leaf can pass the row-count floor while carrying almost no
+statistical weight). `min_child_weight` applies only to
+`SplitCriterion::gradient_gain`: `weighted_entropy` never sees hessians, so
+under them only `min_data_in_leaf`, `max_leaves` and `max_depth` limit node
+growth (same in local and global histogram modes).
+
+### `seed`: reproducible subsampling
+
+`seed` fixes both subsampling draws. The default `-1` seeds them from the
+clock, so an unseeded tree bags different rows on every `fit()`; any value
+`>= 0` makes `fit()` reproducible for a given `(X, params)`.
+
+The constructor derives **two independent streams** from that one seed — two
+`DefaultRNG`s seeded via `std::seed_seq{seed, 0}` and `{seed, 1}` — one for
+`feature_fraction`, one for `bagging_fraction`. This matters: a single shared
+stream would leave the row shuffle at a different position depending on
+whether the feature shuffle ran at all (it is skipped when
+`feature_fraction >= 1.0`) and on how many draws it consumed (proportional to
+`X`'s column count). With separate streams, changing `feature_fraction` or
+adding a column to `X` cannot silently change which rows get bagged. Note
+that seeding two generators with the *same* integer would instead make them
+produce the identical sequence — hence the distinct `seed_seq` tags.
+
+Only `DefaultRNG::generator()` is used here, and the stream of its shaped
+draws is built lazily (see [`utilities.md`](utilities.md)), so each tree
+carries two `std::mt19937_64`, not four.
+
+`GradientBoostedTrees` offsets the base seed by each tree's position
+(`round * n_classes + k`), so a seeded ensemble is reproducible as a whole
+while every tree still subsamples differently — seeding alone would otherwise
+collapse stochastic boosting into the same rows and features every round.
+
+### `DataSet`: the fit/evaluation input
+
+Every `fit`/`fit_stump`/`fit_from_gradients`/`fit_stump_from_gradients` (and
+`GradientBoostedTrees::fit`/`threshold_at`) takes a `DataSet`: features `X` plus
+optional targets `y`. `X` is either a `DataFrame` or a raw `var` + `feature_axes` —
+the same `feature_axes` convention as `MinEntropySelector::select` (`info_theory.md`):
+`feature_axes` names the axis/axes of `X` to treat as individual features. `y` is one
+or more target columns, each `X.height()` long (checked at construction):
+
+| `y` argument | Targets |
+|---|---|
+| `var y` | one (typically 1-D labels) |
+| `var y, target_axes` | one per position along `target_axes` (same convention as `feature_axes`: `{1}` on an `{n, d}` tensor gives `d` targets) |
+| `Series y` | one |
+| `DataFrame y` | one per column |
+
+```cpp
+DataSet train(X, y);                    // X: DataFrame
+DataSet train_v(Xv, feature_axes, y);   // Xv: var (e.g. a {n_features, n_samples} tensor)
+DataSet unlabeled(X);                   // no y: enough for fit_from_gradients under gradient_gain
+train.n_targets(); train.target(0);     // target count / i-th target
+train.y();                              // the single target; throws on none or more than one
+tree.fit(train_v);
+var pred = tree.predict(Xv, feature_axes);   // predict* still take X directly
+```
+
+Fitting and `threshold_at` take a single target through `y()`.
+
+**Ownership.** An `X` or `y` passed as a named object is **borrowed**, with no copy, and
+must outlive the `DataSet`. One passed as a temporary is **moved in and kept**, so a named
+`DataSet` built from temporaries is safe:
+```cpp
+DataSet train(X, y);                                  // both borrowed: X and y must outlive train
+DataSet train2(load_frame(), column(labels));         // both kept (moved, not copied)
+DataSet train3(X, Series(make_labels(), "y"));        // X borrowed, y kept
+```
+Copies of a `DataSet` share what it keeps. Targets gathered out of a `var y` along
+`target_axes` are always owned copies.
+
+A `DataSet` can also carry a per-row starting margin (XGBoost's `base_margin`):
+
+```cpp
+DataSet train(X, y);
+train.set_base_margin(stage1.predict_raw(X));   // {n} (or {n, n_classes}); empty = none
+gbm.fit(train);                                 // boosting starts from it instead of zeros
+```
+
+`fit` starts that set's margins (train, valid or test) from it, and the ensemble's
+`DataSet`-taking evaluations (`threshold_at`, `miss_attribution`) add it to the trees' sum.
+`predict_raw(DataFrame)` never sees it — the caller adds it back. A wrong length throws.
+
+The training set can also carry per-row weights (`sample_weight`):
+
+```cpp
+DataSet train(X, y);
+train.set_weight(w);                            // {n}, finite, >= 0, not all zero; empty = all ones
+gbm.fit(train, &valid);
+```
+
+`fit` multiplies each row's gradient and Hessian by its weight, so leaf values, the initial
+mean/stump iteration and `min_child_weight` see weighted sums; `min_data_in_leaf` still counts rows
+and the reported train/valid/test losses stay unweighted. An integer weight is the same as repeating
+the row that many times when the histogram bins do not change (tested). Weights apply to the
+training set only (a weighted valid/test set throws) and need a plain-loss objective: the
+constrained objectives' set-level counts would stay unweighted, so they throw.
+`CascadeBoostedTrees::fit(X, y, X_valid, y_valid, weight)` gives each stage its rows' weights.
+
+A `DataSet` can also carry each row's time, an input like `y` (needed by `segment_periods` and
+`TemporalBoostedTrees`, ignored by everything else):
+
+```cpp
+train.set_time(t);              // var {n}; or a Series, or a one-column DataFrame (more columns throw)
+train.time();                   // empty = none
+```
+
+Times are finite numbers on any scale (e.g. days); a wrong length throws when they are read.
+
+`DataSet` is also a small column-source facade over `X`, exposing
+`column(size_t index)`/`n_features()`/`height()`/`name(size_t index)` — it either
+wraps a `const DataFrame&` (columns read via `DataFrame::column(size_t)`, an O(1)
+positional lookup) or a `const var&` (columns read the same zero-copy way
+`MinEntropySelector` reads them: `compact_feature_columns` for a compact 2-D numeric
+tensor, falling back to `axis_begin`/`valueAt` otherwise). Every internal split/growth
+function is written against `DataSet`, not `DataFrame`, so the DataFrame and
+var paths share one implementation — only column identity (name vs. positional index)
+differs. `_features`/`this->features()` accordingly split into two vectors:
+`_feature_indices` (`std::vector<size_t>`, always populated) and `_feature_names`
+(`std::vector<std::string>`, populated with real names for a DataFrame-fit tree, empty
+strings for a var-fit tree).
+
+A var-input `compact_feature_columns` call is **not** zero-copy in the strict sense —
+it still does one O(rows×cols) pass to materialize each feature into its own compact
+buffer (the same cost a `DataFrame`-wrapper approach would pay), but it avoids two
+things a naive "wrap X in a `DataFrame`" adapter would cost: (1) the extra full deep
+copy `DataFrame`'s by-value `var` constructor pays before splitting columns out, and
+(2) promoting a compact tensor to boxed `var` (a mutable `TensorView`'s construction
+calls `flattenData()`, which promotes) — an aliasing/view-based `DataFrame` column would
+force exactly that promotion, which was surveyed and rejected as a design (see
+`docs/cpp/design/` and the compact-storage notes throughout this file's Gotchas
+section) precisely because it inflates a compact numeric column ~4x and kills every
+compact fast path downstream.
+
+`GradientBoostedTrees::fit()` receives one `DataSet` and builds ONE per `predict_raw()`
+call, then (via a `friend` relationship into `DecisionTreeBaseLearner`'s private
+`_fit_from_gradients`/`_predict`) reuses it across
+every iteration's trees — a fresh `DataSet` per tree would otherwise pay
+that O(rows×cols) materialization once per tree instead of once per `fit()` call.
+
+`predict(const var&, feature_axes)` works on a tree fitted from **either** a
+`DataFrame` or a `var` — `TreeSplit::feature_index` is always populated at fit time,
+regardless of input kind. The caller's column order at predict time must match what
+`fit()` saw (`df.columns()` order for a DataFrame-fit tree); there is no name to
+cross-check a var input against, so a mismatch is silently wrong rather than a thrown
+error.
+
+### How splits are represented: `TreeSplit` + `Bin`, not query strings
+
+The Python reference represented a split as a pair of eval-able strings
+(`"df['col'] <= 3.2"` / a matching `mvel` string). This C++ port instead
+bins the feature via `Bin` (see [`histogram.md`](histogram.md)) and records
+which of that `Bin`'s bins route left:
+
+```cpp
+struct TreeSplit {
+    std::string feature;        // column name; empty when fitted from a raw var
+    size_t feature_index;       // positional index into the fit-time source; always set
+    bool is_categorical;
+    Bin bin;
+    std::vector<size_t> left_bins;   // bin indices routed to the left (pass) child
+    bool route_left(const var& value) const;   // Bin::Locator::locate(value) + O(1) left-bin mask
+    // the same sides for rows of a compact column, read off its typed storage with no var
+    std::vector<size_t> dictionary_positions(const Bin::Locator::CompactColumn& column) const;
+    void route_left(const Bin::Locator::CompactColumn& column, const size_t* dictionary_positions,
+                    const size_t* rows, size_t m, size_t* positions, uint8_t* is_left) const;
+};
+```
+
+**Prediction reads typed columns, a block of rows at a time.** `predict` /
+`predict_leaf` read each compact split column's storage once a call
+(`Bin::Locator::CompactColumn`), of any kind: numeric of any dtype (bool
+included), numeric with missing values (null, NaN, +-inf), and dictionary
+strings with or without missing values. Each block of rows then goes down the
+tree together: at a node, all the rows reaching it are located in one typed
+loop (`Bin::Locator::locate_rows`) -- a number through the bin edges or the
+exact discrete lookup, a missing value through the positions of none and NaN
+the split's locator resolved when it was built, a string through a
+per-dictionary-entry table -- and its left rows, then its right ones, go on to
+its children. These are the lookups `Bin` bins compact rows with at fit time,
+so the same sides. A node on a numeric column costs nothing to set up; a
+node on a dictionary column is tabulated (one locate per entry) when its
+entries are no more than the rows expected to reach it -- the predicted rows
+times the share of the training rows the node held -- the point past which the
+table would cost more than the rows it serves; otherwise its rows, like a
+classic column's, go through `route_left(const var&)`. Both routes give the same side
+(`tests/c++/ml/test_tree_predict_typed_route.cpp`: compact columns of every
+kind against classic copies, rows on every threshold, small and large batches,
+at 1, 6 and 18 threads).
+
+This works uniformly for numeric and categorical features because `Bin`
+already auto-detects both, and both reduce to the same search: continuous
+bins are stored in ascending value order (a bin-index prefix is a
+value-range prefix), while categorical bins are sorted by Newton score
+`G/H` — the well-known optimal 1-D partition for an additive objective, the
+same approach LightGBM's categorical handling relies on. A feature's `Bin`
+can also be mixed — `Bin::_build_continuous_bin` appends a discrete tail
+when a nominally-continuous column also holds non-numeric values —
+so bins are classified individually per leaf (`Bin::is_continuous()`/
+`is_discrete()`) rather than from the feature's first bin: continuous bins
+keep their value-ordered position and only the discrete tail is sorted by
+`G/H`. Either way, the best split is one prefix scan over the resulting
+ordered per-bin gradient/hessian sums — `_find_best_split_feature` under
+`HistogramMode::local`, or `_search_split_from_bin_derivative_sums` (given
+already-built `BinDerivativeSums`) under `::global`; both share the same
+scan logic. `TreeSplit::is_categorical` is true whenever the winning feature
+had any discrete bins (pure or mixed).
+
+`TreeSplit::describe()` returns the human-readable bin descriptors (interval
+or category set per bin, and which side each was routed to) for inspection.
+
+### `histogram_mode`: local (adaptive) vs. global (fixed) bin edges
+
+- **`local`** (default): every node rebuilds its candidate feature's `Bin`
+  from scratch, fitted only to that node's own row subset. Adaptive to each
+  subset, but a bin index means a different value range/set at every node.
+- **`global`**: each selected feature's `Bin` is built exactly once (in
+  parallel across features), from the tree's full bagged row set, before
+  growing starts; every node then just digitizes its rows against that fixed
+  structure (no rebuild). A bin index means the same value range/set
+  everywhere in the tree, which is what lets `_grow_global` use **derivative-sum
+  subtraction**: at each split, only the smaller child's sums are built
+  by a real ravel+accumulate scan (`_build_bin_derivative_sums`); the larger child's
+  sums are derived as `parent - small` (`BinDerivativeSums`,
+  `subtract_bin_derivative_sums`) instead of rescanning it. Counts subtract exactly; the
+  grad/hess sums carry both sides' rounding, so a bin the larger child holds no row of is
+  set to exactly 0, as a scan would give (otherwise that residue reaches the categorical
+  scan's `grad / hess` ordering and places empty categories arbitrarily). Row routing still needs one
+  ravel of the winning feature per node (subtraction gives per-bin sums, not
+  per-row bin assignment), but every other feature's sums at every
+  non-root node come from either a scan (small child) or a subtraction
+  (large child), never both.
+
+  **Shared across a `GradientBoostedTrees` fit.** Bins depend on `X`, not on the
+  gradients, so every tree of a GBM would rebuild identical bins. `GradientBoostedTrees::fit` instead builds them once
+  (`DecisionTreeBaseLearner::_build_shared_bins`, lazily on the first non-stump
+  tree) and lends them to every tree through `_fit_from_gradients(..., shared_bins)`.
+  The shared `SharedBins` also holds each feature's **per-row bin index**
+  (`PackedBinIndex`, an alias of `PackedIndex` built by `Bin::ravel_packed`), so the root/small-child sums (`_build_bin_derivative_sums`,
+  `_build_bin_class_counts`) and the winning-feature routing
+  (`_sample_bin_indices`) become array lookups by row id instead of a per-node
+  gather + `Bin::ravel_indices`. Each feature's index is stored at the narrowest
+  of `uint8`/`uint16`/`uint32`/`size_t` that holds *its* `n_bins()` plus the
+  out-of-range marker (decided per feature at
+  build time, so it follows `max_bin_count` and high-cardinality categoricals),
+  costing about `rows x features x width` bytes for the duration of one `fit()`
+  (~230 MB for 590k rows x 392 features at one byte). The bins are shared with
+  `bagging_fraction < 1` too: they then come from every row rather than each tree's
+  bag (as LightGBM bins its `Dataset` once, before bagging), so a bagged GBM tree can
+  differ from a standalone tree fit on the same bag. With `histogram_mode = local`, or a
+  standalone `DecisionTreeBaseLearner`, each tree builds its own bins (from its own,
+  possibly bagged, rows) and uses the gather + ravel path; without bagging the trees grown
+  are identical either way.
+
+At `max_depth == 1` the root's own row set coincides with the set `global`
+bins are built from, so the two modes agree exactly on the single split made
+there; they can diverge on deeper splits, where `local` re-adapts bin edges
+to each shrinking subset and `global` does not.
+
+### `split_criterion`: gradient_gain vs. weighted_entropy
+
+```cpp
+enum class SplitCriterion { gradient_gain, weighted_entropy };
+```
+
+- **`gradient_gain`** (default): the `G^2/(H+lambda)` Newton score described above. The only
+  mode driven by `grad`/`hess`, so the only one usable for regression or a custom
+  `LossFunction`.
+- **`weighted_entropy`**: classic ID3/C4.5-style split search — at each candidate cut, maximizes
+  the information gain about the label, `H(y|parent) - weighted(H(y|left), H(y|right))`, ignoring
+  `grad`/`hess` for split search entirely (leaf values still come from the Newton step,
+  unchanged). Requires `y` to be 1-D in-range integer class labels — same contract as
+  `SoftmaxLoss::gradients` (see Gotchas). Its gain is exactly `0` once a node is label-pure, so
+  growth naturally stops there (subject to `min_split_gain`).
+
+`weighted_entropy` scans a per-bin, per-class tally
+(`BinClassCounts`, the entropy analog of `BinDerivativeSums`) rather than derivative
+sums, but reuses the same `local`/`global` `histogram_mode` machinery — under `::global`, a node's
+`BinClassCounts` are derived from its parent's by subtraction, exactly like
+`BinDerivativeSums`. `fit()`/`fit_from_gradients()` take the labels from the `DataSet`'s `y`
+automatically (see below) — no separate labels argument is needed at the `fit()` call site.
+
+`entropy_estimator` picks how `weighted_entropy` estimates a node's entropies from its
+counts (see `EntropyEstimator` in [info_theory](info_theory.md#estimators)). Deep nodes are
+small samples, where the plug-in estimate overstates information gain and so favors splits on
+noise; the default, `miller_madow`, corrects its first-order bias. `plugin` is the historical,
+uncorrected estimate (the default before this field's default changed — set it explicitly to
+reproduce older trees); `jackknife`, `chao_shen` and `nsb` are the alternatives, with
+`K = n_classes` for `nsb`. `gradient_gain` ignores it. The field is saved with the model; models saved before it existed load as `plugin`,
+which is what they were fit with.
+
+### Pruning: `post_prune` and `cost_complexity_pruning_path()`
+
+`min_split_gain` (the default, `post_prune = false`) is a **greedy** gate:
+each node's own split is rejected on the spot if its gain doesn't clear the
+threshold, so a locally weak split that would have enabled a strong split
+beneath it (e.g. an XOR-shaped feature interaction, where a split on either
+feature alone has ~zero gain) is never found in the first place.
+
+```cpp
+TreeParams params;
+params.post_prune = true;
+```
+
+`post_prune = true` defers the gate: growth uses `-infinity` as the gain
+threshold (still bounded by `max_depth`/`max_leaves`/`min_data_in_leaf`/
+`min_child_weight`), then a bottom-up pass (`_prune_post_order`) collapses
+any split whose stored `gain` fell below `min_split_gain` once **both** its
+children are themselves leaves, recursing upward — so a chain of weak
+splits collapses fully, but a weak split that enabled a strong one beneath
+it survives, since its children aren't leaves at collapse time. This
+mirrors XGBoost's "prune after growth" behavior. `max_leaves` is still a
+growth-time budget under `post_prune`, so the final leaf count can end up
+*below* it if pruning removes leaves the budget was spent growing.
+
+```cpp
+DataFrame path = tree.cost_complexity_pruning_path();
+// columns: alpha, n_leaves, total_cost -- one row per weakest-link prune step
+```
+
+Reporting-only, sklearn-style weakest-link (Breiman) pruning path over a
+**clone** of the fitted tree — never modifies `tree` itself, and doesn't
+select or apply an alpha. Each `TreeSplit::gain` already equals
+`R(parent-as-leaf) - (R(left) + R(right))` under the same `G^2/(H+lambda)`
+score used to fit it, so a subtree's total cost-reduction telescopes to the
+sum of `split.gain` over its internal nodes — the path needs only the
+already-fitted tree, no grad/hess. At each step the globally weakest
+internal node (smallest `gain_sum / (n_leaves - 1)` over its own subtree)
+collapses; `alpha` is non-decreasing across rows and the last row always
+has `n_leaves == 1`. A node whose own amortized alpha is smaller than
+either child's collapses its *entire* subtree in one step, so rows are not
+guaranteed to drop `n_leaves` by exactly 1 each — unlike `post_prune`,
+which only ever collapses one weak split at a time from the bottom.
+`cost_complexity_pruning_path()` is deliberately just the diagnostic: unlike
+real CART, there's no validation-driven alpha selection wired in, since a
+single boosted-ensemble tree's own training loss isn't the right thing to
+minimize against held-out data the way `lambda_l2`/`min_split_gain`/
+shrinkage already are.
+
+`cost_complexity_pruning_path()` throws if the tree was grown with
+`weighted_entropy`: its `split.gain` does not
+telescope into an additive `R(parent) - R(children)` cost the way the
+`G^2/(H+lambda)` score does, so weakest-link pruning has no well-defined cost
+sequence to compute for it.
+
+### Low-level entry points for a multi-tree driver
+
+```cpp
+DecisionTreeBaseLearner& fit_from_gradients(const DataSet& data,
+                                            const std::vector<double>& grad,
+                                            const std::vector<double>& hess,
+                                            const RankOneHessian* rank1 = nullptr,
+                                            bool use_rank1_split = false);
+DecisionTreeBaseLearner& fit_stump_from_gradients(const DataSet& data,
+                                                  const std::vector<double>& grad,
+                                                  const std::vector<double>& hess);
+```
+
+`fit()`/`fit_stump()` derive `grad`/`hess` from the tree's own `_loss` then
+delegate to these.
+
+`rank1` (optional, `loss.hpp`) describes a Hessian of the form `diag(hess) + a * u u^T`,
+with `hess` holding only the diagonal remainder. When it is active (`a != 0`, `u` of
+length `data.height()`), the leaf values are the exact Newton step against it instead of
+`-G/(H + lambda_l2)`. Over the leaves that Hessian is `K + a U U^T` (`K_l = H_l + lambda_l2`,
+`U_l` = sum of `u` over leaf `l`), solved in O(leaves) by Sherman-Morrison after growth
+(and after `post_prune`):
+
+```
+v = v0 - (U/K) * a (U . v0) / (1 + a * sum_l U_l^2/K_l),     v0 = -G/K
+```
+
+With `use_rank1_split` the splits are also scored with it: a split's gain is the exact change of
+the coupled objective `1/2 [sum_l G_l^2/K_l - a S1^2 / (1 + a S2)]` over the whole current
+tree (`S1 = sum_l G_l U_l/K_l`, `S2 = sum_l U_l^2/K_l`), so it depends on the leaves already
+grown, not only on the node being split. This needs `HistogramMode::global` with
+`SplitCriterion::gradient_gain` (it throws otherwise) and adds a per-bin sum of `u` to each
+node's histograms. Inside `GradientBoostedTrees` this is driven by
+`RatioConstrainedScheduleParams::hessian` (below). `GradientBoostedTrees` (below) calls them directly with
+an **already-computed** grad/hess column — the point being that
+`SoftmaxLoss::gradients()` must be called once per round for *all* K classes
+together (each class's gradient depends on every class's current margin),
+not K separate times.
+
+`grad`/`hess` must have length `data.height()`. `data`'s `y` (the class labels) is
+required (a single 1-D target of in-range integer class labels, same
+contract as `SoftmaxLoss`) when `split_criterion` is `weighted_entropy`;
+ignored (`data` may carry no `y`) for
+`gradient_gain`. `n_classes` is inferred once, from the full column, as
+`max(y) + 1` — fixed for the whole tree, so a `BinClassCounts` tally
+stays a consistent size at every node. Both `fit()` and
+`GradientBoostedTrees::fit()` pass their `DataSet` (and so its `y`) through
+unconditionally (ignored unless an entropy criterion is set), so no caller
+going through the public `fit()` APIs needs to do anything special to use
+an entropy criterion.
+
+```cpp
+DataFrame tree.tree_to_dataframe();
+```
+
+Flattened node table (`node_depth`, `node_index`, `parent_index`,
+`left_child`, `right_child`, `is_leaf`, `split_feature`, `split_feature_index`,
+`split_gain`, `value`, `count`, `condition`) — one row per node, for inspection.
+`count` is the node's training rows; save/load keeps it (a tree saved before
+counts were saved loads with `count` 0).
+`split_feature` is `none` for a var-fit tree's internal nodes (no name to give);
+`split_feature_index` is always populated for a valid split.
+
+`condition` is the node's root-to-node path as a SQL boolean condition —
+each ancestor split's rule, ANDed together (`none` at the root). It folds
+per column rather than concatenating raw ancestor clauses: repeated numeric
+bounds on the same column collapse to one tightened range (`"2 <= x < 5"`,
+not `"x < 5 AND x >= 2"`; bins are half-open `[a, b)`, so a value equal to a
+split threshold goes right, exactly as `predict` routes it), and categorical `IN`/`NOT IN` constraints on the
+same column intersect/accumulate across ancestors. A column can carry both
+kinds of bins at different depths (a numeric column can fall back to a
+discrete bin once too few distinct values remain), so both a numeric range
+clause and a categorical clause can appear (ANDed) for the same column.
+
+## `GradientBoostedTrees` — the multi-round ensemble
+
+```cpp
+struct BoostingParams {
+    size_t num_iterations = 100;      // boosted rounds AFTER the initial mean round
+    size_t n_classes = 1;             // 1 = regression/binary; >1 = multiclass
+    size_t early_stopping_rounds = 0; // 0 = disabled; > 0 requires a valid DataSet (fit() throws without one)
+    double early_stopping_min_delta = 0.0; // a round only counts as improvement if valid loss
+                                            // drops by more than this (LightGBM's early_stopping_min_delta)
+    bool is_verbose = false;             // print per-round train/valid loss to stderr during fit()
+    std::string objective = "squared";   // the loss keyword (make_loss): "squared", "logistic", "softmax",
+                                         // "precision_constrained", "recall_constrained", "fbeta",
+                                         // "tailored_logistic", "p_classification"
+    TreeParams tree_params;
+};
+// The two-argument ctors overwrite params.objective with the given objective's / loss's keyword.
+// An objective's own knobs (loss parameters, schedule) live on the objective, not here.
+
+GradientBoostedTrees gbm(BoostingParams{}, std::make_shared<SquaredLoss>());
+gbm.fit(DataSet(X, y));
+var margins = gbm.predict_raw(X);     // {n_samples}, or {n_samples, n_classes} for multiclass
+```
+
+```cpp
+GradientBoostedTrees& fit(const DataSet& train,
+                          const DataSet* valid = nullptr,
+                          const DataSet* test = nullptr,
+                          bool use_warm_start = false);
+```
+
+`fit` takes `DataSet`s (see "`DataSet`" above); each one passed must carry a single
+target, and a `valid`/`test` without `y` throws. `predict_raw`/`predict_proba` each have a
+`(const var& X, const std::vector<int>& feature_axes, ...)` overload, mirroring
+`DecisionTreeBaseLearner`'s predict. A var-X `DataSet` is addressed by column index, so
+`train`, `valid` and `test` must share the same feature layout. Internally,
+`GradientBoostedTrees` uses ONE `DataSet` per `fit()`/`predict_raw()` call
+(via a `friend` relationship into `DecisionTreeBaseLearner`) and reuses it across every
+round's trees, rather than re-deriving it per tree.
+
+**Round 0** is a "mean" round: one single-leaf stump per class, at **full
+weight** (`learning_rate = 1.0` regardless of `tree_params.learning_rate`)
+— the Newton-step baseline. **Rounds 1..num_iterations** each grow one real
+tree per class from the objective's `gradients` (the loss's `gradients(y, y_pred, ...)`) called **once** per
+round (not once per class): for `n_classes == 1` this returns a single
+length-`n_samples` column exactly as `SquaredLoss`/`LogisticLoss` always
+did; for multiclass it returns the `{n_samples, n_classes}` matrix
+`SoftmaxLoss` produces, sliced one column per tree. The boosting loop itself
+never branches on which loss it holds — `n_classes` (from `BoostingParams`)
+is the only thing that determines whether margins are a vector or a matrix.
+
+```cpp
+var proba = gbm.predict_proba(X);
+```
+
+Applies the loss's `predict_proba` (`sigmoid` for `LogisticLoss` and its constrained subclasses,
+`softmax` for `SoftmaxLoss`) to `predict_raw()`'s output less the objective's `margin_shift_at`;
+throws for a loss with no probabilistic interpretation (`SquaredLoss`).
+
+```cpp
+DataSet valid(valid_X, valid_y);
+gbm.fit(DataSet(X, y), &valid);     // enables per-round validation tracking + early stopping
+gbm.n_iterations();                       // rounds actually trained, INCLUDING round 0
+gbm.best_iteration();                 // round index (0 = mean round) with lowest validation loss
+const EvaluationHistory& h = gbm.evaluation_history();
+h.train_loss;                         // one entry per trained round
+h.valid_loss;
+var partial = gbm.predict_raw(X, /*max_iterations=*/5);  // mean round + first 5 boosted rounds only
+```
+
+Early stopping breaks the loop once `round - best_iteration >=
+early_stopping_rounds`, where a round only counts as the new best if its
+validation loss beats the previous best by more than
+`early_stopping_min_delta` (0.0 = any improvement counts, the default).
+The validation loss is summed in fixed blocks (`core_detail::blocked_sum`), so
+its bits, and therefore `best_iteration`, do not depend on the thread count.
+`early_stopping_rounds > 0` with no validation set throws (as LightGBM) rather than training
+every round. When verbose, the stop prints `Early stopping, best iteration is: [N]
+valid_loss=...` to stderr.
+
+`predict_raw`/`predict_proba`'s default (`max_iterations == 0`) depends on
+whether early stopping fired: if it didn't, every trained round is summed;
+if it did, only rounds up to `best_iteration()` are — mirroring LightGBM's
+`predict()` defaulting to `best_iteration_` once early stopping has
+triggered. Pass `max_iterations` explicitly to override either default (e.g. to
+sum every trained round despite early stopping, XGBoost's
+`best_ntree_limit`-style behavior). Before `fit()`, every prediction method (`predict_raw`,
+`predict_proba`, `predict_leaf`, `threshold_at`, `miss_attribution`, `feature_importance`) throws,
+as `DecisionTreeBaseLearner::predict` does.
+
+```cpp
+DataSet test(test_X, test_y);
+gbm.fit(DataSet(X, y), nullptr, &test);   // test independent of valid
+gbm.evaluation_history().test_loss;                  // one entry per trained round
+gbm.evaluation_history().test_precision;             // NaN where precision/recall don't apply
+gbm.evaluation_history().test_recall;
+```
+
+`test` is evaluated every round regardless of
+`early_stopping_rounds` (which only ever looks at `valid`).
+Precision/recall come from the raw margin: binary (`n_classes == 1`, `LogisticLoss` and its
+subclasses) is `counts_at(y, margin, decision_th())`, i.e. `margin > decision_th()` (0 for a plain
+loss; precision 1 when nothing is predicted, `NaN` for a test set with no positives); multiclass
+(`SoftmaxLoss`) is `macro_precision_recall`: `argmax` per row, macro-averaged over classes. Any
+other loss (e.g. `SquaredLoss`/regression) gets `NaN` for both — only
+`evaluation_history().test_loss` applies there. When `BoostingParams::is_verbose` is set,
+all three test-set values print to stderr alongside `train_loss`/`valid_loss`
+each round.
+
+```cpp
+DataFrame nodes = gbm.trees_to_dataframe();
+```
+
+Flattens every tree in `gbm.get_trees()` (`[iteration][class]`) into one
+combined node table: `iteration` and `tree_index` (the `[iteration][class]`
+position) followed by `tree_to_dataframe()`'s own columns (`node_depth`,
+`node_index`, `parent_index`, `left_child`, `right_child`, `is_leaf`,
+`split_feature`, `split_feature_index`, `split_gain`, `value`, `count`,
+`condition`). Builds the combined columns directly off each tree's node data
+(via a shared private helper) rather than concatenating one `DataFrame` per
+tree, so the per-tree frames are never materialized.
+
+### Leaf indices and miss attribution
+
+```cpp
+var leaf  = tree.predict_leaf(X);   // {n} size_t: the leaf node id each row lands in
+var leaves = gbm.predict_leaf(X);   // {n, n_iterations * n_classes}, column iteration * n_classes + class
+var same   = gbm.predict_leaf(DataSet(X));   // the DataSet overload (var X + feature_axes too)
+```
+
+Node ids match `tree_to_dataframe()` / `trees_to_dataframe()`'s `node_index`, and
+`predict_leaf` resolves `max_iterations` exactly like `predict_raw`. A leaf's
+`value * learning_rate` is that tree's contribution to the row's margin.
+
+```cpp
+ThresholdPoint op = gbm.threshold_at(DataSet(X, y), std::nullopt, /*recall=*/0.8);
+MissAttribution a = gbm.miss_attribution(DataSet(X, y), op.threshold, 0, /*repick_threshold=*/true);
+```
+
+Binary only. Answers "which trees, and which leaves inside them, cause the precision/recall misses
+at this operating point" (predict positive when margin > `threshold`, a raw margin on
+`threshold_at`'s scale). The margin is a sum over trees, so every number is exact for the fitted
+ensemble: it says what happens to each row when one tree's contribution (or one leaf's) is
+removed. That is not a refit — boosting is sequential, so the tables locate the misses rather
+than predict a retrained model. The mean iteration (0) has no splits and is left out.
+
+- `a.baseline` — `counts_at` at `threshold` on the full ensemble.
+- `a.trees` — one row per boosted iteration: `harm_fp` / `harm_fn` (the tree's push in the
+  wrong direction summed over fp / fn rows), `rescued_fp` / `rescued_fn` (errors that become
+  correct without the tree), `broken_tp` / `broken_tn` (correct rows that become wrong), and
+  `delta_precision` / `delta_recall` (after removal minus baseline at the same threshold; `> 0`
+  means the tree costs that metric). With `repick_threshold`, also `repicked_delta_precision`:
+  the threshold is re-picked on the ablated margins at the baseline recall (one `threshold_at`,
+  i.e. a sort of the rows, per tree), which is the fairer comparison for a ranking metric.
+- `a.leaves` — the same columns per `(iteration, node_index)` leaf holding at least one row,
+  plus `contribution`, `count`, `tp` / `fp` / `fn` / `tn` and the leaf's root-to-leaf SQL
+  `condition`. A tree's counts are exactly the sums of its leaves'.
+- `a.rows` — one row per fp / fn: `row`, `label`, `margin`, `gap` (margin − threshold), `outcome` (`fp` / `fn`), `harm`,
+  `n_harmful_trees`, and the tree pushing hardest the wrong way (`worst_iteration`,
+  `worst_contribution`).
+
+It is one pass per tree over the rows (no `n x T` matrix is materialized).
+`tests/c++/profile/profile_gbm_miss_attribution.cpp` applies it to two models side by side.
+
+### Feature importance
+
+```cpp
+DataFrame fi  = tree.feature_importance();          // one tree
+DataFrame gfi = gbm.feature_importance();           // summed over the ensemble
+DataFrame gfi10 = gbm.feature_importance(10);       // first 10 boosted iterations only
+```
+
+LightGBM-style split/gain importance, columns `feature`, `feature_index`,
+`split` (number of splits on the feature), `gain` (sum of those splits'
+`split.gain`), sorted by `gain` descending. Every sampled feature gets a row,
+with zeros if it was never split on. `gain` is in the units of the tree's
+`split_criterion` (Newton gain for `gradient_gain`, an entropy reduction for
+`weighted_entropy`). The ensemble version's `max_iterations` resolves exactly like
+`predict_raw`'s (0 = every iteration, or `best_iteration()` after early
+stopping). Both fields are serialized, so importance works on a loaded model.
+Both methods share the `FeatureImportance` tally class (`tree_model.hpp`).
+
+```cpp
+DataFrame pi = gbm.permutation_importance(X, y, "roc_auc", /*n_repeats=*/5, /*seed=*/0);
+```
+
+Shuffles one column of `X` at a time (`n_repeats` times each, seeded
+`std::mt19937_64`) and records `baseline_score - permuted_score`. Columns
+`feature`, `importance_mean`, `importance_std` (population std over repeats),
+sorted by `importance_mean` descending. `scoring` is `"loss"` (the model's own
+loss on raw margins, negated), `"roc_auc"` or `"average_precision"` (both on
+`predict_proba`, so logistic/softmax only). `X` is never modified: the working
+frame shares its columns and swaps in one shuffled column at a time. The
+model-agnostic version lives in `metrics.hpp`:
+
+```cpp
+DataFrame pi = permutation_importance(X, y,
+    [&](const DataFrame& f) { return model.predict(f); },        // PredictFunction
+    [](const var& yt, const var& yp) { return roc_auc_score(yt, yp); },  // ScoreFunction, higher = better
+    5, 0);
+```
+
+### Classification curves and scores (`metrics.hpp`)
+
+```cpp
+DataFrame pr  = precision_recall_curve(y_true, y_score);  // [class,] threshold, precision, recall, tp, fp
+DataFrame roc = roc_curve(y_true, y_score);               // [class,] threshold, fpr, tpr, tp, fp
+double auc = roc_auc_score(y_true, y_score);
+double ap  = average_precision_score(y_true, y_score);
+```
+
+Unweighted sklearn semantics. The shape of `y_score` selects the mode:
+
+- **1-D `{n}`, binary.** `y_true != 0` is the positive class.
+- **2-D `{n, K}`, multiclass one-vs-rest.** `y_true` holds integer labels in
+  `[0, K)`, and class `k` is scored by column `k` (for example
+  `gbm.predict_proba(X)`). Curves stack per class behind a leading `class`
+  column. The scalar scores are the macro (unweighted) mean over classes.
+
+Curves have one row per distinct score, sorted by threshold descending. A row's
+counts cover the rows with `score >= threshold`, and the curve is led by a
+`threshold = +inf` row where nothing is predicted positive (precision = 1 by
+sklearn's convention). ROC keeps collinear points: this is sklearn with
+`drop_intermediate=False`. The precision/recall curve is sklearn's reversed
+into descending-threshold order.
+
+- `roc_auc_score` is the trapezoidal area under the ROC curve.
+- `average_precision_score` is `sum (R_i - R_{i-1}) * P_i`, a step integral
+  with no interpolation.
+
+**Operating points.** `threshold_at` picks one point of the binary
+precision/recall curve (`y_score` must be 1-D):
+
+```cpp
+ThresholdPoint p = threshold_at(y_true, y_score, 0.9, std::nullopt);  // target precision 0.9
+// p.threshold, p.precision, p.recall, p.tp, p.fp, p.meets_target
+ThresholdPoint g = gbm.threshold_at(DataSet(X_valid, y_valid), 0.9, std::nullopt);  // on gbm.predict_raw(X_valid)
+ThresholdPoint c = counts_at(y_test, gbm.predict_raw(X_test), g.threshold);   // apply it elsewhere
+// every ThresholdPoint: threshold, precision, recall, tp, fp, fn, meets_target
+```
+
+- **Precision only:** the highest-recall point with precision `>=` the target. The
+  leading `+inf` point (predict nothing) always qualifies, so a result always exists.
+- **Recall only:** the highest-precision point with recall `>=` the target. The last
+  point (recall 1) always qualifies.
+- **Both:** the highest-recall point that meets both targets. If none does, the point
+  nearest `(target precision, target recall)` in Euclidean distance, with
+  `meets_target = false`.
+
+A tie on the ranked quantity goes to the point that is better on the other one. The
+counts are for predicting positive when `score > threshold`: the reported threshold is the
+largest `double` below the chosen curve row's score (`std::nextafter(score, -inf)`), so it
+selects exactly that row's `score >= curve threshold`, and is applied the same way as a model's
+`decision_th`. `precision_recall_curve` itself keeps the scores as thresholds. It throws when neither
+target is given, a target is outside `[0, 1]`, or `y_score` is 2-D.
+`GradientBoostedTrees::threshold_at(data, precision, recall, max_iterations = 0)`
+(`data` a `DataSet` with a single target; `X` a `DataFrame` or `var` + `feature_axes`)
+scores `data`'s `X` with `predict_raw`, so its threshold
+is a raw margin, on the same scale as `decision_th`. It is for binary models only
+(`n_classes == 1`).
+
+`counts_at(y_true, y_score, threshold)` evaluates a given threshold instead of choosing one:
+the counts for predicting positive when `score > threshold`, which needn't be a curve point.
+A threshold above every score predicts nothing (precision 1, recall 0). Its `meets_target`
+is always `true`, and its `threshold` is the one passed in. It is binary only and throws on a
+`NaN` threshold.
+
+`macro_precision_recall(y_true, y_score)` is the multiclass counterpart for a `{n, K}` `y_score`:
+each row predicts its `argmax` class, and precision/recall are macro-averaged over the `K`
+classes (a class never predicted, or never present, counts as 0). It throws on a non-2-D
+`y_score`, a length mismatch or a label that is not an integer in `[0, K)`.
+
+**Errors.** Each function throws on:
+
+- a length mismatch or empty input
+- a `NaN` score or label
+- a non-integer or out-of-range multiclass label
+- a class with no positives, or, for ROC and AUC, a class with no negatives
+
+### Drift between two windows (`drift_report`, `metrics.hpp`)
+
+```cpp
+DriftOptions o;                  // max_bin_count = 10, n_permutations = 100, estimator = miller_madow, seed = 0
+DriftReport r = drift_report(X_ref, y_ref, model.predict_raw(X_ref),
+                             X_new, y_new, model.predict_raw(X_new), o);
+r.period;    // measure, value, null_mean, excess, p_value
+r.features;  // feature, covariate, covariate_p, class_conditional, ..., model_relative, model_relative_p
+```
+
+It stacks the reference window's rows (`T = 0`) on the new window's (`T = 1`) and measures
+drift as mutual information with the window label `T`, in bits. Each feature `X`, the binary
+label `Y` (`y != 0` is positive) and the score `S` are cut into codes by a `Bin` learned on the
+**pooled** rows of both windows: `max_bin_count` quantile bins for a numeric column, discrete bins for
+strings and low-cardinality columns. `NaN` and null each get a missing bin of their own.
+
+| Column | Quantity | Non-zero when |
+|---|---|---|
+| period `I(S;T)` | `I(S;T)` | the score's distribution moved (needs no labels) |
+| period `I(Y;T)` | `I(Y;T)` | the positive rate moved (prior shift) |
+| period `I(Y;T\|S)` | `I(Y;T\|S)` | `P(y \| s)` moved: the score's calibration drifted |
+| `covariate` | `I(X;T)` | `P(x)` moved (covariate shift) |
+| `class_conditional` | `I(X;T\|Y)` | `P(x \| y)` moved |
+| `concept` | `I(Y;T\|X)` | `P(y \| x)` moved, for `X` alone. A shift in other features, or in the prior, can also move it. |
+| `model_relative` | `I(Y;T\|S,X) - I(Y;T\|S)` | `> 0`: the calibration drift is concentrated in `X`'s bins. `< 0`: it is explained by a change in `X`'s mix within score bins. |
+
+With equal window sizes, `I(Z;T)` is the Jensen-Shannon divergence between the two windows'
+distributions of `Z`. Unequal sizes weight it by the window shares, so compare values across
+runs only at equal sizes.
+
+Each value is reported as its **excess** over the mean of `n_permutations` shuffles of `T`.
+The Mersenne Twister generator is seeded with `seed`, so results are reproducible. The p-value
+is `(1 + #null >= observed) / (1 + n_permutations)`. Because the bins come from the pooled rows,
+every shuffle sees the same bins, the permutation test is exact, and swapping the two windows
+gives the same values. With `n_permutations = 0`, the excess is the value itself and the
+p-value is `NaN`.
+
+- **Labels and scores are optional.** Pass null `var()`s as both windows' `y` to get only the
+  label-free measures (`I(S;T)`, `covariate`). Pass null for both scores to skip the `S`-based
+  ones.
+- **The score must be out of sample on both windows.** On rows the model was fitted on,
+  `P(y | s)` differs from unseen rows even without drift, and `I(Y;T|S)` reads that as drift.
+  Use held-out rows of the training period, or validation data, as the reference.
+- **A prior shift moves the label-based measures too.** By Bayes' rule a change in the positive
+  rate changes `P(y | x)` and `P(y | s)`. To see drift beyond the prior, subsample one window's
+  positives (or negatives) to the other window's rate before calling `drift_report`: a pure prior
+  shift then leaves `I(Y;T|S)` at zero.
+
+**Errors.** It throws on:
+
+- a window with no rows
+- a length mismatch between a window's `X`, `y` and score
+- `X_new` missing a column of `X_ref`, or having extra columns
+- labels or scores given for only one window
+- a `NaN` label
+
+### Probability calibration (`calibration.hpp`, metrics in `metrics.hpp`)
+
+```cpp
+PlattCalibrator platt;
+platt.fit(margin_cal, y_cal);                       // margins the model was NOT fitted on
+var p = platt.predict_proba(model.predict_raw(X));  // calibrated P(y = 1)
+
+PriorShiftCalibrator shift{BetaCalibrator()};       // wraps a copy of any calibrator
+shift.fit(margin_cal, y_cal);                       // prior_ref = the calibration rows' positive rate
+shift.set_prior(shift.estimate_prior(margin_new));  // EM on the new window's unlabeled margins
+var p_new = shift.predict_proba(margin_new);
+
+CalibrationGate g = calibration_gate(margin_ref, y_ref, margin_new, y_new);   // max_bin_count = 10, alpha = 0.05
+g.remedy;   // "none" | "prior_shift" | "affine" | "refit"
+```
+
+A `Calibrator` maps raw margins (the log-odds scale of `predict_raw`) to calibrated
+probabilities. Every calibrator takes `fit(margin, y, weight = var())`: labels exactly 0/1, both
+classes present, optional non-negative weights. Fit it on held-out margins (for example half of
+the validation set), never on training margins. The smooth calibrators (Platt, Beta, prior shift) do not change the ranking,
+so AP, ROC AUC and the recall at a cutoff are unchanged; `IsotonicCalibrator` is a step function
+whose flat steps tie margins that were apart, so those can move a little. All of them change the probabilities, and with
+them anything read off a probability, such as an estimated precision.
+
+| Calibrator | Map | Use it when |
+|---|---|---|
+| `PlattCalibrator` | `sigmoid(a + b m)` | the margin is already close to log-odds (logistic GBDT) |
+| `BetaCalibrator` | `logit p = a ln s - b ln(1 - s) + c`, `s = sigmoid(m)`, `a, b >= 0` | the two tails are distorted differently (tailored or constrained heads) |
+| `IsotonicCalibrator` | the weighted least-squares non-decreasing fit, interpolated | the distortion is not sigmoid-shaped and there are enough rows |
+| `PriorShiftCalibrator` | `logit p_base + logit prior - logit prior_ref` | only the class prior moved (see the gate) |
+
+- **Platt and beta** fit by maximum likelihood on Platt's smoothed targets (positives
+  `(N+ + 1) / (N+ + 2)`, negatives `1 / (N- + 2)`), so separable data still gives finite
+  parameters. Both throw on constant margins. Beta fixes a negative `a` or `b` at 0 and refits
+  the other, so the map stays monotone.
+- **Isotonic** pools tied margins, then adjacent violators. It interpolates linearly between the
+  knots (`knots_x()`, `knots_y()`) and clips outside them. It can output exactly 0 or 1.
+- **Prior shift** is exact when the windows share the likelihood ratio
+  `p(m | 1) / p(m | 0)`, even if the margin's distribution moved. `estimate_prior` is
+  the Saerens-Latinne-Decaestecker EM: the maximum-likelihood prior of an unlabeled window under
+  that assumption.
+
+**The gate.** `calibration_gate` cuts the pooled margins of both windows into `max_bin_count` quantile
+bins and fits four nested logistic models of `y` on (bin `k`, window `t`):
+
+| Model | New window's log-odds | Remedy |
+|---|---|---|
+| `none` | `l_k` (one calibration) | keep the calibrator |
+| `prior_shift` | `l_k + c` | `PriorShiftCalibrator` with the new prior |
+| `affine` | `l_k + c + d m_k` (`m_k` = the bin's mean margin) | refit Platt on the new window |
+| `refit` | its own `l_k` | refit (isotonic) on the new window |
+
+Their log-likelihood gaps, in bits per row, split the plug-in `I(Y;T|S)` of the binned margin
+exactly: `i_yts = delta_prior + delta_slope + delta_shape`. It is the same value `drift_report`
+gives with the `plugin` estimator. `p_none`, `p_prior_shift` and `p_affine` are G-test
+p-values (`2 N ln2` times the gap to `refit` is approximately `chi2(df)`) of "this model fits as
+well as `refit`". `remedy` is the first model with `p >= alpha`. `mde` is the smallest
+post-shift residual the `prior_shift` test detects at `alpha`, which tells you whether a
+non-significant result means "no change" or "too few rows to tell". Bins whose pooled rows are
+all one class carry no information and are left out of the models.
+
+The gate needs labels for both windows. In production, run it on the last labeled pair of
+windows; if it says `prior_shift`, apply `estimate_prior` to the next, unlabeled window.
+
+**Metrics** (`metrics.hpp`, unweighted, `y != 0` is positive):
+`log_loss` (nats, `p` clipped to `[1e-15, 1 - 1e-15]`), `brier_score`,
+`calibration_curve(y, p, n_bins = 10, binning)` (columns `bin`, `count`, `mean_predicted`,
+`fraction_positive`, non-empty bins only) and `expected_calibration_error` (the count-weighted
+mean of `|fraction_positive - mean_predicted|`). `CalibrationBinning::uniform` cuts `[0, 1]` into
+equal widths. `CalibrationBinning::quantile` uses `Bin`'s quantile bins of a continuous column (at
+most `n_bins`, tie-aware equal counts: tied probabilities stay together, and a probability holding a
+bin's share of the rows gets a bin of its own), the definition the trees and the drift report bin
+with; prefer it for rare positives, where uniform bins put almost every row in the first bin.
+
+**Errors.** Calibrators throw on an empty input, a length mismatch, a `NaN` margin, labels
+other than 0/1, a single class, negative weights, `predict_proba` before `fit`, and
+`set_prior` outside `(0, 1)`. The gate also throws on fewer than 3 bins and `alpha` outside
+`(0, 1)`. The metrics throw on probabilities outside `[0, 1]` and `n_bins == 0`.
+
+### Precision-constrained boosting (`objective = "precision_constrained"`)
+
+Binary only. Minimizes cross-entropy subject to `precision(margin > decision_th) >= pr_min`,
+where `decision_th` is a threshold learned alongside the trees. `PrecisionConstrainedLoss`
+(a `LogisticLoss` subclass, so `loss()`, early stopping and `predict_proba` are sigmoid
+cross-entropy -- on `F - decision_th`) supplies the math;
+`PrecisionConstrainedObjective` runs the schedule and owns the state.
+
+With `W_i = pr_min*(1-y_i) - (1-pr_min)*y_i` and `h_i = sigmoid(temperature*(F_i - decision_th))`,
+the smoothed constraint is `C = sum(W_i h_i) / P <= 0` (P = the positive count; N if there are
+none). Each tree fits the gradient and diagonal Hessian of the augmented Lagrangian, scaled by P
+so the constraint is on the same per-row scale as the CE gradients:
+
+```
+J = sum_i w_i CE_i + P * (lagrange_multiplier * C + penalty_weight/2 * max(0, C)^2)      (w_i = pos_weight for positives, 1 for negatives)
+```
+
+(`CE_i` on `F_i - decision_th` in the constrained phase, on `F_i` during warmup.) Dividing by P
+rather than N keeps C O(1) instead of O(P/N) (about 1e-3 on rare-positive data), so the dual
+ascent and the penalty act at `lr_lagrange_multiplier`/`penalty_weight` of order 1;
+`path_history().constraint`/`exact_constraint` are on this scale.
+
+**CE on `F - decision_th`.** In the constrained phase the CE is taken on `F_i - decision_th`
+instead of `F_i`, which adds `-mean_i(w_i (p_i - y_i))` (with `p_i = sigmoid(F_i - decision_th)`)
+to `g_th`. Otherwise `decision_th` would appear only in the constraint, so its gradient would be
+exactly zero whenever the constraint is slack, and the degenerate "predict nothing" end (TP = FP =
+0, C = 0) would be feasible. This way CE's intercept condition pins the threshold (the cutoff is
+p = 0.5 of `sigmoid(F - decision_th)`), and the constraint moves it only as far as needed. The
+reported train/valid/test losses (so early stopping), `predict_proba` and the "loss"
+permutation-importance score use `F - decision_th`; keep `center_trees` on so `decision_th` stays
+the model's only bias. When the constraint is slack the cutoff stays at CE's calibrated point
+rather than the highest-recall feasible threshold: this is a precision floor.
+
+Options (`use_proxy_lagrangian` is on by default, with `lr_lagrange_multiplier` 1; `surrogate` defaults
+to `sigmoid`):
+
+- **`surrogate`.** `sigmoid` (default) uses `h_i` for both FP and TP. `softplus_fp` replaces each
+  negative's `h_i` with the convex upper bound `softplus(1 + x_i) >= [x_i >= 0]`,
+  `x_i = temperature*(F_i - decision_th)`, so every negative above the threshold keeps a constraint
+  gradient (the sigmoid's vanishes outside a band of width about `1/temperature`). It is looser:
+  negatives within about `1/temperature` below the threshold are also charged.
+- **`use_proxy_lagrangian`** (default on). Both dual steps use the exact (hard-threshold) constraint
+  instead of the smoothed one (Cotter et al. 2019, proxy-Lagrangian). A wide smoothing band (low
+  temperature) biases the smoothed C upward, which otherwise keeps the multiplier growing after the
+  exact constraint holds. The penalty's strength `penalty_weight * max(0, C)` and its curvature
+  gate `[C > 0]` use the exact C as well; the smoothed C only supplies the gradient direction.
+
+**Temperature.** The default is a fixed, low `temperature` 2 (no annealing). The sigmoid's
+gradient only reaches rows within about `1/temperature` of `decision_th`. When the temperature
+annealed from 5 to 50, that band shrank from about 700 to 90 of 96k training rows on the fraud
+benchmark. Trees, which are fit on every row, kept raising `C`, and train precision fell as the
+multiplier rose. At `temperature` 2 the trees lower `C` and the constraint is met on the training
+rows. The price is a smoothed `C` well above the exact one, so the multiplier keeps growing after
+the exact constraint holds.
+
+By default (`hessian = diag`) the Hessian keeps only the diagonal: the quadratic penalty's
+off-diagonal `g_i g_j` terms would make it dense. It is floored at `hessian_floor`, because the
+constraint curvature `(1 - 2h_i)` can be negative. That penalty Hessian is exactly rank 1,
+`(penalty_weight/P) [C > 0] g g^T` with `g_i = P dC/dF_i`, and a tree moves whole leaves together,
+so within a leaf the true penalty curvature can be up to (leaf size) times its diagonal.
+`hessian` selects how the constrained-phase trees (including the lookahead tree) use it:
+
+- `diag` (default): only the diagonal, folded into the per-row Hessian.
+- `rank1_leaf`: splits as `diag`, then leaf values solved exactly against diagonal + rank 1
+  (`fit_from_gradients`' `rank1`, above).
+- `rank1_split`: `rank1_leaf`'s leaf values, plus splits scored by the exact change of the
+  coupled objective (`rank1_split` above; needs `tree_params.histogram_mode = global` and
+  `split_criterion = gradient_gain`, checked at `fit`).
+
+The rank-1 modes act only while the penalty is active (`C > 0`); otherwise every mode grows the
+same trees. Centring (`center_trees`) is still a shift applied after the leaf solve. On the fraud
+benchmark (`tests/c++/profile/profile_gbm_precision_constrained_compare.cpp --hessian all`) no mode was
+clearly better: at the default settings `rank1_split` tied `diag` and `rank1_leaf` was slightly
+worse, and at large `lr_lagrange_multiplier`/`penalty_weight` a single run is too sensitive (a change in rounding
+order alone moves test AP by about 0.02) to rank them. `rank1_leaf` costs about 5% more fit time,
+`rank1_split` about 12%.
+
+Schedule, per boosted iteration `t` (the mean iteration is unchanged):
+
+1. `t <= warmup_iterations`: ordinary `pos_weight`-weighted CE trees, not centred;
+   `decision_th = lagrange_multiplier = 0`.
+2. Afterwards, with `s = t - warmup_iterations - 1` and the temperature linear from
+   `temperature_start` to `temperature_end` over the constrained iterations:
+   - when `s % dual_step_every == 0`, an extragradient lookahead from `(F, decision_th, lagrange_multiplier)`: a
+     tree grown from the gradients there, with shrinkage `lr_half` and centred like the real
+     tree but never added to the model, gives `F_half = F + tree_half`; also
+     `th_half = decision_th - lr_decision_th * g_th` and
+     `lagrange_multiplier_half = max(0, lagrange_multiplier + lr_lagrange_multiplier * C(F, decision_th))`. Otherwise
+     `(F_half, th_half, lagrange_multiplier_half) = (F, decision_th, lagrange_multiplier)`;
+   - grow a tree from the gradients at `(F_half, th_half, lagrange_multiplier_half)`; with `center_trees`,
+     shift its leaves to zero mean over the training rows, so `decision_th` is the only
+     global bias; add it to `F`;
+   - `decision_th -= lr_decision_th * g_th`, with `g_th` also at the half point and on the mean
+     scale (`dJ/d decision_th / N`);
+   - when `s % dual_step_every == 0`, `lagrange_multiplier = max(0, lagrange_multiplier + lr_lagrange_multiplier * C(F_half, th_half))`.
+
+   This is extragradient in function space: every step is taken from the current point using
+   the derivatives at the lookahead point. A dual iteration grows two trees. The lookahead is a
+   tree, not a per-row Newton step, because a per-row step overfits each row toward its label:
+   `C(F_half)` then looks satisfied while the real constraint is violated, so the multiplier never
+   activates.
+
+```cpp
+PrecisionConstrainedLossParams pc;                 // the loss's parameters; GradientBoostedTrees(params) with
+pc.pr_min = 0.9;                              // objective "precision_constrained" uses the defaults
+PrecisionConstrainedScheduleParams schedule;   // how the boosting loop optimizes it
+schedule.warmup_iterations = 30;
+GradientBoostedTrees gbm(params, PrecisionConstrainedObjective(pc, schedule));
+DataSet test(test_X, test_y);
+gbm.fit(DataSet(X, y), nullptr, &test);
+gbm.decision_th();            // rows with margin > decision_th are predicted positive
+const auto& objective = gbm.objective_as<PrecisionConstrainedObjective>();
+objective.lagrange_multiplier();
+const ConstraintPathHistory& path = objective.path_history();
+path.decision_th;             // one entry per iteration, as are path.lagrange_multiplier / path.constraint
+path.exact_constraint;        // path.constraint with the hard threshold instead of the sigmoid
+path.objective;               // J / N per iteration = path.objective_ce + path.objective_lagrange + path.objective_penalty
+```
+
+`ConstraintPathHistory::objective` records the boosting objective (the augmented Lagrangian `J` above)
+after every iteration, at that iteration's margins, `decision_th`, `lagrange_multiplier` and temperature,
+on the per-row scale `J / N`, split into its parts: `objective_ce` (the `pos_weight`-weighted CE sum / N,
+on `F - decision_th` in the constrained phase), `objective_lagrange` (`P / N * lambda * C`) and `objective_penalty`
+(`P / N * rho / 2 * max(0, C)^2`), with `C` the smoothed constraint; both constraint parts are 0 during
+warmup. Under `use_proxy_lagrangian` the multiplier and the penalty's gate follow the exact `C`, so `J` is the
+nominal objective there. With `is_verbose`, each progress line prints them as `J=... ce=... lagrange=...
+penalty=...`. They are saved with the model (older files load without them).
+
+`PrecisionConstrainedLossParams` (the objective) fields and defaults: `pr_min` 0.8, `penalty_weight` 1,
+`hessian_floor` 1e-12 (inherited), `pos_weight` 1 (inherited), `surrogate` `sigmoid`,
+`use_proxy_lagrangian` true (models saved before it existed load with it off). Saved models' old
+`normalize_constraint` / `shift_ce` keys are ignored: they load with the constraint on `/ P` and
+the CE on `F - decision_th`.
+`PrecisionConstrainedScheduleParams` (the schedule above) fields and defaults: the common
+`ConstrainedScheduleParams` ones -- `warmup_iterations` 30, `dual_step_every` 2, `lr_decision_th` 0.5,
+`lr_lagrange_multiplier` 1, `lr_half` 0.1, `temperature_start` 2, `temperature_end` 2 (fixed),
+`center_trees` true -- plus `hessian` `diag`. The shrinkage is still `tree_params.learning_rate`.
+In this mode, test precision/recall use `margin > decision_th` rather than `margin > 0`.
+`decision_th`, `lagrange_multiplier`, their histories and the parameters are all saved with the model
+(older saved files load with the defaults), and `use_warm_start` resumes the schedule; iterations
+past the original `num_iterations` hold `temperature_end`.
+
+### Recall-constrained boosting (`objective = "recall_constrained"`)
+
+Binary only. Minimizes cross-entropy subject to `recall(margin > decision_th) >= re_min`.
+`RecallConstrainedLoss` and `RecallConstrainedObjective` are the precision-constrained pair with
+a different constraint term: both are built on `ratio_constrained.hpp`, which holds the per-row
+engine (templated on the constraint term), the augmented Lagrangian, the CE on `F - decision_th`,
+`use_proxy_lagrangian`, the rank-1 penalty Hessian and the whole schedule above. Only the
+term differs:
+
+```
+term_i = y_i * (re_min - h_i)        C = sum_i term_i / P = re_min - sum_{y=1} h_i / P <= 0
+exact:   C = re_min - TP / P         (TP = positives with margin > decision_th)
+```
+
+Only positives carry a constraint gradient (`-m * y_i * temperature * s_i`, with
+`s_i = h_i (1 - h_i)` and `m` the augmented multiplier). It lifts positives near the threshold and
+gives `g_th` a positive term `m * mean_i(y_i * temperature * s_i)`, which pushes `decision_th` down.
+(With centred trees, `decision_th`'s sign is not meaningful on its own. On the test problem it
+ended slightly positive while recall rose from 0.50 to 0.87, because the trees lifted the positives.)
+The CE intercept term on `F - decision_th` pulls the threshold back toward the calibrated point.
+That stops it from sinking to the "predict everything" end, which is the mirror of the precision
+case's "predict nothing" end. When the constraint is slack, the cutoff stays at CE's calibrated
+point: this is a recall floor. The surrogate is always the sigmoid. A conservative (lower-bound)
+TP surrogate is the one that made the precision multiplier diverge (see `IndicatorSurrogate`).
+
+```cpp
+RecallConstrainedLossParams rc;                // re_min 0.8, penalty_weight 1, use_proxy_lagrangian true,
+rc.re_min = 0.9;                               // hessian_floor 1e-12, pos_weight 1
+RecallConstrainedScheduleParams schedule;      // = RatioConstrainedScheduleParams (same as precision's)
+GradientBoostedTrees gbm(params, RecallConstrainedObjective(rc, schedule));
+gbm.fit(DataSet(X, y));
+gbm.objective_as<RecallConstrainedObjective>().path_history().exact_constraint;   // re_min - train recall
+```
+
+`PrecisionConstrainedScheduleParams` and `RecallConstrainedScheduleParams` are aliases of
+`RatioConstrainedScheduleParams`, so they have the same fields, defaults and `hessian` modes.
+`PrecisionConstrainedLossParams` and `RecallConstrainedLossParams` share `penalty_weight` and
+`use_proxy_lagrangian` through `RatioConstrainedLossParams`. The histories, `is_verbose` line, save/load
+and `use_warm_start` work as for precision.
+
+### F-beta boosting (`objective = "fbeta"`)
+
+`FBetaLoss` (binary only) maximizes the soft F-beta of `margin > decision_th`. With
+`h_i = sigmoid(T (F_i - decision_th))`, soft `TP = sum_{y=1} h_i`, `PP = sum_i h_i` and `P` positives,
+
+    F_beta = a / b,   a = (1 + beta^2) TP,   b = beta^2 P + PP.
+
+The ratio is written as a min-max, exactly the shape of the precision constraint: "F_beta >= t" is
+`C = (t b - a) / N = mean_i(V_i h_i) + t beta^2 P / N <= 0` with `V_i = t - (1 + beta^2) y_i`
+(the precision weight with `pr_min` replaced by the moving target `t / (1 + beta^2)`), and boosting solves
+
+    min_{F, decision_th, t} max_{lagrange_multiplier >= 0}
+        ce_weight * sum_i w_i CE_i - N t + N (lagrange_multiplier C + penalty_weight / 2 max(0, C)^2).
+
+The per-row gradient/Hessian and `grad_decision_th` keep the precision mode's form with `W_i -> V_i`;
+`grad_t = -1 + m b / N`. The saddle has a closed form (Dinkelbach): `t = a / b` (the current soft
+F-beta) and `lagrange_multiplier = N / b`, where the F-beta term's gradient is exactly
+`-N d(soft F_beta)/dF_i`. `FBetaObjective` runs the loop; its schedule is an `FBetaScheduleParams`
+(the common `ConstrainedScheduleParams` knobs above, same defaults) whose `target_schedule` picks:
+
+- `closed_form` (default): `(t, lagrange_multiplier)` set to the closed form every iteration --
+  gradient ascent on soft F-beta; `dual_step_every`, `lr_lagrange_multiplier`, `lr_half` and
+  `penalty_weight` are unused.
+- `iterative`: a `t` step (`lr_fbeta_target`, default 0.1, kept in [0, 1]), dual ascent
+  (`lr_lagrange_multiplier`, `penalty_weight`) and the extragradient lookahead every `dual_step_every`
+  iterations, as in the precision mode. It starts `(t, lagrange_multiplier)` at the closed form, so
+  dual ascent only has to track it.
+
+```cpp
+FBetaLossParams fb;                      // the loss's parameters
+fb.beta = 1.0;                       // F1
+fb.ce_weight = 1.0;                  // keep cross-entropy next to -N * F_beta after warmup
+FBetaScheduleParams schedule;        // the schedule
+schedule.temperature_end = 10.0;
+schedule.target_schedule = FBetaScheduleParams::TargetSchedule::iterative;
+GradientBoostedTrees gbm(params, FBetaObjective(fb, schedule));
+gbm.fit(DataSet(X, y));
+gbm.decision_th();                   // rows with margin > decision_th are predicted positive
+const auto& objective = gbm.objective_as<FBetaObjective>();
+objective.fbeta_target();            // t
+const FBetaPathHistory& fpath = objective.fbeta_path_history();
+fpath.fbeta;                         // soft F-beta on the training rows per iteration
+fpath.exact_fbeta;                   // hard-threshold F-beta per iteration (also fpath.fbeta_target)
+fpath.objective_target;              // J's -t term (per-row scale), part of path_history().objective
+```
+
+`path_history()` (`ConstrainedObjective`'s) has the precision mode's layout: `decision_th`, `lagrange_multiplier`,
+and `constraint` / `exact_constraint` = `FBetaLoss::constraint` / `exact_constraint` at the current
+`t` (the smoothed one is 0 under `closed_form`), and the objective `J / N` = `objective_ce`
+(`ce_weight` times the weighted CE / N; plain CE in warmup) + `FBetaPathHistory::objective_target` (`-t`)
++ `objective_lagrange` (`lambda * C`) + `objective_penalty` (`rho / 2 * max(0, C)^2`, 0 under `closed_form`).
+`FBetaLossParams` (the objective) fields and defaults: `beta` 1, `ce_weight` 1, `penalty_weight` 1,
+`hessian` `positive_part`; `hessian_floor` / `pos_weight` inherited. `FBetaLoss::solve_decision_th`
+(one sort, every cut between distinct margins scored) returns the exact F-beta maximizing threshold
+on given margins, e.g. to tune a cutoff on a validation split after the fit. Only the
+diagonal Hessian is used (the closed form's `N / b` coupling is dropped; `FBetaScheduleParams` has no
+rank-1 mode), and `FBetaLossParams::hessian` picks the F-beta term's share of it: `positive_part` keeps
+`max(0, m V_i T^2 s_i (1 - 2 h_i))`, `ce_only` keeps none (a first-order step scaled by the CE
+curvature), `full` the exact diagonal floored at `hessian_floor` -- negative for rows above the
+threshold with `V_i > 0`, where the floor gives huge Newton leaf values as the temperature grows
+(on the fraud benchmark, train F1 peaked and then fell as `T` annealed to 50). Warmup iterations are
+plain CE; `decision_th`, `t` and the multiplier stay 0 there. Test precision/recall use
+`margin > decision_th`. Parameters, schedule, state and histories are saved with the model.
+
+## `CascadeBoostedTrees` — extra trees only where precision is decided
+
+```cpp
+#include <variate/ml/cascade_boosted_trees.hpp>
+
+CascadeBoostingParams params;           // stage1: logistic; 400 trees split equally; one recall gate at 0.8
+params.gate_by = CascadeGate::recall;   // or negative_pass_rate / top_fraction
+params.gate_values = {0.8, 0.6};        // n - 1 gates, strictly decreasing -> three stages
+CascadeBoostedTrees model(params);      // heads: TailoredLogisticLoss kernel, built by fit() per stage
+model.fit(X, y, X_valid, y_valid);
+var margin = model.predict_raw(X_test);
+var depth  = model.depth(X_test);       // stages that scored each row (1 .. n_stages())
+```
+
+A binary cascade with `gate_values.size() + 1` stages, in the style of a soft cascade (one running
+margin, gated as it goes):
+
+1. **Stage 1** — an ordinary `GradientBoostedTrees` (`params.stage1`, objective `"logistic"`) fit on
+   `(X, y)` with the validation set attached.
+2. **Gate k** — a cutoff on the *current* margin, chosen on the validation rows that reached stage
+   k - 1. `gate_by` says how a gate value `v` is read (fractions are of *all* validation rows):
+   - `recall` — keep a fraction `v` of the positives (`threshold_at(..., recall = v)`);
+   - `negative_pass_rate` — keep at most a fraction `v` of the negatives (the false-positive rate);
+   - `top_fraction` — keep at most a fraction `v` of the rows, labels unused.
+
+   Recall rests on the few validation positives; the other two rest on the many negatives / all rows,
+   and `top_fraction` is unaffected by a validation / deployment prevalence gap. Rows above gate k
+   that reached stage k - 1 form **head k**, so heads are nested.
+3. **Stage k** — a `GradientBoostedTrees` (`params.head`, the constructor's objective) fit on head k's
+   training rows only, starting from their current margins (`DataSet::set_base_margin`), validated
+   on head k's validation rows. The one-argument constructor's default objective is built per stage:
+   a `TailoredLogisticLoss` kernel with `kernel_center = sigmoid(t + head_kernel_shift)`, `t` = the
+   current margin's validation cutoff with precision >= `head_target_precision` (0.9), `kernel_weight`
+   = `head_kernel_weight` (10), `kernel_width` = `head_kernel_width` (0.5); `head_kernel_shift`
+   defaults to 0.5.
+4. **Prediction** — stage 1's margin plus, for every stage k a row reaches,
+   `stage(k) margin - stage(k).decision_th()`; this keeps every row on stage 1's log-odds scale where
+   it meets the rows that stopped earlier. `predict_proba` is its sigmoid.
+
+**Budget.** `total_iterations` (400) is split across the stages by `stage_fractions` (empty = equal
+shares, any remainder to the earliest stages; `stage_iterations()` reports the plan); both
+`num_iterations` fields are ignored. A stage whose `BoostingParams::early_stopping_rounds` fires passes
+its unused trees on to the next stage. The split is fixed by default rather than chosen on validation:
+on the isFraud benchmark validation kept preferring more stage-2 trees while test AP fell from 200 to
+400 in 11/12 runs.
+
+The two-stage case (one recall gate at 0.8, 200 + 200 trees) is the studied configuration. Stage 2
+trains on the hard negatives plus most positives: on the isFraud benchmark the head held 6-24% fraud
+against 2.6% overall. `tests/c++/profile/profile_gbm_head_booster.cpp` is the study behind the
+structure (3 time splits x 4 seeds, every configuration chosen on validation, paired bootstrap on
+test), `tests/c++/profile/profile_gbm_targeted_loss_compare.cpp --phase 3` the one behind the head
+default, and `--phase 4` compares deeper cascades and the gate types:
+
+- every gated head variant beat validation-selected logistic GBDT test AP on average; the previous
+  default, pc with `pr_min` 0.98, was significant in 12/12 runs at 200 stage-2 iterations, with its
+  constraint active almost every iteration (`pr_min` 0.9 never binds there);
+- against logistic GBDT at the same 400-tree budget, the kernel head gained +0.0118 test AP
+  (significant in 12/12 runs) and +0.0158 partial AP over recall [0, 0.3]; head-to-head it beat the
+  pc 0.98 head by +0.0040 AP (better in 8 runs, worse in 1) and, unlike it, did not lose precision in
+  the high-recall range [0.5, 0.8];
+- the ablations say why: training stage 2 on *random* negatives, or reweighting positives
+  (`pos_weight`), loses to plain logistic; applying the head-trained trees to every row is unstable —
+  the gain comes from hard-negative selection *and* gating the prediction;
+- narrow single gates (recall 0.5-0.6) caused the losses;
+- `--phase 4` over the same 12 runs (400 trees per model): nothing beats the two-stage default on AP.
+  A top-fraction gate of 0.23 ties it (-0.0009); three stages (recall 0.8, 0.6, trees 200/100/100)
+  lose 0.0105 AP, overfitting the earliest, smallest split (-0.024 to -0.036 there, about a tie
+  elsewhere); an equal budget split that starves stage 1 loses more;
+- **early stopping selects the region**: `early_stopping_rounds = 20` in `stage1` and `head` (stage 1
+  kept all its trees in every run; the heads stopped after 20-141 trees, unused trees rolling over)
+  gives up AP (-0.0035) and high-precision partial AP (-0.0067) against the default but gains
+  +0.0077 partial AP over recall [0.5, 0.8], significant in 11/12 runs, never worse — and against
+  logistic GBDT +0.0083 AP and +0.0079 high-recall partial AP (11/12 each). Use the default for the
+  high-precision end of the curve, early stopping in the head for the high-recall end.
+
+Any objective works as the head (copied into every later stage), e.g. plain logistic:
+
+```cpp
+CascadeBoostedTrees logistic_head(params, *BoostingObjective::for_loss(std::make_shared<LogisticLoss>()));
+```
+
+Passing an objective replaces the default (the `head_*` knobs are then ignored). `fit` throws when a
+head's train or validation rows hold a single class. DataFrame inputs only (heads are carved out with
+`DataFrame::take`). `save`/`load`/`to_var`/`from_var` keep the stages, the gate type, values and
+cutoffs, and `total_iterations` / `stage_fractions` (so `stage_iterations()` reports the plan; older
+saves report the default split); a loaded model predicts only (`fit` throws). `gates()` and `stage(k)` (0 = stage 1) expose the
+cutoffs and ensembles (e.g. for `miss_attribution` or the constrained objective's history).
+`TwoStageBoostedTrees` was replaced by this class (BREAKING; its saved files do not load).
+
+## `TemporalBoostedTrees` — leaves that drift over time
+
+A step-by-step explanation of how the model is built, with the derivations of the Kalman filter and the drift-variance likelihood, is in [`docs/papers/temporal_gbdt_walkthrough.html`](../../papers/temporal_gbdt_walkthrough.html) (open in a browser).
+
+```cpp
+#include <variate/ml/temporal_gbm.hpp>
+
+DataSet train(X, y);
+train.set_time(t);                       // one time per row (var, Series or one-column DataFrame)
+TemporalBoostingParams params;           // logistic; 10 equal-count periods; q per tree
+params.boosting.num_iterations = 200;
+TemporalBoostedTrees model(params);
+model.fit(train);
+
+DataSet later(X_new);
+later.set_time(t_new);
+var margin = model.predict_raw(later);            // forecast margins for rows after the training data
+var p      = model.predict_proba(later, true);    // probabilities shrunk toward 0.5 by the forecast variance
+DataFrame f = model.forecast(later);              // per row: margin, variance, expected log-loss, regret
+DataFrame d = model.drift_table();                // per tree: q, likelihood-ratio statistic, p-value
+```
+
+The theory, notation and proofs are in `docs/papers/temporal_gbdt.tex`. In short:
+
+1. **Periods.** The training time axis is cut into periods `p = 1..P` (`params.periods`, see
+   `segment_periods` below); period `p` holds the times in `(c_{p-1}, c_p]`. The default is a fixed
+   grid of 10 equal-count periods: whether the leaf values move is decided per tree by the drift
+   variance `q` (step 3), so the grid only has to be fine enough. With `periods.mode = mdl`
+   (`PeriodVariables::label_given_score`, set by default for that mode) `fit` first boosts a pooled pilot GBDT
+   of `pilot_iterations` (50) trees and cuts where the label rate *given the pilot's margin* changes.
+   A segmentation pays for every period up front and misses weak, persistent drift that the per-tree
+   `q` test, pooling all leaves at one parameter per tree, finds (see the experiments below).
+2. **Trees.** Each iteration grows a tree exactly as `GradientBoostedTrees` does (same splits, same
+   `TreeParams`). Then each leaf gets one value per period instead of one value: a Gaussian random walk
+   `theta_p = theta_{p-1} + N(0, q (t_p - t_{p-1}))`, `theta_1 ~ N(0, 1/lambda_l2)`, observed through
+   the leaf's per-period Newton quadratic `G_p theta + H_p theta^2 / 2`. `smooth_leaf` solves it exactly
+   (information-form Kalman filter + Rauch-Tung-Striebel smoother). **`q = 0` is plain GBDT** (tested to
+   1e-8 against `GradientBoostedTrees`).
+3. **Drift variance `q`.** `drift_variance >= 0` fixes it; the default (`< 0`) maximizes the marginal
+   likelihood over the grid `{0} ∪ q0 * 10^(k/2)`, `k = -8..4`, per tree (`DriftScope::tree`, with a
+   likelihood-ratio test of `q = 0`: `p_value` from the `1/2 chi2_0 + 1/2 chi2_1` null) or per leaf
+   (`DriftScope::leaf`, `p_value` NaN).
+4. **Training margins** use each row's own period (the smoothed path `m^s_p`); the ensemble's stored
+   leaf values are the last filtered state `m_P`, so valid / test sets passed to `fit` are scored as
+   future rows.
+
+**Prediction.** `predict_raw` gives rows at or before the last training time their period's smoothed
+value and later rows the forecast state. Every forecast carries its own uncertainty:
+`variance = kappa * (variance_est + horizon * drift_rate)`, summed over trees with the learning rates
+squared — the model's estimate of how much its drift estimate loses accuracy with the horizon.
+`predict_proba(data, true)` integrates the logistic over it (`sigmoid(F / sqrt(1 + pi variance / 8))`);
+`forecast` adds, without labels, the expected log-loss of both probabilities and the regret
+`1/2 p (1 - p) variance`. Only `"logistic"` and `"squared"` objectives are accepted (`n_classes` 1); the
+probability columns are NaN for squared loss and `predict_proba` throws.
+
+**Diagnostics.** `drift_table()` (per tree: `q`, `statistic`, `p_value`), `leaf_drift_table()` (per
+leaf: forecast state, path range and `drift_energy`, how far the leaf moved), `periods()`,
+`tree_states()`, and `model()` — the underlying `GradientBoostedTrees` (e.g. for `predict_leaf`).
+
+**Delayed labels.** `update(batch)` takes a labeled batch whose times are all after `data_end()` and
+moves every leaf's forecast state by one Kalman step (`filter_step`), tree by tree; no new trees. A
+second batch must again be later than the first. The batch's sample weights, if set, are checked as
+`fit` checks them (finite, `>= 0`, not all zero). An empty batch changes nothing, but still throws on
+an unfitted model.
+
+**Robust training.** `dro_step > 0` reweights the gradients by period (group DRO, exponentiated
+gradient on the period losses); `period_weights()` holds each iteration's weights. For plain recency
+weighting, `DataSet::set_weight(time_decay_weights(t, half_life))` works with any model.
+
+Not supported: warm start, `base_margin`, save/load.
+
+### Periods (`periods.hpp`)
+
+```cpp
+PeriodParams pp;                         // default: PeriodMode::mdl over label + features
+Periods periods = segment_periods(train, pp);   // needs train.time()
+pp.variables = PeriodVariables::label_given_score;   // the label given a score's cells
+Periods given_score = segment_periods(train, pp, gbm.predict_raw(train));
+periods.to_dataframe();                  // period, lower, upper, time, count
+periods.period_of(t0);                   // the number of boundaries strictly below t0
+```
+
+- `mdl` (default) — the segmentation of the time axis that minimizes the code length of the
+  encoded variables (`variables`: label, features or both, each in `n_bins` quantile cells) plus a
+  BIC-style cost of `penalty_scale * (K_j - 1)/2 log2 n` bits per period and variable. This is the
+  same as maximizing `n * sum_j I(Z_j; period)` net of that cost, so it splits only where the
+  distribution changes enough to pay for another period, and returns one period for stationary data.
+  `PeriodVariables::label_given_score` codes the label within the `n_bins` quantile cells `C` of the `score`
+  argument instead (cost `K_C (K_Y - 1)/2 log2 n` bits per period), i.e. maximizes
+  `n * I(Y; period | C)`. It sees concept drift that leaves `P(y)` and `P(x)` flat, which the
+  marginal codes cannot, and needs `y` and a score per row (`GradientBoostedTrees::predict_raw(DataSet)`
+  gives a model's margins).
+  The search is exact (dynamic programming over `n_blocks` equal-count blocks snapped to time ties,
+  at most `max_periods` periods of at least `min_period_fraction` of the rows). `code_length` and
+  `information` report the result.
+- `boundaries` — the caller's increasing cut points.
+- `equal_count` — `n_periods` periods of about equal size; a run of equal times is never split.
+
+A period's representative time is its mean training time.
+
+### Measuring the drop: backtest and decay model
+
+```cpp
+BacktestResult r = temporal_backtest(params, X, y, t);   // logistic only
+model.set_kappa(r.kappa);                                // calibrate the forecast variance
+PerformanceDecay decay;
+decay.fit(r.pairs, "ap");                                // or log_loss, auc, ...
+DataFrame band = decay.predict({30.0, 90.0});            // horizon, drop, std, lower, upper
+```
+
+`temporal_backtest` refits the model at rolling origins (`BacktestOptions::origins`; default the 0.5,
+0.6, 0.7, 0.8 quantiles of time) and scores each later evaluation group (`equal_count` 10, cut once on
+all rows; groups with fewer than `min_rows` rows are skipped). `pairs` has one row per (origin, group)
+with realized log-loss, AUC and AP next to the model's expected log-loss and regret. `kappa` is the
+variance scale that best matches expected to realized log-loss (golden-section search). A large
+`kappa` says the random walk underestimates how fast performance falls.
+
+`PerformanceDecay` is the empirical drop model: per origin, the drop `D` in the metric from its shortest
+horizon, regressed as `D = beta u + eps`, `Var(eps) = s0 + s1 u` on the relative horizon `u`; `predict`
+returns the drop with a `z`-standard-deviation band. `slope()`, `variance_intercept()` and
+`variance_slope()` expose the fit. `fit` silently leaves out rows with `u <= 0` (the reference and
+rows tied with it), a non-finite metric or an infinite horizon, but throws on a NaN (or missing)
+horizon.
+
+### What the experiments say
+
+`tests/c++/profile/profile_temporal_gbm.cpp` runs the paper's protocol: synthetic stationary, prior,
+covariate, concept and random-walk-concept data, plus the isFraud benchmark (300k rows, time in days).
+The models (200 trees each) are refit at five rolling origins and scored on 20 later (origin, group)
+pairs. The table gives the change against plain GBDT:
+
+| data | default (10 equal-count periods) | MDL `label_given_score` periods | MDL marginal periods |
+|---|---|---|---|
+| prior | -0.071 log-loss (20/20 pairs) | -0.037 | -0.015 |
+| concept | +0.091 AP (20/20) | +0.038 | +0.016 |
+| random-walk concept | +0.181 AP (20/20) | +0.028 | 0 |
+| covariate | -0.001 AP | 0 | -0.002 |
+| stationary | +0.0006 AP | 0 | 0 |
+| fraud | +0.0071 AP (15/20) | +0.0025 | +0.0089 (18/20) |
+
+- **The default grid wins on prior and concept drift.**
+  - It improved every pair under both.
+  - Its gain is about twice that of time-decay weights (`time_decay_weights`), the best baseline.
+  - It costs nothing on stationary data: every tree picks `q` ≈ 0.
+  - Under pure covariate shift nothing helps.
+- **Why the default is a grid.** A segmentation pays for every period before a tree is grown.
+  - On short windows with weak drift it keeps one period, and the model then equals GBDT.
+  - The per-tree marginal likelihood of `q` pools all leaves of a tree at one parameter, so it finds
+    that drift on the grid.
+- **What the segmentations are good for.**
+  - The `label_given_score` code (the label given a pilot score) is the better drift diagnostic. It ignores
+    covariate shift that leaves `P(y|x)` intact (1 period, 0 bits). It also sees concept drift the
+    marginal codes miss: 2442 bits vs 569 on random-walk concept data.
+  - On fraud, whose drift is mostly in the features, marginal periods were best.
+- **The intrinsic drop model knows only the drift the window showed.**
+  - With marginal periods on fraud, `kappa` ≈ 1.4, and the expected log-loss was within 0.014 of the
+    realized one.
+  - Where a window showed no drift, the drop model underestimates the loss under concept drift.
+    `kappa` fitted on earlier origins then helps (`predict_proba(..., true)` cuts log-loss by
+    0.04-0.14) until the windows change character. On fraud, one such switch raised the integrated
+    log-loss to 0.30 at one origin, so `kappa` should depend on whether drift was estimated.
+- **Decay-model coverage.** With five origins, the `PerformanceDecay` 95% intervals covered 50-100%
+  (mostly 70-80%) of held-out drops on synthetic data, and 90-100% on fraud.
+
+## Save/load
+
+Both classes round-trip through variate's generic binary `var` format
+(`io.hpp`'s `serialize`/`save`/`load`), wrapped with a `{"__kind__",
+"__version__"}` header so loading the wrong file/class throws a clear error
+instead of failing deep inside reconstruction:
+
+```cpp
+tree.save("model.ivar");
+DecisionTreeBaseLearner loaded = DecisionTreeBaseLearner::load("model.ivar");
+
+gbm.save("ensemble.ivar");
+GradientBoostedTrees loaded_gbm = GradientBoostedTrees::load("ensemble.ivar");
+```
+
+Only what `predict()`/`predict_raw()`/`predict_proba()` actually read is
+persisted — `_params`, the objective (`BoostingObjective::to_var`: `{"name", "loss": its
+parameters, "schedule", "state"}` -- the last two only for the constrained objectives, the state
+holding `decision_th`, the multiplier and the histories), every node/split (`TreeSplit::to_var`/
+`from_var`, `node_to_var`/`node_from_var`), and, for the ensemble,
+`_best_iteration`/`_did_stop_early`/the loss-history vectors. A standalone tree saves its loss's
+keyword (`LossFunction::name`) and parameters (`params_to_var`, key `loss_params`; older saves load
+with the defaults); a `GradientBoostedTrees` save keeps them once, in its objective, and its trees
+share that loss on load. `GradientBoostedTrees` files are version 2; `from_var` still reads version 1
+(the objective keyword in `objective`, its parameters under `params`, its state at the top level).
+Deliberately
+**not** persisted because predict-time code never touches it: a tree's
+`_global_bins`/`_shared_bins` (`HistogramMode::global` build-time scratch — confirmed by
+reading `route_block`, which only walks `_root`/`TreeSplit::route_left`),
+and `_feature_rng`/`_row_rng` (their state matters only during `fit()`).
+
+The one non-trivial piece is `Bin` itself: `Bin::to_var(false)` already
+losslessly exports a split's bin structure (interval / discrete set / nested
+vector), but `Bin::operator=(const var&)` is **not** its inverse — it resets
+`_index`/`_weight` and, for a `type_vector` value, flattens it into one
+discrete set rather than rebuilding nested bins. `Bin::from_var` is the real
+inverse, recursing into a `type_vector` var to reconstruct nested `Bin`s,
+matching what `TreeSplit::route_left` actually needs from `bin` (which itself
+only reads `_bin`'s content, never `_index`/`_weight`/`_stage`) to rebuild its
+`Bin::Locator`/left-bin mask query cache (`TreeSplit::from_var` calls
+`_build_route_cache()` once after populating `bin`/`left_bins`, same as
+split-finding does at fit time).
+
+`DecisionTreeBaseLearner::load()`/`GradientBoostedTrees::load()` are
+move-only-safe (constructed by value, then returned): each also has a
+`load_inplace(filename)` instance method — equivalent to `*this =
+load(filename)` — for callers (or bindings) that already hold an instance
+and can't move-construct a temporary across a boundary; see the Cython
+`.pyx` bindings, which use exactly this to sidestep a limitation where
+Cython cannot reliably move a returned-by-value, move-only C++ object.
+`from_var_inplace(value)` is the same for `from_var(value)` (on these two
+and on `CascadeBoostedTrees`); the Python bindings unpickle through it.
+
+### Resuming training: `fit(..., use_warm_start=true)`
+
+```cpp
+GradientBoostedTrees loaded = GradientBoostedTrees::load("ensemble.ivar");
+loaded.fit(DataSet(X, y), nullptr, nullptr, /*use_warm_start=*/true);
+```
+
+If `use_warm_start` is true **and** the ensemble already has trees (e.g. one
+just loaded), `fit()` does not reset: it recomputes `y_pred`/`val_pred`/
+`test_pred` from the existing `_trees` (via `_accumulate_iteration`, the same
+helper the training loop already uses) and appends `num_iterations` **more**
+ordinary boosted rounds — no new mean/stump round, since the ensemble
+already has its baseline. Round seeds continue from the existing round
+count (`round * n_classes + k` using the absolute round index), so a seeded
+ensemble stays reproducible across a save → load → warm-start-fit cycle.
+The loss histories stay indexed by iteration: resuming with a `valid`/`test`
+set the earlier fit lacked NaN-pads `evaluation_history().valid_loss` / the test vectors
+for the iterations that were never evaluated.
+`use_warm_start=true` on an ensemble with no trees yet (never fit, or freshly
+constructed) just falls through to a normal fresh fit. A single
+`DecisionTreeBaseLearner` has no analogous resume path — a tree is grown
+once, in full, per `fit()` call; only the ensemble-level `fit()` resumes.
+
+## Not built here
+
+Dropped from the Python reference during the port, out of scope:
+
+- Query-string filters / `mvel` rule export (replaced by `TreeSplit` +
+  `Bin`).
+- `multiprocessing`-based per-feature worker pool (replaced by an
+  OpenMP-parallel split search over candidate features in
+  `_find_best_split`, gated by `parallel_worthwhile`).
+- The `pysql`-specific objectives (fscore, R@P) — `LossFunction` is open for
+  these if ever needed, but they are coupled to statistics (`stats.profile`)
+  that live outside this library. (Precision-constrained cross-entropy and F-beta are now
+  built: see `objective = "precision_constrained"` and `objective = "fbeta"` above.)
+
+## Gotchas worth knowing
+
+- **`max_bin_count` near `n_samples` is a severe performance cliff.**
+  Setting `TreeParams::bin_params.max_bin_count` close to the sample count (asking for
+  ~1 continuous bin per sample) makes a single `Bin::build()` call cost
+  seconds, not milliseconds (measured: 200 samples, 202 bins → ~2.2s per
+  call) — and split search calls `Bin::build()` once per feature per node.
+  Use a realistic value (the default, null, gives `default_bin_count()`:
+  round(N^(0.8/d)), at most 256; LightGBM's own default is 255) unless deliberately forcing an
+  exact bin edge for a one-off test.
+- A standalone `DecisionTreeBaseLearner::fit`/`fit_stump` with `SoftmaxLoss` throws: the loss
+  gives one gradient per class, and one tree per class is `GradientBoostedTrees`' job (or
+  `fit_from_gradients` on one class's column).
+- `SoftmaxLoss::gradients`/`loss` throw if `y_pred` is not exactly 2-D —
+  there is no implicit "treat a 1-D vector as one class" fallback. They also
+  throw if `y` is not 1-D, or holds a value outside `[0, n_classes)` — `y`
+  must be integer class labels, not one-hot encoded.
+- `GradientBoostedTrees`/`DecisionTreeBaseLearner` are move-only (each holds
+  `std::unique_ptr`-owned tree nodes internally) — copyable containers like
+  `std::vector` work with `push_back(std::move(...))`, but the classes
+  themselves cannot be copy-constructed or copy-assigned.

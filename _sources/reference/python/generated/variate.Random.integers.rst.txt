@@ -1,0 +1,6 @@
+﻿variate.Random.integers
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Random.integers

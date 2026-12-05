@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.n\_iterations
+==========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: GradientBoostedTrees.n_iterations

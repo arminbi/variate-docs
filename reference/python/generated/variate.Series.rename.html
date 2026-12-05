@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>variate.Series.rename &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'reference/python/generated/variate.Series.rename';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="variate.Series.shape" href="variate.Series.shape.html" />
+    <link rel="prev" title="variate.Series.name" href="variate.Series.name.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../var.html">Var</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.html">variate.Var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.make_vector.html">variate.make_vector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.make_tensor.html">variate.make_tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.make_map.html">variate.make_map</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.make_uset.html">variate.make_uset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.full.html">variate.full</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.zeros.html">variate.zeros</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ones.html">variate.ones</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.linspace.html">variate.linspace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.concatenate.html">variate.concatenate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.from_pyvar.html">variate.Var.from_pyvar</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.copy.html">variate.Var.copy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.value.html">variate.Var.value</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.to_list.html">variate.Var.to_list</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.to_dict.html">variate.Var.to_dict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.to_set.html">variate.Var.to_set</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.to_numpy.html">variate.Var.to_numpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.to_tensor.html">variate.Var.to_tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cast.html">variate.Var.cast</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cast_inplace.html">variate.Var.cast_inplace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.promote.html">variate.Var.promote</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.optimize_dtype.html">variate.Var.optimize_dtype</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.optimize_dtype_elementwise.html">variate.Var.optimize_dtype_elementwise</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.optimize_dtype_single_element.html">variate.Var.optimize_dtype_single_element</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.type.html">variate.Var.type</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.type_code.html">variate.Var.type_code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.dtype.html">variate.Var.dtype</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.dtypes.html">variate.Var.dtypes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_type_compatible.html">variate.Var.is_type_compatible</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_null.html">variate.Var.is_null</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_missing.html">variate.Var.is_missing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_inf.html">variate.Var.is_inf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_ninf.html">variate.Var.is_ninf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_nan.html">variate.Var.is_nan</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_bool.html">variate.Var.is_bool</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_int8.html">variate.Var.is_int8</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_int16.html">variate.Var.is_int16</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_int.html">variate.Var.is_int</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_int64.html">variate.Var.is_int64</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_sizet.html">variate.Var.is_sizet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_float.html">variate.Var.is_float</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_double.html">variate.Var.is_double</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_string.html">variate.Var.is_string</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_wstring.html">variate.Var.is_wstring</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_string_type.html">variate.Var.is_string_type</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_interval.html">variate.Var.is_interval</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_vector.html">variate.Var.is_vector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_tensor.html">variate.Var.is_tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_tensorview.html">variate.Var.is_tensorview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_tensor_like.html">variate.Var.is_tensor_like</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_vector_tensor.html">variate.Var.is_vector_tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_map.html">variate.Var.is_map</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_uset.html">variate.Var.is_uset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_collection.html">variate.Var.is_collection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_arithmetic.html">variate.Var.is_arithmetic</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_numeric.html">variate.Var.is_numeric</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_finite.html">variate.Var.is_finite</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_extendedtypes.html">variate.Var.is_extendedtypes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.len.html">variate.Var.len</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.shape.html">variate.Var.shape</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.ndims.html">variate.Var.ndims</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.count.html">variate.Var.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.empty.html">variate.Var.empty</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.reshape.html">variate.Var.reshape</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.transpose.html">variate.Var.transpose</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.T.html">variate.Var.T</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.reverse.html">variate.Var.reverse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.flatten.html">variate.Var.flatten</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.reserve.html">variate.Var.reserve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.take.html">variate.Var.take</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.loc.html">variate.Var.loc</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.loc_assign.html">variate.Var.loc_assign</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.contains.html">variate.Var.contains</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.contains_value.html">variate.Var.contains_value</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.find.html">variate.Var.find</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.find_all.html">variate.Var.find_all</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.where.html">variate.where</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.select.html">variate.select</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.abs.html">variate.Var.abs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.sign.html">variate.Var.sign</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.floor.html">variate.Var.floor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.ceil.html">variate.Var.ceil</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.round.html">variate.Var.round</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.clip.html">variate.Var.clip</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.sqrt.html">variate.Var.sqrt</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.exp.html">variate.Var.exp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.log.html">variate.Var.log</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.log2.html">variate.Var.log2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.log10.html">variate.Var.log10</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.power.html">variate.Var.power</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.sin.html">variate.Var.sin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cos.html">variate.Var.cos</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.tan.html">variate.Var.tan</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.asin.html">variate.Var.asin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.acos.html">variate.Var.acos</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.atan.html">variate.Var.atan</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.sinh.html">variate.Var.sinh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cosh.html">variate.Var.cosh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.tanh.html">variate.Var.tanh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.sigmoid.html">variate.Var.sigmoid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.matmul.html">variate.Var.matmul</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.minimum.html">variate.minimum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.maximum.html">variate.maximum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.inc.html">variate.Var.inc</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.dec.html">variate.Var.dec</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.apply.html">variate.Var.apply</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.map.html">variate.Var.map</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.less.html">variate.Var.less</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.less_equal.html">variate.Var.less_equal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.greater.html">variate.Var.greater</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.greater_equal.html">variate.Var.greater_equal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.equal.html">variate.Var.equal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.not_equal.html">variate.Var.not_equal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_close.html">variate.Var.is_close</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.logical_not.html">variate.Var.logical_not</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.any.html">variate.Var.any</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.all.html">variate.Var.all</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.any_nested.html">variate.Var.any_nested</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.all_nested.html">variate.Var.all_nested</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.sum.html">variate.Var.sum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.prod.html">variate.Var.prod</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.min.html">variate.Var.min</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.max.html">variate.Var.max</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.mean.html">variate.Var.mean</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.std.html">variate.Var.std</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.variance.html">variate.Var.variance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.median.html">variate.Var.median</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.mode.html">variate.Var.mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.skewness.html">variate.Var.skewness</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.kurtosis.html">variate.Var.kurtosis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.quantile.html">variate.Var.quantile</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.quantile_edges.html">variate.Var.quantile_edges</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.nth_element.html">variate.Var.nth_element</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.nth_element_inplace.html">variate.Var.nth_element_inplace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.rank.html">variate.Var.rank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.rank_inplace.html">variate.Var.rank_inplace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.covariance.html">variate.Var.covariance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.correlation.html">variate.Var.correlation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cov.html">variate.Var.cov</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.corrcoef.html">variate.Var.corrcoef</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.chi2_survival.html">variate.Var.chi2_survival</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.chi2_test.html">variate.Var.chi2_test</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.searchsorted.html">variate.searchsorted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.sort.html">variate.Var.sort</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.sort_inplace.html">variate.Var.sort_inplace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.argsort.html">variate.Var.argsort</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.is_sorted.html">variate.Var.is_sorted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.partition.html">variate.Var.partition</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.shuffle.html">variate.Var.shuffle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.unique.html">variate.Var.unique</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.nunique.html">variate.Var.nunique</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.value_counts.html">variate.Var.value_counts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cumsum.html">variate.Var.cumsum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cumsum_inplace.html">variate.Var.cumsum_inplace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cumprod.html">variate.Var.cumprod</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cumprod_inplace.html">variate.Var.cumprod_inplace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cummax.html">variate.Var.cummax</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cummax_inplace.html">variate.Var.cummax_inplace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cummin.html">variate.Var.cummin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.cummin_inplace.html">variate.Var.cummin_inplace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.diff.html">variate.Var.diff</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.fillna.html">variate.Var.fillna</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.replace.html">variate.Var.replace</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.append.html">variate.Var.append</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.extend.html">variate.Var.extend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.add.html">variate.Var.add</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.remove.html">variate.Var.remove</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.pop.html">variate.Var.pop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.popleft.html">variate.Var.popleft</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.keys.html">variate.Var.keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.values.html">variate.Var.values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.items.html">variate.Var.items</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.apply_map_key.html">variate.Var.apply_map_key</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Var.map_map_key.html">variate.Var.map_map_key</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="../series.html">Series</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.html">variate.Series</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.from_pandas.html">variate.Series.from_pandas</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.from_polars.html">variate.Series.from_polars</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.to_numpy.html">variate.Series.to_numpy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.to_list.html">variate.Series.to_list</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.to_pandas.html">variate.Series.to_pandas</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.to_polars.html">variate.Series.to_polars</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.to_frame.html">variate.Series.to_frame</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.clone.html">variate.Series.clone</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.name.html">variate.Series.name</a></li>
+<li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">variate.Series.rename</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.shape.html">variate.Series.shape</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.values.html">variate.Series.values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.dtypes.html">variate.Series.dtypes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.empty.html">variate.Series.empty</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.head.html">variate.Series.head</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.tail.html">variate.Series.tail</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.slice.html">variate.Series.slice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.filter.html">variate.Series.filter</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.take.html">variate.Series.take</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.reverse.html">variate.Series.reverse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.apply.html">variate.Series.apply</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.map_elements.html">variate.Series.map_elements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.cast.html">variate.Series.cast</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.abs.html">variate.Series.abs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.sqrt.html">variate.Series.sqrt</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.exp.html">variate.Series.exp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.log.html">variate.Series.log</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.round.html">variate.Series.round</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.clip.html">variate.Series.clip</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.power.html">variate.Series.power</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.cut.html">variate.Series.cut</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.is_null.html">variate.Series.is_null</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.null_count.html">variate.Series.null_count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.fillna.html">variate.Series.fillna</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.drop_nulls.html">variate.Series.drop_nulls</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.sum.html">variate.Series.sum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.prod.html">variate.Series.prod</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.mean.html">variate.Series.mean</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.min.html">variate.Series.min</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.max.html">variate.Series.max</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.std.html">variate.Series.std</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.variance.html">variate.Series.variance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.median.html">variate.Series.median</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.mode.html">variate.Series.mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.skewness.html">variate.Series.skewness</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.kurtosis.html">variate.Series.kurtosis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.quantile.html">variate.Series.quantile</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.count.html">variate.Series.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.nunique.html">variate.Series.nunique</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.sort.html">variate.Series.sort</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.argsort.html">variate.Series.argsort</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.is_sorted.html">variate.Series.is_sorted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.rank.html">variate.Series.rank</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.unique.html">variate.Series.unique</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.factorize.html">variate.Series.factorize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.value_counts.html">variate.Series.value_counts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.cumsum.html">variate.Series.cumsum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.cumprod.html">variate.Series.cumprod</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.cummax.html">variate.Series.cummax</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.cummin.html">variate.Series.cummin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.diff.html">variate.Series.diff</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.covariance.html">variate.Series.covariance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Series.correlation.html">variate.Series.correlation</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../dataframe.html">DataFrame</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.html">variate.DataFrame</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.print_limits.html">variate.print_limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.set_print_limits.html">variate.set_print_limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PrintConfig.html">variate.PrintConfig</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.read_csv.html">variate.DataFrame.read_csv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.read_parquet.html">variate.DataFrame.read_parquet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.from_io.html">variate.DataFrame.from_io</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.from_series.html">variate.DataFrame.from_series</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.from_pandas.html">variate.DataFrame.from_pandas</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.from_polars.html">variate.DataFrame.from_polars</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.concat_rows.html">variate.DataFrame.concat_rows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.concat_columns.html">variate.DataFrame.concat_columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.save_csv.html">variate.DataFrame.save_csv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.save_parquet.html">variate.DataFrame.save_parquet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.to_pandas.html">variate.DataFrame.to_pandas</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.to_polars.html">variate.DataFrame.to_polars</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.to_tensor.html">variate.DataFrame.to_tensor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.clone.html">variate.DataFrame.clone</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.height.html">variate.DataFrame.height</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.width.html">variate.DataFrame.width</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.shape.html">variate.DataFrame.shape</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.columns.html">variate.DataFrame.columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.has_column.html">variate.DataFrame.has_column</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.column.html">variate.DataFrame.column</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.get_column.html">variate.DataFrame.get_column</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.with_column.html">variate.DataFrame.with_column</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.select.html">variate.DataFrame.select</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.drop.html">variate.DataFrame.drop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.rename.html">variate.DataFrame.rename</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.row.html">variate.DataFrame.row</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.head.html">variate.DataFrame.head</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.tail.html">variate.DataFrame.tail</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.slice.html">variate.DataFrame.slice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.filter.html">variate.DataFrame.filter</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.take.html">variate.DataFrame.take</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.sort.html">variate.DataFrame.sort</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.argsort.html">variate.DataFrame.argsort</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.stratified_split.html">variate.DataFrame.stratified_split</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.groupby.html">variate.DataFrame.groupby</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.value_counts.html">variate.DataFrame.value_counts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.factorize.html">variate.DataFrame.factorize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.join.html">variate.DataFrame.join</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.cov.html">variate.DataFrame.cov</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrame.corrcoef.html">variate.DataFrame.corrcoef</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrameGroupBy.html">variate.DataFrameGroupBy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrameGroupBy.agg.html">variate.DataFrameGroupBy.agg</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrameGroupBy.count.html">variate.DataFrameGroupBy.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DataFrameGroupBy.keys.html">variate.DataFrameGroupBy.keys</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../groupby.html">GroupBy</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupBy.html">variate.GroupBy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupBy.count.html">variate.GroupBy.count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupBy.sum.html">variate.GroupBy.sum</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupBy.mean.html">variate.GroupBy.mean</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupBy.median.html">variate.GroupBy.median</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupBy.variance.html">variate.GroupBy.variance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupBy.mode.html">variate.GroupBy.mode</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../random.html">Random</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.html">variate.Random</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.seed.html">variate.Random.seed</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.integers.html">variate.Random.integers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.random.html">variate.Random.random</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.uniform.html">variate.Random.uniform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.bernoulli.html">variate.Random.bernoulli</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.normal.html">variate.Random.normal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.exponential.html">variate.Random.exponential</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.gamma.html">variate.Random.gamma</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.permutation.html">variate.Random.permutation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.shuffle.html">variate.Random.shuffle</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.choice.html">variate.Random.choice</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Random.stratified_split.html">variate.Random.stratified_split</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../io.html">Input and output</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.load_csv.html">variate.load_csv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.load_parquet.html">variate.load_parquet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.save_csv.html">variate.save_csv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.save_parquet.html">variate.save_parquet</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.save.html">variate.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.load.html">variate.load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.serialize.html">variate.serialize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.deserialize.html">variate.deserialize</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../histogram.html">Histogram and Bin</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.html">variate.Bin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.html">variate.Histogram</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.build.html">variate.Bin.build</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.ingest_data.html">variate.Bin.ingest_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.ingest_data_chunk.html">variate.Bin.ingest_data_chunk</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.add_data.html">variate.Bin.add_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.tally_chunk.html">variate.Bin.tally_chunk</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.optimize.html">variate.Bin.optimize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.set_exact.html">variate.Bin.set_exact</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.params.html">variate.Bin.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.set_params.html">variate.Bin.set_params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.unset.html">variate.Bin.unset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.clone.html">variate.Bin.clone</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.from_var.html">variate.Bin.from_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.append.html">variate.Bin.append</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.extend.html">variate.Bin.extend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.merge.html">variate.Bin.merge</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.ravel.html">variate.Bin.ravel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.ravel_counts.html">variate.Bin.ravel_counts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.unravel.html">variate.Bin.unravel</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.locate.html">variate.Bin.locate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.bin_at.html">variate.Bin.bin_at</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.stage.html">variate.Bin.stage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.stage_name.html">variate.Bin.stage_name</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.shape.html">variate.Bin.shape</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.n_bins.html">variate.Bin.n_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.n_inbound_bins.html">variate.Bin.n_inbound_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.to_var.html">variate.Bin.to_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.get_end_points.html">variate.Bin.get_end_points</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.get_scale.html">variate.Bin.get_scale</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.type.html">variate.Bin.type</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.type_code.html">variate.Bin.type_code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.contains.html">variate.Bin.contains</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.len.html">variate.Bin.len</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.centroid.html">variate.Bin.centroid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.is_unset.html">variate.Bin.is_unset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.is_discrete.html">variate.Bin.is_discrete</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.is_continuous.html">variate.Bin.is_continuous</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.is_vector.html">variate.Bin.is_vector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.is_multidimension.html">variate.Bin.is_multidimension</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.missing_leaves.html">variate.Bin.missing_leaves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.fixed_leaves.html">variate.Bin.fixed_leaves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.leaf_log2_widths.html">variate.Bin.leaf_log2_widths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.weight.html">variate.Bin.weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.set_weight.html">variate.Bin.set_weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.increment_weight.html">variate.Bin.increment_weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.index.html">variate.Bin.index</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.is_outofbound.html">variate.Bin.is_outofbound</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.set_outofbound.html">variate.Bin.set_outofbound</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Bin.reset_outofbound.html">variate.Bin.reset_outofbound</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.compute.html">variate.Histogram.compute</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.bins.html">variate.Histogram.bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.reset.html">variate.Histogram.reset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.params.html">variate.Histogram.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.set_params.html">variate.Histogram.set_params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.unset.html">variate.Histogram.unset</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.unset_data_bins.html">variate.Histogram.unset_data_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.unset_cond_bins.html">variate.Histogram.unset_cond_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.get_bins.html">variate.Histogram.get_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.get_conditional_bins.html">variate.Histogram.get_conditional_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.data_flat_index.html">variate.Histogram.data_flat_index</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.conditional_flat_index.html">variate.Histogram.conditional_flat_index</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.locate.html">variate.Histogram.locate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.set_data.html">variate.Histogram.set_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.condition_on.html">variate.Histogram.condition_on</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.set_condition.html">variate.Histogram.set_condition</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.set_condition_groups.html">variate.Histogram.set_condition_groups</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.is_conditional.html">variate.Histogram.is_conditional</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Histogram.compute_grouped_counts.html">variate.Histogram.compute_grouped_counts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.tally_cells.html">variate.tally_cells</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../info_theory.html">Information theory</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.Measure.html">variate.Measure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Measure.value.html">variate.Measure.value</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Measure.n_rows.html">variate.Measure.n_rows</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Measure.coverage.html">variate.Measure.coverage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Measure.n_bins.html">variate.Measure.n_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Measure.n_inbound_bins.html">variate.Measure.n_inbound_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Measure.width_term.html">variate.Measure.width_term</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Entropy.html">variate.Entropy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Entropy.measure.html">variate.Entropy.measure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Entropy.normalize.html">variate.Entropy.normalize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Entropy.set_bins.html">variate.Entropy.set_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MutualInformation.html">variate.MutualInformation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MutualInformation.measure.html">variate.MutualInformation.measure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MutualInformation.normalize.html">variate.MutualInformation.normalize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.interaction_information.html">variate.interaction_information</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.default_bin_count.html">variate.default_bin_count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.html">variate.EntropyChain</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.digitize.html">variate.EntropyChain.digitize</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.digitize_many.html">variate.EntropyChain.digitize_many</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.digitize_merged.html">variate.EntropyChain.digitize_merged</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.tally.html">variate.EntropyChain.tally</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.add_data.html">variate.EntropyChain.add_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.add_given.html">variate.EntropyChain.add_given</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.add_target.html">variate.EntropyChain.add_target</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.add_merged.html">variate.EntropyChain.add_merged</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.peek_data.html">variate.EntropyChain.peek_data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.peek_many.html">variate.EntropyChain.peek_many</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.peek_given.html">variate.EntropyChain.peek_given</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.peek_target.html">variate.EntropyChain.peek_target</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.steps.html">variate.EntropyChain.steps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChain.degrees_of_freedom.html">variate.EntropyChain.degrees_of_freedom</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChainVariable.html">variate.EntropyChainVariable</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChainVariable.n_bins.html">variate.EntropyChainVariable.n_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChainVariable.n_inbound_bins.html">variate.EntropyChainVariable.n_inbound_bins</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChainVariable.bin.html">variate.EntropyChainVariable.bin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChainVariable.ids.html">variate.EntropyChainVariable.ids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChainVariable.n_groups.html">variate.EntropyChainVariable.n_groups</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChainVariable.entropy.html">variate.EntropyChainVariable.entropy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntropyChainVariable.coverage.html">variate.EntropyChainVariable.coverage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.principal_order.html">variate.principal_order</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.principal_scores.html">variate.principal_scores</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.supervised_grouping.html">variate.supervised_grouping</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.KLDivergence.html">variate.KLDivergence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.KLDivergence.measure.html">variate.KLDivergence.measure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CrossEntropy.html">variate.CrossEntropy</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CrossEntropy.measure.html">variate.CrossEntropy.measure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.pooled_digits.html">variate.pooled_digits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MinEntropySelector.html">variate.MinEntropySelector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MinEntropySelector.select.html">variate.MinEntropySelector.select</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MinEntropySelector.scores.html">variate.MinEntropySelector.scores</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MaxMutualInformationSelector.html">variate.MaxMutualInformationSelector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MaxMutualInformationSelector.select.html">variate.MaxMutualInformationSelector.select</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MaxMutualInformationSelector.scores.html">variate.MaxMutualInformationSelector.scores</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupEntropyGapSelector.html">variate.GroupEntropyGapSelector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupEntropyGapSelector.select.html">variate.GroupEntropyGapSelector.select</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GroupEntropyGapSelector.scores.html">variate.GroupEntropyGapSelector.scores</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.set_show_progress.html">variate.set_show_progress</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.is_progress_shown.html">variate.is_progress_shown</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MaxMutualInformationSelector.select_key.html">variate.MaxMutualInformationSelector.select_key</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MaxMutualInformationSelector.score.html">variate.MaxMutualInformationSelector.score</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.MaxMutualInformationSelector.entity_id_candidates.html">variate.MaxMutualInformationSelector.entity_id_candidates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntityKeyColumns.html">variate.EntityKeyColumns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntityKeyColumns.columns.html">variate.EntityKeyColumns.columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntityAggregateRanker.html">variate.EntityAggregateRanker</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntityAggregateRanker.rank_aggregates.html">variate.EntityAggregateRanker.rank_aggregates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntityAggregateRanker.select_with_aggregates.html">variate.EntityAggregateRanker.select_with_aggregates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.EntityAggregateRanker.scores.html">variate.EntityAggregateRanker.scores</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../models.html">Models</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.html">variate.DecisionTree</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.fit.html">variate.DecisionTree.fit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.fit_stump.html">variate.DecisionTree.fit_stump</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.fit_from_gradients.html">variate.DecisionTree.fit_from_gradients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.fit_stump_from_gradients.html">variate.DecisionTree.fit_stump_from_gradients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.predict.html">variate.DecisionTree.predict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.predict_leaf.html">variate.DecisionTree.predict_leaf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.tree_to_dataframe.html">variate.DecisionTree.tree_to_dataframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.cost_complexity_pruning_path.html">variate.DecisionTree.cost_complexity_pruning_path</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.feature_importance.html">variate.DecisionTree.feature_importance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.leaf_count.html">variate.DecisionTree.leaf_count</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.depth.html">variate.DecisionTree.depth</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.features.html">variate.DecisionTree.features</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.feature_indices.html">variate.DecisionTree.feature_indices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.save.html">variate.DecisionTree.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.load.html">variate.DecisionTree.load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.to_var.html">variate.DecisionTree.to_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.DecisionTree.from_var.html">variate.DecisionTree.from_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.html">variate.GradientBoostedTrees</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.fit.html">variate.GradientBoostedTrees.fit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.predict_raw.html">variate.GradientBoostedTrees.predict_raw</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.predict_proba.html">variate.GradientBoostedTrees.predict_proba</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.predict_leaf.html">variate.GradientBoostedTrees.predict_leaf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.threshold_at.html">variate.GradientBoostedTrees.threshold_at</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.n_iterations.html">variate.GradientBoostedTrees.n_iterations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.best_iteration.html">variate.GradientBoostedTrees.best_iteration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.train_loss_history.html">variate.GradientBoostedTrees.train_loss_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.valid_loss_history.html">variate.GradientBoostedTrees.valid_loss_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.test_loss_history.html">variate.GradientBoostedTrees.test_loss_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.test_precision_history.html">variate.GradientBoostedTrees.test_precision_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.test_recall_history.html">variate.GradientBoostedTrees.test_recall_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.decision_th.html">variate.GradientBoostedTrees.decision_th</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.objective.html">variate.GradientBoostedTrees.objective</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.trees_to_dataframe.html">variate.GradientBoostedTrees.trees_to_dataframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.feature_importance.html">variate.GradientBoostedTrees.feature_importance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.permutation_importance.html">variate.GradientBoostedTrees.permutation_importance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.miss_attribution.html">variate.GradientBoostedTrees.miss_attribution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.save.html">variate.GradientBoostedTrees.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.load.html">variate.GradientBoostedTrees.load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.to_var.html">variate.GradientBoostedTrees.to_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.GradientBoostedTrees.from_var.html">variate.GradientBoostedTrees.from_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.html">variate.CascadeBoostedTrees</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.fit.html">variate.CascadeBoostedTrees.fit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.predict_raw.html">variate.CascadeBoostedTrees.predict_raw</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.predict_proba.html">variate.CascadeBoostedTrees.predict_proba</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.depth.html">variate.CascadeBoostedTrees.depth</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.n_stages.html">variate.CascadeBoostedTrees.n_stages</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.stage.html">variate.CascadeBoostedTrees.stage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.gate_by.html">variate.CascadeBoostedTrees.gate_by</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.gate_values.html">variate.CascadeBoostedTrees.gate_values</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.stage_iterations.html">variate.CascadeBoostedTrees.stage_iterations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.gates.html">variate.CascadeBoostedTrees.gates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.decision_ths.html">variate.CascadeBoostedTrees.decision_ths</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.save.html">variate.CascadeBoostedTrees.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.load.html">variate.CascadeBoostedTrees.load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.to_var.html">variate.CascadeBoostedTrees.to_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.CascadeBoostedTrees.from_var.html">variate.CascadeBoostedTrees.from_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Loss.html">variate.Loss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Loss.name.html">variate.Loss.name</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Loss.params.html">variate.Loss.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Loss.loss.html">variate.Loss.loss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Loss.gradients.html">variate.Loss.gradients</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Loss.predict_proba.html">variate.Loss.predict_proba</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.SquaredLoss.html">variate.SquaredLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.LogisticLoss.html">variate.LogisticLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TailoredLogisticLoss.html">variate.TailoredLogisticLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PClassificationLoss.html">variate.PClassificationLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.SoftmaxLoss.html">variate.SoftmaxLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PrecisionConstrainedLoss.html">variate.PrecisionConstrainedLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecallConstrainedLoss.html">variate.RecallConstrainedLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaLoss.html">variate.FBetaLoss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Objective.html">variate.Objective</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Objective.name.html">variate.Objective.name</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Objective.decision_th.html">variate.Objective.decision_th</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Objective.margin_shift.html">variate.Objective.margin_shift</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Objective.loss.html">variate.Objective.loss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.StandardObjective.html">variate.StandardObjective</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.html">variate.ConstrainedObjective</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.lagrange_multiplier.html">variate.ConstrainedObjective.lagrange_multiplier</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.decision_th_history.html">variate.ConstrainedObjective.decision_th_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.lagrange_multiplier_history.html">variate.ConstrainedObjective.lagrange_multiplier_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.constraint_history.html">variate.ConstrainedObjective.constraint_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.exact_constraint_history.html">variate.ConstrainedObjective.exact_constraint_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.objective_history.html">variate.ConstrainedObjective.objective_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.objective_ce_history.html">variate.ConstrainedObjective.objective_ce_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.objective_lagrange_history.html">variate.ConstrainedObjective.objective_lagrange_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.ConstrainedObjective.objective_penalty_history.html">variate.ConstrainedObjective.objective_penalty_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PrecisionConstrainedObjective.html">variate.PrecisionConstrainedObjective</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PrecisionConstrainedObjective.schedule.html">variate.PrecisionConstrainedObjective.schedule</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PrecisionConstrainedObjective.params.html">variate.PrecisionConstrainedObjective.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecallConstrainedObjective.html">variate.RecallConstrainedObjective</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecallConstrainedObjective.schedule.html">variate.RecallConstrainedObjective.schedule</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecallConstrainedObjective.params.html">variate.RecallConstrainedObjective.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaObjective.html">variate.FBetaObjective</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaObjective.schedule.html">variate.FBetaObjective.schedule</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaObjective.params.html">variate.FBetaObjective.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaObjective.fbeta_target.html">variate.FBetaObjective.fbeta_target</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaObjective.fbeta_target_history.html">variate.FBetaObjective.fbeta_target_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaObjective.fbeta_history.html">variate.FBetaObjective.fbeta_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaObjective.exact_fbeta_history.html">variate.FBetaObjective.exact_fbeta_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.FBetaObjective.objective_target_history.html">variate.FBetaObjective.objective_target_history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.html">variate.PatternTree</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.fit.html">variate.PatternTree.fit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.patterns.html">variate.PatternTree.patterns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.predict.html">variate.PatternTree.predict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.has_evidence.html">variate.PatternTree.has_evidence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.n_leaves.html">variate.PatternTree.n_leaves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.is_fitted.html">variate.PatternTree.is_fitted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.params.html">variate.PatternTree.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.columns.html">variate.PatternTree.columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.targets.html">variate.PatternTree.targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.save.html">variate.PatternTree.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.load.html">variate.PatternTree.load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.to_var.html">variate.PatternTree.to_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PatternTree.from_var.html">variate.PatternTree.from_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.html">variate.RecordSimilarityTree</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.fit.html">variate.RecordSimilarityTree.fit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.predict_leaf.html">variate.RecordSimilarityTree.predict_leaf</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.nodes.html">variate.RecordSimilarityTree.nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.node.html">variate.RecordSimilarityTree.node</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.keys.html">variate.RecordSimilarityTree.keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.key_of.html">variate.RecordSimilarityTree.key_of</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.columns.html">variate.RecordSimilarityTree.columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.targets.html">variate.RecordSimilarityTree.targets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.candidates.html">variate.RecordSimilarityTree.candidates</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.n_nodes.html">variate.RecordSimilarityTree.n_nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.n_leaves.html">variate.RecordSimilarityTree.n_leaves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.depth.html">variate.RecordSimilarityTree.depth</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.is_fitted.html">variate.RecordSimilarityTree.is_fitted</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.history_end.html">variate.RecordSimilarityTree.history_end</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.params.html">variate.RecordSimilarityTree.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.save.html">variate.RecordSimilarityTree.save</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.load.html">variate.RecordSimilarityTree.load</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.to_var.html">variate.RecordSimilarityTree.to_var</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.RecordSimilarityTree.from_var.html">variate.RecordSimilarityTree.from_var</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../temporal.html">Temporal boosting</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.html">variate.TemporalBoostedTrees</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.fit.html">variate.TemporalBoostedTrees.fit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.update.html">variate.TemporalBoostedTrees.update</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.predict_raw.html">variate.TemporalBoostedTrees.predict_raw</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.predict_proba.html">variate.TemporalBoostedTrees.predict_proba</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.forecast.html">variate.TemporalBoostedTrees.forecast</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.kappa.html">variate.TemporalBoostedTrees.kappa</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.drift_table.html">variate.TemporalBoostedTrees.drift_table</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.leaf_drift_table.html">variate.TemporalBoostedTrees.leaf_drift_table</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.periods.html">variate.TemporalBoostedTrees.periods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.period_weights.html">variate.TemporalBoostedTrees.period_weights</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.state_time.html">variate.TemporalBoostedTrees.state_time</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.data_end.html">variate.TemporalBoostedTrees.data_end</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.model.html">variate.TemporalBoostedTrees.model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.tree_states.html">variate.TemporalBoostedTrees.tree_states</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.TemporalBoostedTrees.params.html">variate.TemporalBoostedTrees.params</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.segment_periods.html">variate.segment_periods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.html">variate.Periods</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.boundaries.html">variate.Periods.boundaries</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.times.html">variate.Periods.times</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.counts.html">variate.Periods.counts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.time_begin.html">variate.Periods.time_begin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.time_end.html">variate.Periods.time_end</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.code_length.html">variate.Periods.code_length</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.information.html">variate.Periods.information</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.assign.html">variate.Periods.assign</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Periods.to_dataframe.html">variate.Periods.to_dataframe</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.time_decay_weights.html">variate.time_decay_weights</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.temporal_backtest.html">variate.temporal_backtest</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PerformanceDecay.html">variate.PerformanceDecay</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PerformanceDecay.fit.html">variate.PerformanceDecay.fit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PerformanceDecay.predict.html">variate.PerformanceDecay.predict</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PerformanceDecay.slope.html">variate.PerformanceDecay.slope</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PerformanceDecay.variance_intercept.html">variate.PerformanceDecay.variance_intercept</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PerformanceDecay.variance_slope.html">variate.PerformanceDecay.variance_slope</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../metrics.html">Metrics</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="variate.precision_recall_curve.html">variate.precision_recall_curve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.roc_curve.html">variate.roc_curve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.roc_auc_score.html">variate.roc_auc_score</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.average_precision_score.html">variate.average_precision_score</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.threshold_at.html">variate.threshold_at</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.counts_at.html">variate.counts_at</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.macro_precision_recall.html">variate.macro_precision_recall</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.permutation_importance.html">variate.permutation_importance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.log_loss.html">variate.log_loss</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.brier_score.html">variate.brier_score</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.calibration_curve.html">variate.calibration_curve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.expected_calibration_error.html">variate.expected_calibration_error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.drift_report.html">variate.drift_report</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Calibrator.html">variate.Calibrator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Calibrator.fit.html">variate.Calibrator.fit</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Calibrator.predict_proba.html">variate.Calibrator.predict_proba</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.Calibrator.name.html">variate.Calibrator.name</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PlattCalibrator.html">variate.PlattCalibrator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PlattCalibrator.a.html">variate.PlattCalibrator.a</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PlattCalibrator.b.html">variate.PlattCalibrator.b</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.BetaCalibrator.html">variate.BetaCalibrator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.BetaCalibrator.a.html">variate.BetaCalibrator.a</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.BetaCalibrator.b.html">variate.BetaCalibrator.b</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.BetaCalibrator.c.html">variate.BetaCalibrator.c</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.IsotonicCalibrator.html">variate.IsotonicCalibrator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.IsotonicCalibrator.knots_x.html">variate.IsotonicCalibrator.knots_x</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.IsotonicCalibrator.knots_y.html">variate.IsotonicCalibrator.knots_y</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PriorShiftCalibrator.html">variate.PriorShiftCalibrator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PriorShiftCalibrator.estimate_prior.html">variate.PriorShiftCalibrator.estimate_prior</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PriorShiftCalibrator.set_prior.html">variate.PriorShiftCalibrator.set_prior</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PriorShiftCalibrator.prior.html">variate.PriorShiftCalibrator.prior</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PriorShiftCalibrator.prior_ref.html">variate.PriorShiftCalibrator.prior_ref</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.PriorShiftCalibrator.base.html">variate.PriorShiftCalibrator.base</a></li>
+<li class="toctree-l2"><a class="reference internal" href="variate.calibration_gate.html">variate.calibration_gate</a></li>
+</ul>
+</details></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Python API reference</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="../series.html" class="nav-link">Series</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">variate.Series.rename</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="variate-series-rename">
+<h1>variate.Series.rename<a class="headerlink" href="#variate-series-rename" title="Link to this heading">#</a></h1>
+<dl class="py method">
+<dt class="sig sig-object py" id="variate.Series.rename">
+<span class="sig-prename descclassname"><span class="pre">Series.</span></span><span class="sig-name descname"><span class="pre">rename</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#variate.Series.rename" title="Link to this definition">#</a></dt>
+<dd><p>Rename in place and return self.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>name</strong><span class="classifier">str</span></dt><dd><p>The new name (converted with <code class="docutils literal notranslate"><span class="pre">str</span></code>).</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>Series</dt><dd><p>This Series, for chaining.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<dl class="simple">
+<dt><a class="reference internal" href="variate.Series.name.html#variate.Series.name" title="variate.Series.name"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Series.name</span></code></a></dt><dd><p>The name as a property.</p>
+</dd>
+</dl>
+</div>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">s</span> <span class="o">=</span> <span class="n">Series</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">"a"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">s</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"b"</span><span class="p">)</span> <span class="ow">is</span> <span class="n">s</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">s</span><span class="o">.</span><span class="n">name</span>
+<span class="go">'b'</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="variate.Series.name.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">variate.Series.name</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="variate.Series.shape.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">variate.Series.shape</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#variate.Series.rename"><code class="docutils literal notranslate"><span class="pre">Series.rename()</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/reference/python/generated/variate.Series.rename.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

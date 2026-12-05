@@ -1,0 +1,6 @@
+﻿variate.Bin.index
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.index

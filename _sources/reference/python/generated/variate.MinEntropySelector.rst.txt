@@ -1,0 +1,29 @@
+﻿variate.MinEntropySelector
+==========================
+
+.. currentmodule:: variate
+
+.. autoclass:: MinEntropySelector
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~MinEntropySelector.__init__
+      ~MinEntropySelector.select
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~MinEntropySelector.scores
+   
+   

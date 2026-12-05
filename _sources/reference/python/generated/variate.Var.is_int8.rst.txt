@@ -1,0 +1,6 @@
+﻿variate.Var.is\_int8
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_int8

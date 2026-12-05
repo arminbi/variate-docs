@@ -1,0 +1,87 @@
+Metrics and calibration
+=======================
+
+Model evaluation and probability calibration: ``#include <variate/ml/metrics.hpp>`` and
+``#include <variate/ml/calibration.hpp>``.
+
+Classification curves and ranking scores
+----------------------------------------
+
+.. doxygenfunction:: variate::precision_recall_curve
+
+.. doxygenfunction:: variate::roc_curve
+
+.. doxygenfunction:: variate::roc_auc_score
+
+.. doxygenfunction:: variate::average_precision_score
+
+Operating points
+----------------
+
+.. doxygenstruct:: variate::ThresholdPoint
+   :members:
+
+.. doxygenfunction:: variate::counts_at
+
+.. doxygenfunction:: variate::threshold_at
+
+.. doxygenfunction:: variate::macro_precision_recall
+
+Probability metrics
+-------------------
+
+.. doxygenenum:: variate::CalibrationBinning
+
+.. doxygenfunction:: variate::log_loss
+
+.. doxygenfunction:: variate::brier_score
+
+.. doxygenfunction:: variate::calibration_curve
+
+.. doxygenfunction:: variate::expected_calibration_error
+
+Permutation importance
+----------------------
+
+.. doxygentypedef:: variate::PredictFunction
+
+.. doxygentypedef:: variate::ScoreFunction
+
+.. doxygenfunction:: variate::permutation_importance
+
+Drift
+-----
+
+.. doxygenstruct:: variate::DriftOptions
+   :members:
+
+.. doxygenstruct:: variate::DriftReport
+   :members:
+
+.. doxygenfunction:: variate::drift_report
+
+Calibrators
+-----------
+
+.. doxygenclass:: variate::Calibrator
+   :members:
+
+.. doxygenclass:: variate::PlattCalibrator
+   :members:
+
+.. doxygenclass:: variate::BetaCalibrator
+   :members:
+
+.. doxygenclass:: variate::IsotonicCalibrator
+   :members:
+
+.. doxygenclass:: variate::PriorShiftCalibrator
+   :members:
+
+Calibration gate
+----------------
+
+.. doxygenstruct:: variate::CalibrationGate
+   :members:
+
+.. doxygenfunction:: variate::calibration_gate

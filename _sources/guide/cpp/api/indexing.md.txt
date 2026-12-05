@@ -1,0 +1,380 @@
+# Indexing & Broadcasting
+
+This page covers the two headers that sit underneath every slicing,
+axis-normalization, contraction, and elementwise-arithmetic call:
+`indexing.hpp`/`indexing.cpp` and `broadcast.hpp`/`broadcast.cpp`, both in
+`c++/include/variate/core/` and `c++/src/variate/core/`.
+
+## `indexing.hpp` / `indexing.cpp`
+
+### `Slice` — Python-style `start:stop:step`
+
+`Slice` models a single-axis Python slice. The default constructor
+(`Slice()`) means "all of this axis" (`:`); `Slice(index)` is a single index
+converted to a length-1 slice; `Slice(start, stop)` defaults `step` to 1;
+`Slice(start, stop, step)` is the full form and throws on `step == 0`.
+
+```cpp
+Slice all;                 // ':'
+Slice one(2);               // '2' (single index)
+Slice range(1, 4);          // '1:4'
+Slice strided(0, 10, 2);    // '0:10:2'
+```
+
+Bounds are `std::ptrdiff_t` (signed, pointer-width), so axes longer than
+`INT_MAX` slice correctly.
+
+`normalize(dim_size)` resolves the bounds exactly as Python's
+`slice.indices(dim_size)` does, and every slicing path (tensor views, var
+vectors, `SlicedMultiIndexConverter`, the Python bindings) goes through it: a
+negative bound counts from the end once, a bound still outside the axis is
+clamped (never wrapped again, so `-7` on a length-5 axis is `0`), and a
+negative `step` walks from `start` down to `stop`, exclusive
+(`Slice(4, 0, -1)` is 4, 3, 2, 1; `Slice(0, 5, -1)` is empty). There is no
+"omitted" bound: pass a far-out value, e.g. `Slice(PTRDIFF_MAX, PTRDIFF_MIN,
+-1)` for Python's `[::-1]`. A single-index slice `Slice(i)` selects element
+`i` (`Slice(-1)` is the last element, whereas an explicit `Slice(-1, 0)` is
+empty) and nothing when `i` is outside `[-n, n)`; `resolve_index(dim_size)`
+returns its position and throws when it is out of range (as
+`MultiSlice::operator[]` indices do). After normalization `start()` is the
+first selected index, `index_at(k)` the k-th, and `position_of(i)` the
+inverse; `size(dim_size)` returns how many elements the (possibly
+un-normalized) slice selects, without mutating it.
+
+### `MultiSlice` — N-dimensional slicing
+
+`MultiSlice` composes per-axis specifications: `operator()(Slice)` appends a
+range slice for the next axis, `operator[](std::ptrdiff_t index)` appends a
+single-index slice for the next axis (and is tracked via `is_index(i)`, so
+`result_shape()` knows to *drop* that axis from the output shape rather than
+keep it as a length-1 dimension — matching NumPy's `a[2]` vs. `a[2:3]`
+distinction). The default constructor means "all axes, in full."
+
+```cpp
+MultiSlice ms;
+ms(Slice(0, 2))[1](Slice());   // axis0: 0:2, axis1: single index 1, axis2: ':'
+auto out_shape = ms.result_shape(tensor.shape());
+```
+
+### `Range<T>` — a lazy numeric sequence
+
+`Range<T>` is a Python-`range`-like generator over any arithmetic `T`, with
+`Range(stop)`, `Range(start, stop)` (step 1), `Range(start, stop, step)`, and
+a `Range(Slice)` conversion constructor. As in Python, a range whose step
+points away from `stop` (`Range(5, 1)`, `Range(0, 10, -1)`, `Range(-3)`) is
+empty: `size()` is 0, `has_next()` is false and `next()` throws; a zero step
+throws. It supports both pull-based iteration (`has_next()` / `next()`) and
+bulk materialization (`to_vector()`, `to_tensor()` — both build a fresh
+copy; the `Range` itself only stores `start`/`stop`/`step`).
+
+### `MultiIndexConverter` — flat ↔ multi-dimensional index
+
+Given a shape and an order (`"C"` row-major or `"F"` column-major),
+`MultiIndexConverter` precomputes strides and converts between a flat index
+and an N-D coordinate:
+
+```cpp
+MultiIndexConverter conv({2, 3, 4});           // C order by default
+var flat = conv.ravel_multi_index(coord);       // N-D coord(s) -> flat index(es)
+var coord2 = conv.unravel_index(flat);          // flat index(es) -> N-D coord(s)
+```
+
+Both `ravel_multi_index` and `unravel_index` accept either a single
+coordinate/index or a batch (an `n x m` array of coordinates), matching
+NumPy's `ravel_multi_index`/`unravel_index`. Every form bounds-checks its
+coordinates (an out-of-range one throws, as NumPy raises), and
+`unravel_index` takes a scalar of any integer type.
+
+### `SlicedMultiIndexConverter` — index conversion over a sliced sub-space
+
+`SlicedMultiIndexConverter` extends the same idea to a sub-region of the
+original shape, in one of three modes: a single `Slice` applied to the first
+dimension, a full `MultiSlice`, or an explicit coordinate mask
+(`std::vector<size_t>` with `SIZE_MAX` meaning "every element along this
+axis"). It tracks both the original shape and the resulting "slice space"
+shape, so you can convert indices expressed in the sliced view's coordinate
+system back to indices in the original tensor's flat storage.
+
+### Axis normalization utilities
+
+Three small free functions are the **single source of truth** for
+axis-wrapping logic across the whole codebase — the CLAUDE.md convention is
+to always use these rather than hand-rolling the wrap/validate pattern
+inline:
+
+```cpp
+size_t normalize_axis(int axis, size_t ndims, const char* ctx);
+std::vector<size_t> normalize_axes(const std::vector<int>& axes, size_t ndims,
+                                    const char* ctx, bool require_unique = false);
+std::vector<size_t> cross_axis_complement(const std::vector<int>& axes, size_t ndims);
+std::vector<size_t> cross_axis_complement(int axis, size_t ndims);       // single-axis convenience
+```
+
+`normalize_axis` wraps a negative axis (`axis + ndims`) the way Python
+indexing does, then throws (prefixing the message with `ctx`, e.g.
+`"[var::min]"`) if it's still out of `[0, ndims)`. `normalize_axes` applies
+that per-element over a list, optionally rejecting duplicates.
+`cross_axis_complement(axes, ndims)` returns every axis **not** in `axes`,
+ascending and already normalized — this is what "iterate perpendicular to
+axis k" (`cross_axis_begin`/`cross_axis_end` on `var`/`Tensor`/`TensorView`)
+actually iterates over. It throws if `axes` is empty, or if freeing every
+axis would leave no fixed axis to iterate cross-sections over.
+
+### Packed per-row indexes
+
+```cpp
+PackedIndex p = PackedIndex::pack(std::vector<size_t>{3, SIZE_MAX, 200});   // stored as uint8
+p.size(); p[1];                  // 3, SIZE_MAX (read back widened)
+p.element_size();                // 1
+p.to_vector();                   // {3, SIZE_MAX, 200}
+p.n_slots();                     // 201: one past the largest value
+PackedIndex q = PackedIndex::pack(std::vector<size_t>{3, 200}, 256);   // q.n_slots() == 256
+p.visit([](const auto& v) { /* v: const std::vector<uint8_t|uint16_t|uint32_t|size_t>& */ });
+```
+
+An index carries its bound, `n_slots()`: every in-range value is below it, and a value at or
+past it reads as out of range, as the marker does. It is what the index was made against (a
+`Bin`'s bins from `Bin::ravel_packed`, the groups made from `refine_row_groups`), so the
+count kernels size their counters from it and take no separate count. `pack(values)` records
+one past the largest value; `pack(values, n_slots)` records the bound the caller knows, which
+is what an index used with a `Bin` needs: `PackedIndex::pack(values, bin.n_bins())`. The
+entry points that pair an index with a `Bin` (`Bin::tally_index`, `Histogram::compute`,
+`EntropyChain::tally`) throw when the two disagree. The bound adds 8 bytes to the index
+object and nothing per row, and does not change the width. `adopt(buffer, n_slots)` takes the
+bound too, and `std::move(index).with_n_slots(n)` restates it on an index just made.
+
+`PackedIndex` holds a per-row index (a bin index, a group id) at the narrowest
+unsigned width — `uint8`, `uint16`, `uint32` or `size_t` — that holds every value
+present. The width's largest value is reserved as the out-of-range marker
+(`Bin::locate`'s `SIZE_MAX`) and reads back as `SIZE_MAX`, so readers see exactly
+what a `std::vector<size_t>` would have held. Selectors keep one such index per
+feature for a whole run, and the conditional-entropy tally jumps around them
+row by row: at 590k rows `size_t` is 4.7 MB per feature where `uint8` is 0.6 MB,
+several times less memory and small enough to stay in cache (the tally loops
+measured 3–6× faster with 12 threads tallying at once). A hot loop uses
+`visit()` so it is compiled per width and calls `PackedIndex::widen(v)` to map
+the marker; `operator[]` dispatches per call and is for scattered reads.
+`Bin::ravel_packed` produces one directly (see [histogram](histogram.md)).
+`PackedIndexPtr` is `std::shared_ptr<const PackedIndex>`: a digitization
+shared without copying.
+
+### Grouping rows by key
+
+```cpp
+struct RowGroups {
+    std::vector<size_t> keys;        // ascending
+    std::vector<uint32_t> offsets;   // size() + 1 entries
+    std::vector<uint32_t> rows;      // group g = rows[offsets[g] .. offsets[g+1]), ascending
+    size_t size() const;
+};
+RowGroups group_rows_by_key(const std::vector<size_t>& key);   // key[i] = row i's key
+RowGroups group_rows_by_key(const PackedIndex& key);           // same, from a packed key
+
+RowGroups g = group_rows_by_key({5, 2, 5, 2});
+// g.keys = {2, 5}, g.offsets = {0, 2, 4}, g.rows = {1, 3, 0, 2}
+```
+
+Groups row positions by a per-row `size_t` key — typically a raveled bin
+index from `Bin::ravel_indices` — in CSR form. Use it instead of an
+`unordered_map<size_t, std::vector<size_t>>`: the result is three flat
+buffers rather than one allocation per group, and the group order is fixed
+by the keys (ascending) instead of by hash-map iteration, so anything
+reduced over the groups is deterministic. `GroupBy`'s flat fast path,
+`Histogram::compute_grouped_counts` and `RecordSimilarityTree`'s split into
+children use it. Keys far past the row count (a packed pair of columns, a
+many-valued column on a small subset of rows) that already arrive in order
+(each no less than the one before, e.g. a frame sorted by its key columns)
+are grouped run by run in one pass; otherwise they are numbered by first
+appearance and only the distinct keys are sorted, O(n + g log g) for g
+distinct keys, then counted like dense ones -- up to ~10x faster than sorting
+every row when keys repeat, ~0.4-0.7x when nearly every key is distinct. While the keys stay near the row
+count it is a counting sort, and past the parallel gate it counts and scatters
+the rows in chunks across threads (a key's rows land chunk after chunk,
+ascending in each, so the groups are the same at any thread count; on
+2,000,000 rows the grouping is 4-11x faster at 18 threads). Rows and offsets are `uint32`
+(half the memory traffic of `size_t` for the loops that stream them); more
+than 2³² − 1 rows throws — that much `var` data would be ~128 GB.
+
+```cpp
+PackedIndex group_of;
+RowGroups r = refine_row_groups(g, pos, group_of);   // pos: PackedIndex; split each group of g by pos[row]
+RowGroups q = refine_row_groups(g, pos, group_of, /*min_rows=*/20);   // pool pieces under 20 rows
+```
+
+`refine_row_groups` splits every group of an existing grouping by one more
+per-row key `pos` (values `>= pos.n_slots()`, e.g. `SIZE_MAX` for an out-of-range
+bin, share one extra slot) and renumbers the pieces `0..G'-1` in ascending
+(group, pos) order — the order `group_rows_by_key` would give the joint key
+`group * (n_slots + 1) + pos` — writing each row's new id to `group_of` (packed, its
+`n_slots()` the pieces made). The ids are written at the width their upper bound needs
+(a group splits into at most `n_slots + 1` pieces), so they are copied narrower only when
+there turn out to be far fewer pieces. It is
+O(rows) with no sort, and since the ids stay dense it never overflows,
+however many keys a grouping is refined by; a raveled `size_t` joint bin
+index over many features does. `MaxMutualInformationSelector` grows its
+joint conditioning this way, one picked feature per round.
+
+With `min_rows > 1`, an in-range `pos` value covering fewer than `min_rows`
+of a group's rows does not become a piece of its own; those rows join the
+group's out-of-range slot instead (a whole group smaller than `min_rows`
+thus stays one piece). `min_rows <= 1` is the plain refinement.
+
+`all_rows_group(n)` is the single group holding rows `0..n-1`, the start of a
+`refine_row_groups` chain; it throws past 2³² − 1 rows.
+
+`PackedIndex::remapped(to)` replaces each in-range value `v` by `to[v]` at
+the same width (the out-of-range marker is kept) — for a map that never
+raises a value, e.g. old bin → merged bin after a supervised
+`Bin::optimize`; its bound is one past the largest entry of `to`.
+`remapped(to, n_slots)` does the same at the width
+`empty_for(n_slots)` gives, for a map onto `[0, n_slots)`: the index a
+fresh digitization onto the merged bins would have, values and width
+alike (a 2-byte index over 261 built leaves becomes a 1-byte one over 12
+merged bins).
+
+### Splitting an axis across threads
+
+```cpp
+struct AxisSplitPlan {
+    size_t axis = SIZE_MAX;   // the axis to split; SIZE_MAX when no axis is eligible
+    size_t axis_dim = 0;      // that axis's extent
+    size_t total = 1;         // product of the extents of every eligible axis
+};
+AxisSplitPlan choose_split_axis(const std::vector<size_t>& shape,
+                                const std::vector<size_t>& excluded_axes,
+                                size_t min_first_axis_dim);
+```
+
+`choose_split_axis` picks the axis a parallel pass splits into chunks. Axes in
+`excluded_axes` (already normalized) are never split. It prefers the first
+eligible axis with extent > 1 when that extent is at least
+`min_first_axis_dim`, and otherwise takes the eligible axis with the largest
+extent. `plan.axis` is `SIZE_MAX` only when every axis is excluded; check
+`plan.axis_dim > 1` before splitting.
+
+### Tensor contraction planning
+
+`ContractionPlan` / `make_contraction_plan` is the shared planning step for
+every explicit-axes tensor contraction (`var::matmul(other, self_axes,
+other_axes)`'s two backends, `tensor_contract` and `vector_contract`, in
+`math.cpp`):
+
+```cpp
+struct ContractionPlan {
+    std::vector<size_t> a_contract_axes;   // normalized (non-negative)
+    std::vector<size_t> b_contract_axes;
+    std::vector<int>    a_free_axes;
+    std::vector<int>    b_free_axes;
+    std::vector<size_t> result_shape;      // {1} for a fully-contracted (scalar) result
+};
+
+ContractionPlan make_contraction_plan(
+    const std::vector<size_t>& a_shape, const std::vector<size_t>& b_shape,
+    const std::vector<int>& a_contract_axes, const std::vector<int>& b_contract_axes);
+```
+
+Given the two operand shapes and which axes of each are being contracted
+(dot-product-summed) together, `make_contraction_plan` validates and
+normalizes those axes (negative-axis handling, bounds checks, and — crucial
+for correctness — checking that each contracted-axis *pair* actually has
+matching dimension sizes), then computes the "free" (non-contracted) axes
+of each operand and the resulting output shape. This is exactly the
+generalized-matmul planning step: for ordinary 2-D matrix multiplication,
+`a_contract_axes = {1}` (columns of A) and `b_contract_axes = {0}` (rows of
+B), and the result shape is `{A.rows, B.cols}`.
+
+```cpp
+var A = make_tensor({{1.0, 2.0, 3.0}, {4.0, 5.0, 6.0}});   // 2x3
+var B = make_tensor({{1.0, 2.0}, {3.0, 4.0}, {5.0, 6.0}}); // 3x2
+var C = A.matmul(B, {1}, {0});   // contract A axis 1 with B axis 0 -> 2x2
+```
+
+`var::matmul(other)` (no explicit axes) does not go through
+`ContractionPlan`: it is `numpy.matmul` (contract self's last axis with
+other's second-to-last, broadcasting the leading batch axes). `GroupBy`'s
+key/value axis alignment uses `findLongestConsecutiveMatch` (longest run of
+matching dimension sizes) and its `MatchResult`, which is unrelated to
+contraction planning.
+
+## `broadcast.hpp` / `broadcast.cpp`
+
+### `broadcast_shape`
+
+```cpp
+std::vector<size_t> broadcast_shape(const std::vector<size_t>& lshape, const std::vector<size_t>& rshape);
+```
+
+Computes the NumPy-style broadcast result shape of two operand shapes:
+shapes are aligned from the trailing (rightmost) dimension, and at each
+position either the sizes must match, or one of them must be `1` (which
+gets stretched to the other), or a shape simply doesn't have a dimension
+there yet (treated as `1`). It throws when a dimension pair is incompatible
+(neither equal nor `1`). A related helper, `broadcast_code`, returns a
+bitmask classifying *which* operand is broadcastable into the other (same
+shape / left-into-right / right-into-left / incompatible) — used where the
+caller needs to pick a broadcast direction rather than just the resulting
+shape.
+
+`broadcast_coords(coords, original_shape, broadcast_shape)` maps a
+coordinate in the broadcast (expanded) space back to the corresponding
+coordinate in the smaller, pre-broadcast shape (any expanded axis maps back
+to index 0).
+
+### The elementwise broadcast engine: `tensor_broadcast_op`
+
+```cpp
+template<typename TensorType1, typename TensorType2, typename OP>
+var tensor_broadcast_op(const TensorType1& tensor1, const TensorType2& tensor2, OP op);
+```
+
+This is the engine every broadcasting binary operator on tensors
+(`+ - * /`, comparisons, `power`, ...) ultimately calls through (there's
+also an in-place overload, `tensor_broadcast_op(TensorType1&, ...)`, used
+for compound-assignment operators, and a `vector_tensor_broadcast_op` for
+mixed nested-`vector_type`/tensor operands).
+
+The important design point for correctness: **it operates through
+`broadcast_to` views, not raw index arithmetic.** After computing the
+result shape (`broadcast_shape(lshape, rshape)`), it takes zero-copy,
+stride-0-on-expanded-axes views of both operands —
+`tensor1.as_view().broadcast_to(ret_shape)` and the same for `tensor2` —
+and then walks the flat output once, reading each operand element through
+that view's (possibly non-contiguous, possibly negative) strides. Because
+this always goes through the general view machinery, it is correct for
+*any* operand kind — including a transposed view, a reversed view, or a
+strided sub-slice — not just plain contiguous tensors. (An earlier version
+of this code computed offsets by hand for the common cases and was found to
+give silently wrong results for strided-view operands, e.g. `A +
+B.transpose_view()`; routing everything through `broadcast_to` views fixed
+that class of bug and is now the single code path.)
+
+For performance, binary-op functors can opt into a **numeric fast path** by
+declaring a `fast_kind` (see the `numeric_fast_traits`/`fast_kind` comments
+at the top of `broadcast.hpp`): when every element on both sides is a
+numeric `var` the kind's gate admits (NaN and ±inf included, except for the
+logical `&&` / `||`), `OP`'s typed
+double-kernel is applied directly over a compact scratch buffer, skipping
+per-element `var`-dispatch entirely, and the result buffer is adopted as
+compact storage in one pass. Compact operands are read typed, before any
+view is taken, so they are not promoted. Each `fast_kind` (`arith_double`, `div_double`,
+`cmp_bool`) is deliberately gated so the fast path reproduces
+the exact same result the generic `var`-native element loop would; any
+element combination that doesn't satisfy the gate falls straight through to
+the generic loop, so the fast path is purely a performance optimization —
+it never changes observable behavior.
+
+Integer operands have a separate **typed integer path**: ops that declare an
+`int_kernel` (`+`, `-`, `*`, `%`, `floordiv`, `power`) run `int_elementwise_fastpath`
+when both operands are integer compact tensors, computing in the integer
+dtype under the same dtype/widening rules as the `var`-native loop (see
+[Integer semantics](core.md#integer-semantics-and-ieee-special-values)) —
+e.g. at 1M elements an `int8` `x + y` took 0.25 ms against 1.70 ms in `double`
+(`profile_integer_fastpath.cpp`). A
+position where either operand is null or a NaN/±inf special gets the
+`var`-native result for those two elements.
+
+```cpp
+var a = make_tensor({{1.0, 2.0}, {3.0, 4.0}});   // 2x2
+var b = make_tensor({10.0, 20.0});               // shape {2}, broadcasts over rows
+var c = a + b;   // {{11, 22}, {13, 24}} — b is broadcast along axis 0
+```

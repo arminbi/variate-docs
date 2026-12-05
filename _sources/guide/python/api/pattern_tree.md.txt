@@ -1,0 +1,43 @@
+# `PatternTree`
+
+Finds the few patterns behind a set of records, such as an attack's modus operandi: leaves where
+columns are pinned at once to values, ranges or merged categories. Benign records may be mixed in.
+
+```python
+import variate as vt
+
+tree = vt.PatternTree().fit(attack, reference=normal_traffic)
+tree.patterns()          # list of dicts, most rows first
+tree.predict(new_rows)   # a Var: each row's position in patterns(), -1 for none
+tree.is_fitted, tree.params   # params: the constructor keywords (PatternTree(**tree.params))
+tree.has_evidence, tree.n_leaves, tree.columns, tree.targets   # n_leaves: leaves, patterns or not; targets: the columns scored
+tree.save("tree.bin"); tree = vt.PatternTree.load("tree.bin")   # also to_var() / PatternTree.from_var(), and pickling
+```
+
+`fit(records, columns=None, reference=None, labels=None, categorical=None)`:
+
+- `reference`: rows to compare with, such as normal traffic.
+- `labels`: per row, 1 fraud, 0 benign, missing unknown. Partial labels are fine. Labelled benign rows
+  leave the records and join the reference.
+- `categorical`: columns to read as categories whatever they hold, such as numeric ids.
+- `columns`: leave out labels and row ids.
+
+## What a pattern means
+
+With a reference or labelled benign rows, a pattern is unusual compared with them. With neither, it
+only says what is common within these records, which can be common everywhere: `has_evidence` is
+`False`, each pattern's `"evidence"` is `False` and its `"lift"` is `None`. Don't rank such patterns as
+fraud.
+
+## What `patterns()` returns
+
+| Key | Meaning |
+|---|---|
+| `"conditions"` | The rule. Each has `"column"`, `"is_negated"`, and `"values"`, or `"low"` and `"high"`, or `"is_missing"` |
+| `"pinned"` | What most of its rows share: `"column"`, `"value"`, `"share"`, `"reference_share"` |
+| `"rows"`, `"share"`, `"reference_share"` | Its size in the records and in the reference |
+| `"lift"` | `share / reference_share`, `None` without evidence |
+| `"evidence"` | Whether a reference backed it |
+
+The settings are constructor arguments, listed in the class docstring. The method and its measurements
+are in the [C++ page](../../cpp/api/pattern_tree.md).

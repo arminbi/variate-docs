@@ -1,0 +1,6 @@
+﻿variate.Measure.n\_rows
+=======================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Measure.n_rows

@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>DataFrame &amp; I/O &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/cpp/api/dataframe';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Histogram, BIN, and GroupBy" href="histogram.html" />
+    <link rel="prev" title="Core API: var, Tensor&lt;T&gt; / TensorView&lt;T&gt;, ShapeStrides" href="core.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/limitations.html">Limitations and Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/packaging.html">variate (Python) — PyPI Packaging</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (C++) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (C++) — Module Map</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">C++ topics</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="core.html">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">DataFrame &amp; I/O</a></li>
+<li class="toctree-l1"><a class="reference internal" href="histogram.html">Histogram, BIN, and GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="indexing.html">Indexing &amp; Broadcasting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="info_theory.html"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="numeric_internals.html">Numeric Performance Internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tree_model.html">Gradient-Boosted Decision Trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utilities.html">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">DataFrame &amp; I/O</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="dataframe-i-o">
+<h1>DataFrame &amp; I/O<a class="headerlink" href="#dataframe-i-o" title="Link to this heading">#</a></h1>
+<p>Headers: <code class="docutils literal notranslate"><span class="pre">c++/include/variate/data/dataframe.hpp</span></code>, <code class="docutils literal notranslate"><span class="pre">c++/include/variate/data/io.hpp</span></code>
+Sources: <code class="docutils literal notranslate"><span class="pre">c++/src/variate/data/dataframe.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">c++/src/variate/data/io.cpp</span></code></p>
+<p><code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> is a polars-style columnar frame built on top of <code class="docutils literal notranslate"><span class="pre">var</span></code>. Each
+column is an owned 1-D <code class="docutils literal notranslate"><span class="pre">Tensor&lt;var&gt;</span></code> held behind a <code class="docutils literal notranslate"><span class="pre">shared_ptr&lt;var&gt;</span></code>. The
+<code class="docutils literal notranslate"><span class="pre">io</span></code> module loads CSV/Parquet files into either the classic <code class="docutils literal notranslate"><span class="pre">{ncols,</span> <span class="pre">nrows}</span></code>
+tensor layout or directly into per-column tensors that <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> adopts
+with a single move.</p>
+<section id="column-storage-and-copy-semantics">
+<h2>Column storage and copy semantics<a class="headerlink" href="#column-storage-and-copy-semantics" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">var</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">_columns</span><span class="p">;</span><span class="w">   </span><span class="c1">// each: 1-D Tensor&lt;var&gt;, equal height</span>
+</pre></div>
+</div>
+<p>Every column is a <code class="docutils literal notranslate"><span class="pre">shared_ptr&lt;var&gt;</span></code> wrapping a 1-D tensor. This matters for
+two reasons:</p>
+<ol class="arabic simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">var</span></code> copy-constructs deep.</strong> Copying a <code class="docutils literal notranslate"><span class="pre">var</span></code> that holds a tensor
+duplicates the tensor’s data. So whenever a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> operation needs a
+genuinely independent column, it pays that cost explicitly (e.g.
+<code class="docutils literal notranslate"><span class="pre">clone()</span></code>, row-materializing ops); operations that only rearrange which
+columns are visible (<code class="docutils literal notranslate"><span class="pre">select</span></code>, <code class="docutils literal notranslate"><span class="pre">drop</span></code>, <code class="docutils literal notranslate"><span class="pre">rename</span></code>) never copy anything —
+they just share the existing <code class="docutils literal notranslate"><span class="pre">shared_ptr</span></code>.</p></li>
+<li><p><strong>Structural sharing is visible through aliasing.</strong> Because <code class="docutils literal notranslate"><span class="pre">select</span></code>/
+<code class="docutils literal notranslate"><span class="pre">drop</span></code> share the underlying <code class="docutils literal notranslate"><span class="pre">shared_ptr&lt;var&gt;</span></code>, an <strong>in-place element
+write</strong> through one frame (e.g. <code class="docutils literal notranslate"><span class="pre">df[&quot;x&quot;].values()[3]</span> <span class="pre">=</span> <span class="pre">var(7)</span></code>) is visible
+through any other frame derived from it via a structural op. Use <code class="docutils literal notranslate"><span class="pre">clone()</span></code>,
+or <code class="docutils literal notranslate"><span class="pre">with_columns</span></code> with a freshly built column, to detach.</p></li>
+</ol>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
+<th class="head"><p>Storage behavior</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">select</span></code>, <code class="docutils literal notranslate"><span class="pre">drop</span></code>, <code class="docutils literal notranslate"><span class="pre">rename</span></code>, plain column access</p></td>
+<td><p>O(1) metadata-only; <strong>shares</strong> column storage with the source frame</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">clone()</span></code></p></td>
+<td><p>Deep copy; <strong>detaches</strong> every column</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">head</span></code>, <code class="docutils literal notranslate"><span class="pre">tail</span></code>, <code class="docutils literal notranslate"><span class="pre">slice</span></code>, <code class="docutils literal notranslate"><span class="pre">filter</span></code>, <code class="docutils literal notranslate"><span class="pre">take</span></code>, <code class="docutils literal notranslate"><span class="pre">sort</span></code>, <code class="docutils literal notranslate"><span class="pre">join</span></code>, <code class="docutils literal notranslate"><span class="pre">groupby(...).agg(...)</span></code></p></td>
+<td><p>Materialize new owned columns (gather/take), so the result does not alias the source</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">with_columns</span></code></p></td>
+<td><p>Adds/replaces columns with freshly computed data; existing untouched columns are still shared</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="construction">
+<h2>Construction<a class="headerlink" href="#construction" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// From parallel column/name lists (throws on size mismatch, duplicate</span>
+<span class="c1">// names, or unequal column heights). Vectors/tensorviews are materialized</span>
+<span class="c1">// into owned 1-D tensors.</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">df</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">var</span><span class="o">&gt;</span><span class="p">{</span><span class="n">ids</span><span class="p">,</span><span class="w"> </span><span class="n">amounts</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="s">"amount"</span><span class="p">});</span>
+<span class="c1">// A braced column list does the same, for any number of columns (an</span>
+<span class="c1">// initializer_list&lt;var&gt; overload: without it a one-column `{col}` would</span>
+<span class="c1">// bind to the single-var constructor below and fail to compile).</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">one</span><span class="p">({</span><span class="n">amounts</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"amount"</span><span class="p">});</span>
+
+<span class="c1">// From a single var, dispatching on its type (map / tensor|tensorview /</span>
+<span class="c1">// vector). axis=0 (default): columns come first (the loaders' {ncols,</span>
+<span class="c1">// nrows} layout); axis=1: each row is a top-level element instead.</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">from_map</span><span class="p">(</span><span class="n">make_map</span><span class="p">()(</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="n">ids</span><span class="p">)(</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="n">amounts</span><span class="p">));</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">from_tensor</span><span class="p">(</span><span class="n">some_2d_tensor</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="s">"amount"</span><span class="p">});</span>
+
+<span class="c1">// Via the io loaders — moves each loaded column tensor in with no</span>
+<span class="c1">// per-element copying.</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">df</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="o">::</span><span class="n">read_csv</span><span class="p">(</span><span class="s">"data.csv"</span><span class="p">);</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">df2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="o">::</span><span class="n">read_parquet</span><span class="p">(</span><span class="s">"data.parquet"</span><span class="p">,</span><span class="w"> </span><span class="cm">/*col_indices=*/</span><span class="p">{},</span><span class="w"> </span><span class="cm">/*nrows=*/</span><span class="mi">0</span><span class="p">);</span>
+
+<span class="c1">// Adopt an existing load_csv/load_parquet result map</span>
+<span class="c1">// ({"columns": [names], "data": tensor}). Takes it BY VALUE and moves</span>
+<span class="c1">// the column payloads out — do not reuse the source var afterward.</span>
+<span class="n">var</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">load_csv</span><span class="p">(</span><span class="s">"data.csv"</span><span class="p">);</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">df3</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="o">::</span><span class="n">from_io</span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">move</span><span class="p">(</span><span class="n">r</span><span class="p">));</span>
+</pre></div>
+</div>
+</section>
+<section id="shape-access-structural-ops">
+<h2>Shape, access, structural ops<a class="headerlink" href="#shape-access-structural-ops" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">df</span><span class="p">.</span><span class="n">height</span><span class="p">();</span><span class="w">                 </span><span class="c1">// row count</span>
+<span class="n">df</span><span class="p">.</span><span class="n">width</span><span class="p">();</span><span class="w">                  </span><span class="c1">// column count</span>
+<span class="n">df</span><span class="p">.</span><span class="n">shape</span><span class="p">();</span><span class="w">                  </span><span class="c1">// vector var {height, width}</span>
+<span class="n">df</span><span class="p">.</span><span class="n">columns</span><span class="p">();</span><span class="w">                </span><span class="c1">// const std::vector&lt;std::string&gt;&amp;</span>
+<span class="n">df</span><span class="p">.</span><span class="n">has_column</span><span class="p">(</span><span class="s">"amount"</span><span class="p">);</span>
+
+<span class="n">Series</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">[</span><span class="s">"amount"</span><span class="p">];</span><span class="w">   </span><span class="c1">// a named Series sharing the column; throws if missing</span>
+<span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">column</span><span class="p">(</span><span class="s">"amount"</span><span class="p">);</span><span class="w">   </span><span class="c1">// the column itself, by reference</span>
+<span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">same</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">column</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="mi">0</span><span class="p">]);</span><span class="w">  </span><span class="c1">// a string var works as a name too</span>
+<span class="n">var</span><span class="w">  </span><span class="n">one_row</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">row</span><span class="p">(</span><span class="mi">2</span><span class="p">);</span><span class="w">    </span><span class="c1">// vector var of width() elements</span>
+
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">sub</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">select</span><span class="p">({</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="s">"amount"</span><span class="p">});</span><span class="w">   </span><span class="c1">// shares storage; throws on unknown names</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">some</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">select</span><span class="p">({</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="s">"x"</span><span class="p">},</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span><span class="w"> </span><span class="c1">// ignore_missing: warns on stderr, skips "x"</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">rest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">drop</span><span class="p">({</span><span class="s">"flag"</span><span class="p">});</span><span class="w">            </span><span class="c1">// shares storage; throws on unknown names</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">lax</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">drop</span><span class="p">({</span><span class="s">"flag"</span><span class="p">,</span><span class="w"> </span><span class="s">"x"</span><span class="p">},</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span><span class="w"> </span><span class="c1">// ignore_missing: warns on stderr, skips "x"</span>
+<span class="n">var</span><span class="w"> </span><span class="n">picked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">selector</span><span class="p">.</span><span class="n">select</span><span class="p">(</span><span class="n">df</span><span class="p">,</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">columns</span><span class="p">(),</span><span class="w"> </span><span class="p">{</span><span class="s">"y"</span><span class="p">});</span><span class="w"> </span><span class="c1">// a vector var of names...</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">top</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">select</span><span class="p">(</span><span class="n">picked</span><span class="p">);</span><span class="w">            </span><span class="c1">// ...goes straight to select/drop</span>
+<span class="n">df</span><span class="p">.</span><span class="n">rename</span><span class="p">(</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="s">"amt"</span><span class="p">);</span><span class="w">                    </span><span class="c1">// in place; throws if "amount" is missing</span>
+<span class="n">df</span><span class="p">.</span><span class="n">rename</span><span class="p">(</span><span class="s">"x"</span><span class="p">,</span><span class="w"> </span><span class="s">"y"</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span><span class="w">                      </span><span class="c1">// ignore_missing: warns on stderr, no-op</span>
+<span class="n">df</span><span class="p">.</span><span class="n">rename</span><span class="p">(</span><span class="n">make_map</span><span class="p">(</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="s">"key"</span><span class="p">)(</span><span class="s">"amt"</span><span class="p">,</span><span class="w"> </span><span class="s">"amount"</span><span class="p">));</span><span class="w"> </span><span class="c1">// map var, applied all at once (swaps OK);</span>
+<span class="w">                                                 </span><span class="c1">// validated first, unchanged on error</span>
+
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">copy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">clone</span><span class="p">();</span><span class="w">                    </span><span class="c1">// deep copy, detached storage</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">operator[](name)</span></code> and <code class="docutils literal notranslate"><span class="pre">get_column(name)</span></code>/<code class="docutils literal notranslate"><span class="pre">get_column(i)</span></code> return a
+<a class="reference internal" href="series.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">Series</span></code></span></a> <strong>by value</strong>, in O(1), sharing the frame’s column
+storage. <code class="docutils literal notranslate"><span class="pre">column(i)</span></code> and <code class="docutils literal notranslate"><span class="pre">column(name)</span></code> instead return the column itself by
+<code class="docutils literal notranslate"><span class="pre">var&amp;</span></code>; because the column is a live tensor, writes through those references
+mutate the frame (and any frame sharing that column’s storage, per the
+aliasing note above).</p>
+<p>Prefer <code class="docutils literal notranslate"><span class="pre">column(name)</span></code> over <code class="docutils literal notranslate"><span class="pre">df[name]</span></code> on hot paths — a <code class="docutils literal notranslate"><span class="pre">Series</span></code> costs a
+<code class="docutils literal notranslate"><span class="pre">shared_ptr</span></code> copy (an atomic refcount bump) per lookup, which matters in a
+per-row loop such as tree traversal.</p>
+<blockquote>
+<div><p><strong>Migration note.</strong> <code class="docutils literal notranslate"><span class="pre">operator[](name)</span></code> used to return <code class="docutils literal notranslate"><span class="pre">var&amp;</span></code>. Element writes
+through it (<code class="docutils literal notranslate"><span class="pre">df[&quot;x&quot;][3]</span> <span class="pre">=</span> <span class="pre">v</span></code>) no longer compile — <code class="docutils literal notranslate"><span class="pre">Series::operator[](size_t)</span></code>
+yields a <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">var</span></code>, precisely so this fails loudly rather than silently
+assigning to a temporary. Write through <code class="docutils literal notranslate"><span class="pre">df[&quot;x&quot;].values()[3]</span> <span class="pre">=</span> <span class="pre">v</span></code> or
+<code class="docutils literal notranslate"><span class="pre">df.column(&quot;x&quot;)[3]</span> <span class="pre">=</span> <span class="pre">v</span></code>. Reads such as <code class="docutils literal notranslate"><span class="pre">df[&quot;x&quot;][i].get_value_as&lt;double&gt;()</span></code>
+are unaffected. Code needing the raw <code class="docutils literal notranslate"><span class="pre">var</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">.get_const_tensor()</span></code>,
+passing to a <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">var&amp;</span></code> parameter) adds <code class="docutils literal notranslate"><span class="pre">.values()</span></code>.</p>
+</div></blockquote>
+</section>
+<section id="row-operations">
+<h2>Row operations<a class="headerlink" href="#row-operations" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">DataFrame</span><span class="w"> </span><span class="n">top</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">head</span><span class="p">(</span><span class="mi">5</span><span class="p">);</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">bottom</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">tail</span><span class="p">(</span><span class="mi">5</span><span class="p">);</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">mid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">slice</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span><span class="w">          </span><span class="c1">// offset, length</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">hits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">filter</span><span class="p">((</span><span class="n">df</span><span class="p">[</span><span class="s">"flag"</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">var</span><span class="p">(</span><span class="mi">1</span><span class="p">)).</span><span class="n">values</span><span class="p">());</span><span class="w">   </span><span class="c1">// 1-D boolean mask, len == height()</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">picked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">take</span><span class="p">({</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">});</span><span class="w">     </span><span class="c1">// rows in the given order (may repeat; out of range throws)</span>
+
+<span class="c1">// Stratified train/test split on one column: each distinct value contributes</span>
+<span class="c1">// round(test_fraction * count) random rows to `test`, so value proportions</span>
+<span class="c1">// (e.g. the fraud rate) match in both halves. Both frames keep the original row order.</span>
+<span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">train</span><span class="p">,</span><span class="w"> </span><span class="n">test</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">stratified_split</span><span class="p">(</span><span class="s">"isFraud"</span><span class="p">,</span><span class="w"> </span><span class="mf">0.2</span><span class="p">,</span><span class="w"> </span><span class="cm">/*seed=*/</span><span class="mi">1</span><span class="p">);</span><span class="w">   </span><span class="c1">// seed optional (unseeded = nondeterministic)</span>
+
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">by_amount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">sort</span><span class="p">({</span><span class="s">"amount"</span><span class="p">},</span><span class="w"> </span><span class="cm">/*is_descending=*/</span><span class="nb">true</span><span class="p">);</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">by_two</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">sort</span><span class="p">({</span><span class="s">"card"</span><span class="p">,</span><span class="w"> </span><span class="s">"amount"</span><span class="p">},</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="kt">bool</span><span class="o">&gt;</span><span class="p">{</span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">});</span>
+
+<span class="n">var</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">argsort</span><span class="p">(</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="cm">/*is_descending=*/</span><span class="nb">false</span><span class="p">);</span><span class="w">   </span><span class="c1">// row positions, single-key</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">sort</span></code> is a stable lexicographic sort; the <code class="docutils literal notranslate"><span class="pre">vector&lt;bool&gt;</span></code> overload gives an
+independent direction per key column (its size must match <code class="docutils literal notranslate"><span class="pre">by.size()</span></code>).
+Each key orders exactly as a single-key sort on it would (<code class="docutils literal notranslate"><span class="pre">var::sort_less</span></code>):
+missing values go last when ascending (NaN, then none) and first when
+descending, and a key whose values are all distinct gives the single-key
+order. A multi-key sort turns every key but the last into dense ranks (a
+dictionary string column’s code ranks with no sort, a classic string column
+cast to one first; otherwise its column’s own <code class="docutils literal notranslate"><span class="pre">argsort</span></code>, with ties found on
+native values where it is numeric) and refines the rows key by key with a
+counting pass (<code class="docutils literal notranslate"><span class="pre">refine_row_groups</span></code>); the last key then only orders the rows
+within each group, groups in parallel, with a stable sort on native values
+or dictionary ranks where it can. It takes at most 2^32 - 1 rows.
+<code class="docutils literal notranslate"><span class="pre">argsort</span></code> reuses <code class="docutils literal notranslate"><span class="pre">var::argsort</span></code>’s stable typed paths (a compact buffer, a
+dictionary’s ranks, the classic numeric scratch) — the
+same primitive <code class="docutils literal notranslate"><span class="pre">sort()</span></code>’s single-key path already delegates to.</p>
+</section>
+<section id="column-expressions-col-expr-with-columns">
+<h2>Column expressions: <code class="docutils literal notranslate"><span class="pre">col(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">Expr</span></code> / <code class="docutils literal notranslate"><span class="pre">with_columns</span></code><a class="headerlink" href="#column-expressions-col-expr-with-columns" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">dataframe.hpp</span></code> defines a small polars-style expression builder for adding
+or replacing columns. An <code class="docutils literal notranslate"><span class="pre">Expr</span></code> is a deferred pipeline: exactly <strong>one
+source</strong> followed by any number of <strong>transforms</strong>, evaluated against the
+frame by <code class="docutils literal notranslate"><span class="pre">with_columns</span></code>.</p>
+<ul class="simple">
+<li><p><strong>Sources</strong>: <code class="docutils literal notranslate"><span class="pre">col(&quot;name&quot;)</span></code> (read an existing column), <code class="docutils literal notranslate"><span class="pre">col({&quot;a&quot;,&quot;b&quot;})</span></code>
+(a “row” expression zipping several columns), or <code class="docutils literal notranslate"><span class="pre">.lit(value)</span></code> (a literal
+— the <code class="docutils literal notranslate"><span class="pre">col(...)</span></code> name becomes the <em>output</em> column name and nothing is
+read from the frame). A source can only start the pipeline.</p></li>
+<li><p><strong>Transforms</strong>: <code class="docutils literal notranslate"><span class="pre">.map_elements(fn)</span></code> (elementwise <code class="docutils literal notranslate"><span class="pre">var(const</span> <span class="pre">var&amp;)</span></code>, or
+row-form <code class="docutils literal notranslate"><span class="pre">var(const</span> <span class="pre">std::vector&lt;var&gt;&amp;)</span></code> which must be the very first
+stage), <code class="docutils literal notranslate"><span class="pre">.cut(breaks,</span> <span class="pre">labels)</span></code> (a canned bucketing map, shared with <code class="docutils literal notranslate"><span class="pre">Series::cut</span></code>), and
+<code class="docutils literal notranslate"><span class="pre">.when(pred).then(v)...otherwise(v0)</span></code> chains. Each transform composes onto
+the previous stage’s result.</p></li>
+<li><p><strong>Naming</strong>: <code class="docutils literal notranslate"><span class="pre">.alias(&quot;name&quot;)</span></code> sets the output column; without it, a
+single-input expression defaults to its <code class="docutils literal notranslate"><span class="pre">col(...)</span></code> name, and a
+multi-input (row-form) expression throws.</p></li>
+<li><p>Elementwise and row forms <strong>cannot mix</strong> within one chain — the mode is
+fixed by whichever comes first (a <code class="docutils literal notranslate"><span class="pre">when()</span></code> chain’s mode is locked in at
+its first <code class="docutils literal notranslate"><span class="pre">.when()</span></code> call).</p></li>
+</ul>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">variate</span><span class="p">;</span>
+
+<span class="n">df</span><span class="p">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s">"amount"</span><span class="p">).</span><span class="n">map_elements</span><span class="p">([](</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2.0</span><span class="p">;</span><span class="w"> </span><span class="p">})</span>
+<span class="w">                              </span><span class="p">.</span><span class="n">alias</span><span class="p">(</span><span class="s">"double"</span><span class="p">));</span>
+
+<span class="c1">// Row-form: zips several input columns positionally.</span>
+<span class="n">df</span><span class="p">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">col</span><span class="p">({</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="s">"debt"</span><span class="p">})</span>
+<span class="w">    </span><span class="p">.</span><span class="n">map_elements</span><span class="p">([](</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">var</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">r</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span><span class="w"> </span><span class="p">})</span>
+<span class="w">    </span><span class="p">.</span><span class="n">alias</span><span class="p">(</span><span class="s">"net"</span><span class="p">));</span>
+
+<span class="c1">// Literal source, broadcast to the frame's height.</span>
+<span class="n">df</span><span class="p">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s">"flag_const"</span><span class="p">).</span><span class="n">lit</span><span class="p">(</span><span class="n">var</span><span class="p">(</span><span class="mi">1</span><span class="p">)));</span>
+
+<span class="c1">// when/then/otherwise (elementwise form).</span>
+<span class="n">df</span><span class="p">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s">"amount"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">when</span><span class="p">([](</span><span class="k">const</span><span class="w"> </span><span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">.</span><span class="n">greater</span><span class="p">(</span><span class="n">var</span><span class="p">(</span><span class="mf">50.0</span><span class="p">));</span><span class="w"> </span><span class="p">}).</span><span class="n">then</span><span class="p">(</span><span class="n">var</span><span class="p">(</span><span class="s">"large"</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">var</span><span class="p">(</span><span class="s">"small"</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="n">alias</span><span class="p">(</span><span class="s">"size"</span><span class="p">));</span>
+
+<span class="c1">// cut(): bound groupby cardinality on a continuous column.</span>
+<span class="c1">// breaks strictly ascending; right-closed intervals (-inf,b0],(b0,b1],...,(bk-1,inf].</span>
+<span class="n">df</span><span class="p">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s">"amount"</span><span class="p">).</span><span class="n">cut</span><span class="p">({</span><span class="mf">10.0</span><span class="p">,</span><span class="w"> </span><span class="mf">50.0</span><span class="p">}).</span><span class="n">alias</span><span class="p">(</span><span class="s">"bucket"</span><span class="p">));</span>
+<span class="n">df</span><span class="p">.</span><span class="n">groupby</span><span class="p">({</span><span class="s">"bucket"</span><span class="p">}).</span><span class="n">count</span><span class="p">();</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">with_columns</span></code> computes all expressions in one call against the frame <strong>as
+it was on entry</strong> (polars semantics: results are computed first, then
+inserted), so two expressions in the same call cannot see each other’s
+output.</p>
+</section>
+<section id="groupby-value-counts-join">
+<h2>GroupBy, value_counts, join<a class="headerlink" href="#groupby-value-counts-join" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">DataFrame::groupby</span></code> returns a nested <code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code> proxy that
+<strong>references</strong> the source frame — keep the frame alive until <code class="docutils literal notranslate"><span class="pre">agg()</span></code>/<code class="docutils literal notranslate"><span class="pre">count()</span></code>
+runs.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">DataFrame</span><span class="o">::</span><span class="n">GroupBy</span><span class="w"> </span><span class="n">gb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">groupby</span><span class="p">({</span><span class="s">"card"</span><span class="p">});</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">counts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gb</span><span class="p">.</span><span class="n">count</span><span class="p">();</span><span class="w">                                  </span><span class="c1">// keys + "count"</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">stats</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="n">gb</span><span class="p">.</span><span class="n">agg</span><span class="p">({{</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="s">"sum"</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="s">"mean"</span><span class="p">}});</span>
+<span class="c1">// -&gt; columns: card, amount_sum, amount_mean</span>
+</pre></div>
+</div>
+<p>Grouping is <strong>exact</strong> on the key columns’ values (<code class="docutils literal notranslate"><span class="pre">var::is_same</span></code> per key
+cell, so <code class="docutils literal notranslate"><span class="pre">none</span></code> and NaN are two keys; rows are grouped on the joint codes
+<code class="docutils literal notranslate"><span class="pre">factorize</span></code> computes); groups keep first-appearance order, and a frame groups at most 2^32 - 1 rows. Supported <code class="docutils literal notranslate"><span class="pre">agg</span></code> ops: <code class="docutils literal notranslate"><span class="pre">sum</span></code>, <code class="docutils literal notranslate"><span class="pre">mean</span></code>, <code class="docutils literal notranslate"><span class="pre">min</span></code>, <code class="docutils literal notranslate"><span class="pre">max</span></code>, <code class="docutils literal notranslate"><span class="pre">std</span></code>, <code class="docutils literal notranslate"><span class="pre">count</span></code>,
+<code class="docutils literal notranslate"><span class="pre">first</span></code>, <code class="docutils literal notranslate"><span class="pre">last</span></code> — reductions use <code class="docutils literal notranslate"><span class="pre">skip_null=true</span></code> (<code class="docutils literal notranslate"><span class="pre">none</span></code> and NaN are
+skipped; <code class="docutils literal notranslate"><span class="pre">std</span></code> divides by n). <code class="docutils literal notranslate"><span class="pre">count</span></code> is the group’s number of non-missing
+values (<code class="docutils literal notranslate"><span class="pre">count()</span></code> gives the group sizes); <code class="docutils literal notranslate"><span class="pre">first</span></code> and <code class="docutils literal notranslate"><span class="pre">last</span></code> take the group’s
+first and last row values, missing or not. The five reductions run through
+<code class="docutils literal notranslate"><span class="pre">data_detail::reduce_groups</span></code> (<code class="docutils literal notranslate"><span class="pre">group_reduce.hpp</span></code>): a compact numeric column is
+gathered once in group order and each group reduces as a typed range of that
+copy, with the kernels the <code class="docutils literal notranslate"><span class="pre">var</span></code> reductions use, so the results are the same.
+Output column naming is <code class="docutils literal notranslate"><span class="pre">&quot;&lt;column&gt;_&lt;op&gt;&quot;</span></code>; a name already taken (by a key column or an
+earlier aggregation) becomes the first free <code class="docutils literal notranslate"><span class="pre">&quot;&lt;column&gt;_&lt;op&gt;_1&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;_2&quot;</span></code>, …. A group whose
+values are all missing is treated as empty: <code class="docutils literal notranslate"><span class="pre">sum</span></code> and <code class="docutils literal notranslate"><span class="pre">count</span></code> are 0, the others <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">DataFrame</span><span class="w"> </span><span class="n">vc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">value_counts</span><span class="p">({</span><span class="s">"card"</span><span class="p">},</span><span class="w"> </span><span class="cm">/*sort_result=*/</span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="cm">/*normalize=*/</span><span class="nb">false</span><span class="p">);</span>
+<span class="c1">// one column per key + "count" (or "proportion" if normalize=true)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">value_counts</span></code> sorts by count descending when <code class="docutils literal notranslate"><span class="pre">sort_result=true</span></code> (stable, ties
+keep first-appearance order); <code class="docutils literal notranslate"><span class="pre">normalize=true</span></code> divides by <code class="docutils literal notranslate"><span class="pre">height()</span></code> and
+names the result column <code class="docutils literal notranslate"><span class="pre">&quot;proportion&quot;</span></code> instead of <code class="docutils literal notranslate"><span class="pre">&quot;count&quot;</span></code>.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">codes</span><span class="p">,</span><span class="w"> </span><span class="n">keys</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">factorize</span><span class="p">({</span><span class="s">"card1"</span><span class="p">,</span><span class="w"> </span><span class="s">"addr1"</span><span class="p">});</span><span class="w">   </span><span class="c1">// joint codes, first-appearance order</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">back</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">keys</span><span class="p">.</span><span class="n">take</span><span class="p">(</span><span class="n">to_std_vector</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="o">&gt;</span><span class="p">(</span><span class="n">codes</span><span class="p">));</span><span class="w"> </span><span class="c1">// the key columns again</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">factorize(names</span> <span class="pre">=</span> <span class="pre">{},</span> <span class="pre">sort</span> <span class="pre">=</span> <span class="pre">false)</span></code> gives every row a joint int64 code over
+the named columns (all columns when empty): rows equal in every one of them
+share a code. Each column matches as <code class="docutils literal notranslate"><span class="pre">Series::factorize</span></code> does (exactly, every
+missing value one value). It returns the codes and the distinct key rows, the
+named columns at each code’s first row. With <code class="docutils literal notranslate"><span class="pre">sort</span> <span class="pre">=</span> <span class="pre">true</span></code> the codes are
+lexicographic in the columns’ value order, missing last within each column.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">enum</span><span class="w"> </span><span class="k">class</span><span class="w"> </span><span class="nc">Join</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">inner</span><span class="p">,</span><span class="w"> </span><span class="n">left</span><span class="w"> </span><span class="p">};</span>
+
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">joined</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">left</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="n">right</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s">"id"</span><span class="p">});</span><span class="w">                       </span><span class="c1">// inner, same key name both sides</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">joined2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">left</span><span class="p">.</span><span class="n">join</span><span class="p">(</span><span class="n">right</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s">"lid"</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="s">"rid"</span><span class="p">},</span><span class="w"> </span><span class="n">DataFrame</span><span class="o">::</span><span class="n">Join</span><span class="o">::</span><span class="n">left</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">join</span></code> is a hash join on one or more key columns. The output carries all
+left columns plus the right frame’s <em>non-key</em> columns; a right column name
+that collides with a left one gets a <code class="docutils literal notranslate"><span class="pre">_right</span></code> suffix (<code class="docutils literal notranslate"><span class="pre">_right_1</span></code>, … if that
+name is taken too). <code class="docutils literal notranslate"><span class="pre">Join::left</span></code> fills
+unmatched right columns with <code class="docutils literal notranslate"><span class="pre">none</span></code>. Keys match by <code class="docutils literal notranslate"><span class="pre">var::is_same</span></code> (<code class="docutils literal notranslate"><span class="pre">none</span></code> and
+NaN are different keys, <code class="docutils literal notranslate"><span class="pre">1</span></code> and <code class="docutils literal notranslate"><span class="pre">1.0</span></code> the same one). Each key column of
+either side, however it is stored (any numeric dtype, dictionary or classic
+strings, missing values, the two sides stored differently), is factorized on
+its own; each distinct left value looks up its right code once, the codes of
+several key columns pack into one integer, and the right rows are bucketed by
+code for the left rows to read in parallel blocks. No key is boxed or hashed
+per row; the pairs and their order are the hash join’s (left rows ascending,
+right rows ascending within one). Frames of 2^32 rows or more keep the hash
+index.</p>
+</section>
+<section id="concatenation">
+<h2>Concatenation<a class="headerlink" href="#concatenation" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">DataFrame</span><span class="w"> </span><span class="n">stacked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="o">::</span><span class="n">concat_rows</span><span class="p">({</span><span class="n">top</span><span class="p">,</span><span class="w"> </span><span class="n">bottom</span><span class="p">});</span><span class="w">   </span><span class="c1">// vertical: same columns, more rows</span>
+<span class="n">DataFrame</span><span class="w"> </span><span class="n">wide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataFrame</span><span class="o">::</span><span class="n">concat_columns</span><span class="p">({</span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="p">});</span><span class="w">   </span><span class="c1">// horizontal: same height, more columns</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">concat_rows</span></code> requires every frame to have the exact same column names in
+the same order; each output column is that column’s row-wise concatenation
+across frames (via the free-standing <code class="docutils literal notranslate"><span class="pre">concatenate()</span></code> tensor helper).
+<code class="docutils literal notranslate"><span class="pre">concat_columns</span></code> requires every frame to have the same height and places
+their columns side by side, throwing on a duplicate name across frames — it
+<em>shares</em> column storage with the source frames, the same way <code class="docutils literal notranslate"><span class="pre">select()</span></code>
+does, rather than copying.</p>
+<section id="a-second-unrelated-groupby">
+<h3>A second, unrelated <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code><a class="headerlink" href="#a-second-unrelated-groupby" title="Link to this heading">#</a></h3>
+<p>The library also has a free-standing <code class="docutils literal notranslate"><span class="pre">variate::GroupBy</span></code> class
+(<code class="docutils literal notranslate"><span class="pre">groupby.hpp</span></code>/<code class="docutils literal notranslate"><span class="pre">groupby.cpp</span></code>), reachable as <code class="docutils literal notranslate"><span class="pre">var::groupby(keys,</span> <span class="pre">exact)</span></code>. It
+is a different type from <code class="docutils literal notranslate"><span class="pre">DataFrame::GroupBy</span></code>, built on <code class="docutils literal notranslate"><span class="pre">Bin</span></code>/histogram
+binning rather than an exact hash map, and operates directly on <code class="docutils literal notranslate"><span class="pre">var</span></code>
+tensors rather than a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>. See <a class="reference internal" href="histogram.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">histogram.md</span></code></span></a> for
+that one. Do not confuse the two — same name, unrelated implementations.</p>
+</section>
+</section>
+<section id="bridging-to-tensor-apis">
+<h2>Bridging to tensor APIs<a class="headerlink" href="#bridging-to-tensor-apis" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">var</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">to_tensor</span><span class="p">({</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="s">"flag"</span><span class="p">});</span><span class="w">   </span><span class="c1">// {ncols, nrows} tensor, empty = all columns</span>
+<span class="n">var</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">df</span><span class="p">.</span><span class="n">to_tensor</span><span class="p">({</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="s">"x"</span><span class="p">},</span><span class="w"> </span><span class="nb">true</span><span class="p">);</span><span class="w"> </span><span class="c1">// ignore_missing: warns, skips "x";</span>
+<span class="w">                                             </span><span class="c1">// all missing -&gt; {0, nrows}, not all columns</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">to_tensor</span></code> materializes the classic <code class="docutils literal notranslate"><span class="pre">{ncols,</span> <span class="pre">nrows}</span></code> layout the loaders
+produce, so a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> can feed straight into axis-based tensor APIs
+(<code class="docutils literal notranslate"><span class="pre">Histogram</span></code>, <code class="docutils literal notranslate"><span class="pre">MinEntropySelector</span></code>, <code class="docutils literal notranslate"><span class="pre">matmul</span></code>, …).</p>
+</section>
+<section id="covariance-correlation-matrix">
+<h2>Covariance / correlation matrix<a class="headerlink" href="#covariance-correlation-matrix" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">var</span><span class="w"> </span><span class="n">C</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cov</span><span class="p">(</span><span class="n">df</span><span class="p">);</span><span class="w">                                    </span><span class="c1">// NxN, all numeric columns</span>
+<span class="n">var</span><span class="w"> </span><span class="n">R</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">corrcoef</span><span class="p">(</span><span class="n">df</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s">"amount"</span><span class="p">,</span><span class="w"> </span><span class="s">"flag"</span><span class="p">});</span><span class="w">            </span><span class="c1">// NxN, named columns only</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">cov(df,</span> <span class="pre">columns={})</span></code> / <code class="docutils literal notranslate"><span class="pre">corrcoef(df,</span> <span class="pre">columns={})</span></code> are free functions
+(declared in <code class="docutils literal notranslate"><span class="pre">dataframe.hpp</span></code>) that delegate to the <code class="docutils literal notranslate"><span class="pre">var</span></code>-level
+<code class="docutils literal notranslate"><span class="pre">cov(data)</span></code>/<code class="docutils literal notranslate"><span class="pre">corrcoef(data)</span></code> (see <a class="reference internal" href="core.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">core.md</span></code></span></a>) after transposing
+<code class="docutils literal notranslate"><span class="pre">to_tensor(columns)</span></code>’s <code class="docutils literal notranslate"><span class="pre">{ncols,</span> <span class="pre">nrows}</span></code> layout to the <code class="docutils literal notranslate"><span class="pre">{nrows,</span> <span class="pre">ncols}</span></code>
+(rows=observations, cols=variables) shape those expect. An empty <code class="docutils literal notranslate"><span class="pre">columns</span></code>
+means every column. The optional third argument, <code class="docutils literal notranslate"><span class="pre">ignore_missing</span></code>, is
+forwarded to <code class="docutils literal notranslate"><span class="pre">to_tensor</span></code>, so its warning is reported as <code class="docutils literal notranslate"><span class="pre">DataFrame::to_tensor</span></code>.
+<code class="docutils literal notranslate"><span class="pre">cov</span></code> takes a fourth, <code class="docutils literal notranslate"><span class="pre">ddof</span></code> (default 1, the sample covariance: the divisor is
+<code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">-</span> <span class="pre">ddof</span></code>; <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">&lt;=</span> <span class="pre">ddof</span></code> makes every cell NaN, as <code class="docutils literal notranslate"><span class="pre">numpy.cov</span></code>).</p>
+</section>
+<section id="printing">
+<h2>Printing<a class="headerlink" href="#printing" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">df</span><span class="p">;</span><span class="w">   </span><span class="c1">// truncates to DataFrame::max_print_rows / max_print_cols / max_print_cell</span>
+
+<span class="p">{</span>
+<span class="w">    </span><span class="n">DataFrame</span><span class="o">::</span><span class="n">PrintConfig</span><span class="w"> </span><span class="nf">cfg</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span><span class="w">   </span><span class="c1">// RAII: restores previous limits on scope exit</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">df</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">max_print_rows</span></code> (default 10), <code class="docutils literal notranslate"><span class="pre">max_print_cols</span></code> (default 8), and
+<code class="docutils literal notranslate"><span class="pre">max_print_cell</span></code> (default 20, floored at 4) are <strong>process-wide</strong> statics
+read by <code class="docutils literal notranslate"><span class="pre">operator&lt;&lt;</span></code>, not thread-safe. A taller frame prints head/tail
+halves with an ellipsis row between; extra columns collapse to an ellipsis
+column; cell text is truncated to <code class="docutils literal notranslate"><span class="pre">max_print_cell</span></code>.</p>
+</section>
+<section id="i-o-load-csv-load-parquet-and-columnar-variants">
+<h2>I/O: <code class="docutils literal notranslate"><span class="pre">load_csv</span></code> / <code class="docutils literal notranslate"><span class="pre">load_parquet</span></code> and columnar variants<a class="headerlink" href="#i-o-load-csv-load-parquet-and-columnar-variants" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">io.hpp</span></code> also declares a separate binary <code class="docutils literal notranslate"><span class="pre">serialize</span></code>/<code class="docutils literal notranslate"><span class="pre">deserialize</span></code>/<code class="docutils literal notranslate"><span class="pre">save</span></code>/
+<code class="docutils literal notranslate"><span class="pre">load</span></code> format for arbitrary <code class="docutils literal notranslate"><span class="pre">var</span></code> values (magic <code class="docutils literal notranslate"><span class="pre">'I','V','A','R'</span></code> + version
+byte + typed payload) — unrelated to the CSV/Parquet loaders below. The
+version byte is <code class="docutils literal notranslate"><span class="pre">0x02</span></code> (it added the <code class="docutils literal notranslate"><span class="pre">nan</span></code> type code; <code class="docutils literal notranslate"><span class="pre">0x01</span></code> files no longer
+load). A tensor payload starts with a kind byte: <code class="docutils literal notranslate"><span class="pre">0x00</span></code> per-element, <code class="docutils literal notranslate"><span class="pre">0x01</span></code>
+packed numeric buffer (any homogeneous numeric tensor; a float/double one may
+carry raw NaN/±inf), <code class="docutils literal notranslate"><span class="pre">0x02</span></code> dictionary strings, <code class="docutils literal notranslate"><span class="pre">0x03</span></code> numeric with missing
+values (buffer, null-mask bits, a presence byte, special-class bytes), <code class="docutils literal notranslate"><span class="pre">0x04</span></code>
+dictionary strings with nulls; an unknown kind throws. Compact and
+compact-with-missing tensors save and load without promotion. The full
+layout is in <code class="docutils literal notranslate"><span class="pre">io.hpp</span></code>.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// Returns a map: {"columns": [name(string), ...] in load order, "data": tensor{ncols, nrows}}</span>
+<span class="n">var</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">load_csv</span><span class="p">(</span><span class="s">"data.csv"</span><span class="p">,</span><span class="w"> </span><span class="cm">/*col_indices=*/</span><span class="p">{},</span><span class="w"> </span><span class="cm">/*nrows=*/</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="cm">/*header=*/</span><span class="mi">0</span><span class="p">);</span>
+<span class="n">var</span><span class="w"> </span><span class="n">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">load_parquet</span><span class="p">(</span><span class="s">"data.parquet"</span><span class="p">);</span>
+
+<span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">io_data</span><span class="p">(</span><span class="n">r</span><span class="p">);</span><span class="w">                      </span><span class="c1">// the {ncols, nrows} tensor</span>
+<span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">io_columns</span><span class="p">(</span><span class="n">r</span><span class="p">);</span><span class="w">                  </span><span class="c1">// ordered column-name vector</span>
+<span class="n">var</span><span class="o">&amp;</span><span class="w"> </span><span class="n">amount_col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">io_column</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="s">"amount"</span><span class="p">);</span><span class="w">    </span><span class="c1">// 1-D view into r's data; stays valid while r is alive</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">header</span></code> follows pandas’ <code class="docutils literal notranslate"><span class="pre">read_csv</span></code> convention: <code class="docutils literal notranslate"><span class="pre">0</span></code> (default) treats the
+first row as the header; <code class="docutils literal notranslate"><span class="pre">N</span></code> skips <code class="docutils literal notranslate"><span class="pre">N</span></code> rows then reads row <code class="docutils literal notranslate"><span class="pre">N</span></code> as the
+header; a negative value means no header row at all — columns are
+auto-named <code class="docutils literal notranslate"><span class="pre">&quot;f0&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;f1&quot;</span></code>, … and every row is data. Column types are
+inferred for CSV and preserved from the Arrow schema for Parquet (Arrow
+nulls become <code class="docutils literal notranslate"><span class="pre">none</span></code>; binary columns load as strings; a nested, interval,
+union or extension column throws a <code class="docutils literal notranslate"><span class="pre">StringException</span></code> naming the column and
+type). <code class="docutils literal notranslate"><span class="pre">save_parquet_columns</span></code> / <code class="docutils literal notranslate"><span class="pre">save_csv_columns</span></code> throw if the columns
+differ in length. All IO errors, including those of the binary format, are
+<code class="docutils literal notranslate"><span class="pre">StringException</span></code> (Python: <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>). A CSV cell <code class="docutils literal notranslate"><span class="pre">nan</span></code>/<code class="docutils literal notranslate"><span class="pre">NaN</span></code>/<code class="docutils literal notranslate"><span class="pre">-nan</span></code>/<code class="docutils literal notranslate"><span class="pre">-NaN</span></code> is a NaN value,
+not null, in numeric and string (or mixed) columns alike — never the literal
+string; a string column holding one is not dictionary-encoded.</p>
+<p><code class="docutils literal notranslate"><span class="pre">nrows</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> stops reading early rather than loading the whole file and
+slicing it: CSV reads only the needed lines (skipped rows + header line +
+<code class="docutils literal notranslate"><span class="pre">nrows</span></code> non-blank lines) and parses just those, and Parquet decodes only the
+leading row groups that cover <code class="docutils literal notranslate"><span class="pre">nrows</span></code>. For CSV this means type inference and
+auto dictionary-encoding see exactly the rows returned, as with pandas’
+<code class="docutils literal notranslate"><span class="pre">nrows</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">load_csv</span></code> / <code class="docutils literal notranslate"><span class="pre">load_csv_columns</span></code> take a fifth parameter,
+<code class="docutils literal notranslate"><span class="pre">auto_dict_max_cardinality</span></code> (default 65536, <code class="docutils literal notranslate"><span class="pre">&lt;=</span> <span class="pre">0</span></code> disables it), forwarded to
+Arrow’s <code class="docutils literal notranslate"><span class="pre">ConvertOptions::auto_dict_encode</span></code>: a string column with at most
+that many distinct values comes back as an Arrow <code class="docutils literal notranslate"><span class="pre">DICTIONARY</span></code> array, which
+the columnar loader then adopts directly into <code class="docutils literal notranslate"><span class="pre">Tensor&lt;var&gt;</span></code>’s
+dictionary-encoded storage — the same path a Parquet column that was
+already dictionary-encoded on disk takes (Parquet always requests
+dictionary-typed columns from Arrow; there’s no equivalent size knob to
+tune there, since the encoding already exists in the file).</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// Columnar variants: same parsing/parameters, but each selected column is</span>
+<span class="c1">// filled directly into its own owned 1-D tensor — nothing to split</span>
+<span class="c1">// (and re-move element by element) afterward.</span>
+<span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">tensors</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">load_csv_columns</span><span class="p">(</span><span class="s">"data.csv"</span><span class="p">);</span>
+<span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">tensors2</span><span class="p">,</span><span class="w"> </span><span class="n">names2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">load_parquet_columns</span><span class="p">(</span><span class="s">"data.parquet"</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">DataFrame::read_csv</span></code> / <code class="docutils literal notranslate"><span class="pre">read_parquet</span></code> are thin wrappers that call these
+columnar loaders and adopt each returned tensor with a single move — this
+is why constructing a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> from a file is cheaper than
+<code class="docutils literal notranslate"><span class="pre">DataFrame::from_io(load_csv(...))</span></code>, which has to split the <code class="docutils literal notranslate"><span class="pre">{ncols,</span> <span class="pre">nrows}</span></code> block column-by-column first.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">df</span><span class="p">.</span><span class="n">save_csv</span><span class="p">(</span><span class="s">"out.csv"</span><span class="p">);</span>
+<span class="n">df</span><span class="p">.</span><span class="n">save_parquet</span><span class="p">(</span><span class="s">"out.parquet"</span><span class="p">);</span>
+
+<span class="n">save_csv</span><span class="p">(</span><span class="n">some_2d_tensor</span><span class="p">,</span><span class="w"> </span><span class="s">"out.csv"</span><span class="p">,</span><span class="w"> </span><span class="cm">/*col_axis=*/</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="s">"id"</span><span class="p">,</span><span class="w"> </span><span class="s">"amount"</span><span class="p">});</span>
+<span class="n">save_parquet</span><span class="p">(</span><span class="n">some_2d_tensor</span><span class="p">,</span><span class="w"> </span><span class="s">"out.parquet"</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">save_csv</span></code> writes a null as an empty cell, except in a one-column table, where it writes <code class="docutils literal notranslate"><span class="pre">NA</span></code>
+(an empty cell there would be an empty line, which <code class="docutils literal notranslate"><span class="pre">load_csv</span></code>, like every CSV reader, skips);
+both read back as null.</p>
+<p><code class="docutils literal notranslate"><span class="pre">save_csv</span></code>/<code class="docutils literal notranslate"><span class="pre">save_parquet</span></code> (the free functions) take a 2-D tensor/tensorview
+or rectangular vector-of-vectors, <code class="docutils literal notranslate"><span class="pre">col_axis</span></code> selecting which axis is
+columns, and dtype-optimize each classic column independently before
+writing (e.g. <code class="docutils literal notranslate"><span class="pre">int64</span></code> → <code class="docutils literal notranslate"><span class="pre">int8</span></code>, <code class="docutils literal notranslate"><span class="pre">double</span></code> → <code class="docutils literal notranslate"><span class="pre">float</span></code>, mirroring <code class="docutils literal notranslate"><span class="pre">serialize</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">optimize_dtype</span></code>); that choice ignores NaN/±inf, so an int column holding
+NaN is written as <code class="docutils literal notranslate"><span class="pre">double</span></code>. The optimization runs on a copy of the column,
+and when the copy ends compact its Arrow array is built straight from that
+storage (no write-back into the source, no re-boxing). Compact columns, of
+any kind, are written straight from their storage at their stored dtype
+and never promoted: compact-with-missing numeric and string columns from
+the buffer and null mask (Arrow nulls), and an int column whose rows carry
+NaN/±inf classes as <code class="docutils literal notranslate"><span class="pre">double</span></code>.</p>
+<section id="error-handling">
+<h3>Error handling<a class="headerlink" href="#error-handling" title="Link to this heading">#</a></h3>
+<p>Every Arrow call that can fail is checked and reported as a
+<code class="docutils literal notranslate"><span class="pre">StringException</span></code> (<code class="docutils literal notranslate"><span class="pre">[load]</span> <span class="pre">…</span></code> / <code class="docutils literal notranslate"><span class="pre">[save]</span> <span class="pre">…</span></code>). This matters because Arrow’s
+own <code class="docutils literal notranslate"><span class="pre">Result::ValueOrDie()</span></code> <strong>aborts the process</strong> on a bad <code class="docutils literal notranslate"><span class="pre">Status</span></code> rather
+than throwing — there would be nothing to catch — so the loaders and
+writers route those through internal <code class="docutils literal notranslate"><span class="pre">arrow_check</span></code> / <code class="docutils literal notranslate"><span class="pre">arrow_value</span></code> /
+<code class="docutils literal notranslate"><span class="pre">arrow_finish</span></code> helpers instead of calling it unchecked. <code class="docutils literal notranslate"><span class="pre">arrow_finish</span></code> also
+verifies each column builder produced exactly <code class="docutils literal notranslate"><span class="pre">nrows</span></code> values, so a dropped
+append surfaces as an exception rather than a length-mismatched column
+reaching <code class="docutils literal notranslate"><span class="pre">arrow::Table::Make</span></code>.</p>
+<p>The per-column loops are OpenMP-parallel; an exception from one column is
+captured and rethrown on the calling thread (see <code class="docutils literal notranslate"><span class="pre">OmpExceptionCapture</span></code> in
+<a class="reference internal" href="utilities.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">utilities.md</span></code></span></a>), not leaked out of the parallel region.</p>
+</section>
+<section id="arrow-parquet-dependency">
+<h3>Arrow/Parquet dependency<a class="headerlink" href="#arrow-parquet-dependency" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">io.cpp</span></code>’s CSV and Parquet loaders are implemented against Apache Arrow /
+Parquet C++. Arrow is <strong>optional</strong> in the two C++ build systems (the
+Makefile and CMake): <code class="docutils literal notranslate"><span class="pre">io.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">dataframe.cpp</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">info_theory.cpp</span></code> (dataframe/info_theory need Arrow only transitively, by
+calling into <code class="docutils literal notranslate"><span class="pre">io.cpp</span></code>’s loaders) are excluded from the build — along with
+any test that includes their headers — when Arrow/Parquet isn’t found (Make:
+neither as <code class="docutils literal notranslate"><span class="pre">ARROW_PYTHON</span></code>’s pyarrow, by default <code class="docutils literal notranslate"><span class="pre">c++/.venv</span></code>’s, nor via
+<code class="docutils literal notranslate"><span class="pre">pkg-config</span></code>; CMake: <code class="docutils literal notranslate"><span class="pre">find_package</span></code>), or when <code class="docutils literal notranslate"><span class="pre">VARIATE_NO_ARROW=1</span></code> (Make) /
+<code class="docutils literal notranslate"><span class="pre">-DVARIATE_NO_ARROW=ON</span></code> (CMake) is set. A build without Arrow installed
+degrades gracefully (<code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>, <code class="docutils literal notranslate"><span class="pre">load_csv</span></code>/<code class="docutils literal notranslate"><span class="pre">load_parquet</span></code>, and the
+<code class="docutils literal notranslate"><span class="pre">info_theory</span></code> selectors are simply absent) rather than failing.</p>
+<p>The Makefile/CMakeLists.txt exclusion is content-based for tests, not just
+filename-based: any <code class="docutils literal notranslate"><span class="pre">tests/c++/**/test_*.cpp</span></code> that <code class="docutils literal notranslate"><span class="pre">#include</span></code>s
+<code class="docutils literal notranslate"><span class="pre">variate/data/io.hpp</span></code>, <code class="docutils literal notranslate"><span class="pre">dataframe.hpp</span></code>, or <code class="docutils literal notranslate"><span class="pre">info_theory.hpp</span></code> is skipped when
+Arrow is absent, so e.g. <code class="docutils literal notranslate"><span class="pre">test_min_entropy_selector.cpp</span></code> is correctly
+excluded despite its name not mentioning <code class="docutils literal notranslate"><span class="pre">io</span></code>/<code class="docutils literal notranslate"><span class="pre">dataframe</span></code>/<code class="docutils literal notranslate"><span class="pre">info_theory</span></code>.</p>
+<p>The Python build, by contrast, requires Arrow: <code class="docutils literal notranslate"><span class="pre">setup.py</span></code> stops without it. See
+<a class="reference internal" href="../../python/overview.html#prerequisites"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">../../python/overview.md</span></code> — Prerequisites</span></a>.</p>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="core.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="histogram.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Histogram, BIN, and GroupBy</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#column-storage-and-copy-semantics">Column storage and copy semantics</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#construction">Construction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shape-access-structural-ops">Shape, access, structural ops</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#row-operations">Row operations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#column-expressions-col-expr-with-columns">Column expressions: <code class="docutils literal notranslate"><span class="pre">col(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">Expr</span></code> / <code class="docutils literal notranslate"><span class="pre">with_columns</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#groupby-value-counts-join">GroupBy, value_counts, join</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#concatenation">Concatenation</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#a-second-unrelated-groupby">A second, unrelated <code class="docutils literal notranslate"><span class="pre">GroupBy</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bridging-to-tensor-apis">Bridging to tensor APIs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#covariance-correlation-matrix">Covariance / correlation matrix</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#printing">Printing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#i-o-load-csv-load-parquet-and-columnar-variants">I/O: <code class="docutils literal notranslate"><span class="pre">load_csv</span></code> / <code class="docutils literal notranslate"><span class="pre">load_parquet</span></code> and columnar variants</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#error-handling">Error handling</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arrow-parquet-dependency">Arrow/Parquet dependency</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/cpp/api/dataframe.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

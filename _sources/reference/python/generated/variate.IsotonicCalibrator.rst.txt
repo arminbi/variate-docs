@@ -1,0 +1,32 @@
+﻿variate.IsotonicCalibrator
+==========================
+
+.. currentmodule:: variate
+
+.. autoclass:: IsotonicCalibrator
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~IsotonicCalibrator.__init__
+      ~IsotonicCalibrator.fit
+      ~IsotonicCalibrator.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~IsotonicCalibrator.knots_x
+      ~IsotonicCalibrator.knots_y
+      ~IsotonicCalibrator.name
+   
+   

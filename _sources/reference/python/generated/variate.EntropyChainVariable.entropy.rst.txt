@@ -1,0 +1,6 @@
+﻿variate.EntropyChainVariable.entropy
+====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: EntropyChainVariable.entropy

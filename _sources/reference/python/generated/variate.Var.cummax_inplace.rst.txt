@@ -1,0 +1,6 @@
+﻿variate.Var.cummax\_inplace
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.cummax_inplace

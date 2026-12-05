@@ -1,0 +1,6 @@
+﻿variate.roc\_curve
+==================
+
+.. currentmodule:: variate
+
+.. autofunction:: roc_curve

@@ -1,0 +1,6 @@
+﻿variate.Var.is\_vector\_tensor
+==============================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_vector_tensor

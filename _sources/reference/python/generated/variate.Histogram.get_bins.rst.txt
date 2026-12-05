@@ -1,0 +1,6 @@
+﻿variate.Histogram.get\_bins
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.get_bins

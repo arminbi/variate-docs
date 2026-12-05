@@ -1,0 +1,135 @@
+Information theory
+==================
+
+Entropy, mutual information and KL divergence over binned data, and the feature selectors built
+on them: ``#include <variate/info/info_theory.hpp>``. The methods are explained in the user
+guide ``docs/cpp/api/info_theory.md``; entity-key search in the paper
+``docs/papers/entity_key_selection.tex``.
+
+Options
+-------
+
+.. doxygenenum:: variate::EntropyEstimator
+
+.. doxygenfunction:: variate::is_additive
+
+.. doxygenfunction:: variate::has_exact_chance_expectation
+
+.. doxygenstruct:: variate::EstimatorOptions
+   :members:
+
+.. doxygenstruct:: variate::BinningOptions
+   :members:
+
+Measuring
+---------
+
+.. doxygenstruct:: variate::Measure
+   :members:
+
+.. doxygenstruct:: variate::Variates
+   :members:
+
+.. doxygenclass:: variate::CountTable
+   :members:
+
+Entropy
+-------
+
+.. doxygenclass:: variate::Entropy
+   :members:
+
+Mutual information
+------------------
+
+.. doxygenclass:: variate::MutualInformation
+   :members:
+
+Entropy chain
+-------------
+
+.. doxygenclass:: variate::EntropyChain
+   :members:
+
+.. doxygenstruct:: variate::BinnedColumn
+   :members:
+
+.. doxygenstruct:: variate::TallyMeasure
+   :members:
+
+Interaction information
+-----------------------
+
+.. doxygenfunction:: variate::interaction_information
+
+.. doxygenstruct:: variate::InteractionInformation
+   :members:
+
+Two samples: KL divergence and cross-entropy
+--------------------------------------------
+
+.. doxygenclass:: variate::KLDivergence
+   :members:
+
+.. doxygenclass:: variate::CrossEntropy
+   :members:
+
+.. doxygenfunction:: variate::pooled_digits
+
+.. doxygenstruct:: variate::PooledDigits
+   :members:
+
+Feature selection
+-----------------
+
+MinEntropySelector
+~~~~~~~~~~~~~~~~~~
+
+.. doxygenclass:: variate::MinEntropySelector
+   :members:
+
+MaxMutualInformationSelector
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. doxygenenum:: variate::GainPenalty
+
+.. doxygenenum:: variate::Refinement
+
+.. doxygenenum:: variate::Scoring
+
+.. doxygenclass:: variate::MaxMutualInformationSelector
+   :members:
+
+GroupEntropyGapSelector
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. doxygenclass:: variate::GroupEntropyGapSelector
+   :members:
+
+Entity keys
+-----------
+
+The key search is ``MaxMutualInformationSelector``'s history mode (constructed from
+``HistoryWindows``; documented with the class above). ``EntityKeySelector`` was removed: its key
+search moved there and its aggregate methods to ``EntityAggregateRanker``.
+
+.. doxygenstruct:: variate::HistoryWindows
+   :members:
+
+.. doxygenstruct:: variate::KeyOptions
+   :members:
+
+.. doxygenenum:: variate::MissingKey
+
+.. doxygenenum:: variate::KeySearch
+
+.. doxygenclass:: variate::EntityKeyColumns
+   :members:
+
+EntityAggregateRanker
+~~~~~~~~~~~~~~~~~~~~~
+
+.. doxygenenum:: variate::AggregateRows
+
+.. doxygenclass:: variate::EntityAggregateRanker
+   :members:

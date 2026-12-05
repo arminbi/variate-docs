@@ -1,0 +1,19 @@
+C++ API reference
+=================
+
+The public classes and functions of the ``variate`` headers, all in namespace
+``variate``. Include ``<variate/<layer>/<name>.hpp>``.
+
+.. toctree::
+   :maxdepth: 2
+
+   var
+   tensor
+   data
+   random
+   io
+   histogram
+   info_theory
+   models
+   temporal
+   metrics

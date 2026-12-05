@@ -1,0 +1,6 @@
+﻿variate.set\_print\_limits
+==========================
+
+.. currentmodule:: variate
+
+.. autofunction:: set_print_limits

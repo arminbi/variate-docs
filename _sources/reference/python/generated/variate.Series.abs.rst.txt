@@ -1,0 +1,6 @@
+﻿variate.Series.abs
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.abs

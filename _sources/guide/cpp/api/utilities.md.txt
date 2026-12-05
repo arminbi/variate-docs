@@ -1,0 +1,431 @@
+# Utilities
+
+Smaller supporting modules used across the library. Each is documented
+briefly here; see the header for full signatures.
+
+## `collections.hpp`
+
+Small helpers around `var`'s map/set container kinds.
+
+- `make_unique<T>(args...)` — a local `std::unique_ptr` factory (predates
+  or supplements `std::make_unique` in this codebase's C++17 baseline).
+- **`DefaultDict`** — a `var`-backed dict wrapper mirroring Python's
+  `collections.defaultdict`: `operator[]` inserts a value from a
+  caller-supplied `default_factory` (`std::function<var()>`) the first time
+  a key is accessed, rather than throwing or returning null.
+  `make_defaultdict(factory)` is the free-function constructor.
+  `contains`, `size`, `clear`, `erase`, and `begin`/`end`/`cBegin`/`cEnd`
+  iteration are provided; `to_var()` exports an independent copy as a plain
+  map-`var`.
+
+```cpp
+DefaultDict counts = make_defaultdict([](){ return var(0); });
+counts["apples"] += 1;   // no prior entry needed
+```
+
+## `flat_hash_map.hpp`
+
+**`FlatHashMap<K, V, Hash = std::hash<K>, Equal>`** — a hash map for small keys
+(integers, doubles, small structs) filled once per row: open addressing with
+linear probing over one array of `(key, value)` slots, so inserting allocates
+nothing except when the table grows. `Hash(k)` is mixed with splitmix64
+(`core_detail::splitmix64`) before the table indexes with it, so `std::hash`'s
+identity on integers spreads. The table grows past a quarter full while it has
+at most 2^16 slots and past half full above that.
+
+It offers the part of `std::unordered_map` the library uses: `operator[]`,
+`emplace` (returns `{iterator, inserted}`), `find`, `size`, `empty`, `reserve`,
+`swap`, `==` / `!=` (same keys and values, in any order), and iteration over
+`std::pair<K, V>`. There is no `erase`, `clear()` releases the storage, and
+iteration order is unspecified (but the same for the same insertion sequence).
+`value_at(key, hash)`, `emplace(key, hash, value)` and `find(key, hash)` take a
+hash the caller has already computed (it must equal `Hash(key)`), for keys whose
+hash costs as much as the lookup, such as a `var`. Bin's exact value counts and the internal
+`info_detail::count_by_bin` use it. On 2M rows it is about 2x faster than
+`std::unordered_map` from roughly 100k distinct keys up, and the two are about
+equal on small maps. The exception is small maps of evenly spaced integer
+keys, which `std`'s identity hash places without collisions.
+
+```cpp
+FlatHashMap<size_t, size_t> tally;
+for (size_t id : ids) {
+    ++tally[id];
+}
+for (const auto& [id, count] : tally) { /* unspecified order */ }
+```
+
+## `random_draw.hpp`
+
+The library's own random draws on a `std::mt19937_64`. The standard library's
+distributions, `std::shuffle` and `std::sample` leave their algorithms to the
+implementation, so the same seed gave different numbers under libc++ and
+libstdc++. With these, integer draws, shuffles, samples and splits are the same
+for a seed on every standard library, bit for bit. Floating draws are the same
+up to the platform's `log` / `sqrt` / `pow`, which IEEE 754 doesn't require to
+be correctly rounded.
+
+- **`core_detail::uniform_below(rng, bound)`**: a uniform integer in
+  `[0, bound)`, using Lemire's multiply-shift with rejection
+  ([arXiv:1805.10941](https://arxiv.org/abs/1805.10941)). It is unbiased and
+  usually costs one multiply. Bounds past 2^32 use a 128-bit product.
+- **`core_detail::shuffle(first, last, rng)`**: Fisher-Yates from the back, each
+  swap drawn by `uniform_below`.
+- **`core_detail::unit_uniform(rng)`**: a double in `[0, 1)`, the top 53 bits of
+  one output times 2^-53. `uniform_in(rng, low, high)` scales it and stays
+  below `high`.
+- **`core_detail::bernoulli_draw(rng, p)`**: `unit_uniform < p`.
+- **`core_detail::normal_draw(rng)`**: a standard normal by Marsaglia's polar
+  method. The pair's second value is dropped, so a draw depends only on the
+  stream.
+- **`core_detail::exponential_draw(rng)`**: rate 1, `-log1p(-u)`.
+- **`core_detail::gamma_draw(rng, alpha)`**: scale 1, by Marsaglia and Tsang's
+  method ([doi:10.1145/358407.358414](https://doi.org/10.1145/358407.358414)).
+  Below shape 1 it boosts from `alpha + 1` by `u^(1/alpha)`.
+
+Every random draw in the library goes through these:
+- `DefaultRNG`'s samplers;
+- the selectors' null copies;
+- the approximate entropy filter's row sample (selection sampling, Knuth's
+  Algorithm S);
+- `permutation_importance` and `drift_report`'s permutation test;
+- `PatternTree`'s relation sample;
+- the decision trees' feature and bagging subsamples.
+
+`make check-random`, which `make test` runs first, fails when `src/` or
+`include/` calls a standard distribution, `std::shuffle` or `std::sample`.
+
+## `exception.hpp`
+
+Library-specific exception types, both deriving from `std::exception`:
+
+- **`exception`** — the exception type thrown throughout the library.
+  Takes a `const char*` or `std::string` message and keeps its own copy
+  (in a `std::runtime_error`, whose copy cannot throw), so a message built
+  at run time is as safe as a literal. It used to keep only the pointer,
+  which left one built message dangling once its temporary string was gone.
+- **`StringException`** — also owns its message (a `std::string`), for
+  cases where the message is dynamically built rather than a literal.
+
+Plus the OpenMP exception-safety helper:
+
+- **`OmpExceptionCapture`** — the idiom used throughout the codebase (the
+  `apply`/`map`/`reduce` families, info theory selectors, groupby, the
+  Arrow io loaders, etc.) to make an OpenMP parallel region exception-safe:
+  an exception escaping a `#pragma omp` region normally terminates the
+  process, so `run(fn)` catches inside the loop body and stashes the *first*
+  exception via `std::current_exception()` under an `omp critical` section;
+  `rethrow()` after the region re-raises it on the calling thread if one was
+  captured.
+
+  ```cpp
+  OmpExceptionCapture exc;
+  #pragma omp parallel for if(n > PARALLEL_THRESHOLD)
+  for (size_t i = 0; i < n; ++i) {
+      exc.run([&] { out[i] = func(in[i]); });
+  }
+  exc.rethrow();
+  ```
+
+  It lives here so `tensor.hpp` can use it: it needs nothing from `var`. Note that inside an OpenMP region nested in a lambda
+  (e.g. within `visit_compact_numeric`), clang rejects the inner `[&]` — spell the
+  captures out explicitly there.
+
+## `huffman.hpp` / `.cpp`
+
+**`HuffmanCoding`** builds a Huffman tree over `numSymbols` symbols using
+position-based frequencies (frequency 1 per symbol by construction — this
+builds a canonical dense tree over symbol *positions*, not an
+frequency-table encoder over arbitrary input data) and generates the
+corresponding prefix codes.
+
+```cpp
+HuffmanCoding huff(256);
+huff.buildHuffmanTree();
+std::vector<std::string> codes = huff.generateCodes();   // codes[i] = code for symbol i
+```
+
+An optional `prefix` string constructor argument is prepended to every
+generated code. The tree is a plain binary tree of heap-allocated `Node`s,
+built via a priority queue (`CompareNode` sorts by ascending frequency) and
+torn down recursively in the destructor.
+
+## `parallel_tuning.hpp`
+
+Every constant of the parallel layer, and nothing else (it includes only
+`<cstddef>`, so every layer can include it). Two groups:
+
+- **Tunable (speed only).** They decide whether a loop runs on threads and
+  how wide its blocks are, never what it computes: any value gives the same
+  results. Each has a default measured on an 18-core Apple M5 Max and can be
+  set when building from source for other hardware, with a compiler flag made
+  of the constant's name and an `VARIATE_` prefix, e.g.
+  `-DVARIATE_PARALLEL_MIN_WORK=102400` (`make TUNE="..."`; see
+  [Tuning for other hardware](../overview.md#tuning-for-other-hardware)).
+
+  | Constant | Default | Meaning |
+  |---|---|---|
+  | `PARALLEL_MIN_WORK` | 25600 | `parallel_worthwhile(work, weight)` is true from `work x weight` of this much |
+  | `PARALLEL_WEIGHT_CHEAP` / `COPY` / `DISPATCH` / `ALLOC` | 1 / 4 / 16 / 16 | cost of one element, in cheap typed operations (a class goes parallel from `PARALLEL_MIN_WORK / weight` elements: 25,600 / 6,400 / 1,600 / 1,600) |
+  | `PARALLEL_GRAIN_CHEAP` | 8192 | block of typed loops of about 1 ns an element |
+  | `PARALLEL_GRAIN_VAR` | 1024 | block of `var` and callback loops |
+  | `PARALLEL_GRAIN_TALLY` | 4096 | block of loops that keep a state per thread |
+  | `PARALLEL_GRAIN_FIBER` / `GROUP` | 256 / 64 | block of loops whose element is itself a loop (an axis fiber; a cell or group) |
+| `PARALLEL_GRAIN_BUCKET` | 4096 | keys a hash bucket of `info_detail::count_sparse_keys` holds (about), so a bucket's counting table stays in cache |
+  | `core_detail::ITEMS_YIELD_MIN_WORK` | 1,000,000 | item size from which a few compact items take the team one after another |
+  | `core_detail::CLASSIC_GROUP_YIELD_MIN` | 100,000 | the same for the classic cells of an axis reduction |
+  | `core_detail::LEADING_SWEEP_MIN_COLUMNS` | 16 | narrowest column block of a reduction along leading axes (one block a thread) |
+
+- **Fixed (result-defining).** They fix the blocks a floating-point fold is
+  grouped by, or which random stream fills an element, so another value would
+  give other last bits or other draws. They are the same on every machine,
+  which is what makes a result the same on every machine: `PARALLEL_THRESHOLD`
+  (10000, a structure switch), `core_detail::PARALLEL_REDUCE_BLOCK` (1024),
+  `core_detail::TYPED_REDUCE_BLOCK` (4096, the SIMD reductions'
+  `kReductionBlock`), `core_detail::RANDOM_BLOCK` (2048).
+
+A grain is used only where a block's width cannot change the result: a
+per-element map, a scan, or partials merged by an order-free operation
+(integer sums, OR, max).
+
+## `parallel.hpp`
+
+The library's parallel loops. It depends on nothing but `exception.hpp`,
+`flat_hash_map.hpp`, the two constant headers (`forward_decl.hpp`,
+`parallel_tuning.hpp`) and the standard library (no `var`, no `<omp.h>`), so `tensor.hpp`,
+`compact_tile_reduce.hpp` and the SIMD kernels can all include it.
+
+Every parallel loop of the library runs through one of these helpers. That is
+what gives the library its three guarantees: a result has the same bits at
+any thread count (work is split into fixed blocks or partitions and merged in
+block order, never by thread), there is one level of threads (a helper runs
+serially inside a parallel region), and an exception thrown in a loop body
+reaches the caller. `make check-parallel`, which `make test` runs first,
+fails when a C++ file of `src/` or `include/` has an OpenMP directive other
+than `critical` outside this header, a `reduction()` clause,
+`omp_get_thread_num` / `omp_get_num_threads`, or a raw thread (`std::thread`,
+`std::async`, `<thread>`, `<future>`).
+
+- **`parallel_for<Schedule>(n, parallel, [make_state,] body [, on_done [, finish]])`** —
+  the general OpenMP loop helper: runs `body(i)` (or `body(state, i)` with
+  one `make_state()` per thread) for `i` in `[0, n)`, on a thread team when
+  `parallel`, under `Schedule::static_` or `Schedule::dynamic` (a template
+  parameter, so only that loop is compiled). The first exception thrown by any
+  body is rethrown on the calling thread. `on_done(done)` runs after each item
+  under a critical section with a monotone finished count — pass
+  `[&bar](size_t d) { bar.update(d); }` for a `ProgressBar`; omitted, it costs
+  nothing (no per-item synchronization). Used by the `info_theory` selectors'
+  per-feature / per-candidate loops.
+
+- **`core_detail::blocked_reduce_into(n, block, parallel, identity, body, combine)`**
+  — the fixed-block fold: `body(lo, hi, partial)` writes the partial of each
+  `block`-wide block of `[0, n)` in place (blocks run concurrently when
+  `parallel`), and the partials are combined in ascending block order. The
+  blocks and that order depend only on `n` and `block`, so the result is the
+  same bits at any thread count and with `parallel` off, unlike an OpenMP
+  `reduction(+:...)` or one chunk per thread. The first exception a body
+  throws is rethrown. The SIMD sum/prod/moment reductions call it directly;
+  `blocked_reduce` / `blocked_sum` (see
+  [`numeric_internals.md`](numeric_internals.md)) wrap it for a body that
+  returns its partial. `PARALLEL_REDUCE_BLOCK` (1024) is the block of the
+  element-wise `var` reductions (`Tensor` / `TensorView` / `var::parallelReduce`).
+
+- **`core_detail::for_each_block(n, block, parallel, body)`** — runs
+  `body(lo, hi)` over the fixed `block`-wide blocks of `[0, n)`, the blocks on a
+  thread team when `parallel`; the first exception a block throws is rethrown.
+  The form for cheap per-element loops: the inner loop stays a plain loop the
+  compiler can vectorize, where a per-element `parallel_for` body would go
+  through a lambda and an exception capture per element.
+
+- **One level of threads.** A helper called from inside a parallel region
+  (another helper's body) runs its loop serially on the calling thread,
+  whatever its `parallel` argument and whatever OpenMP's nesting settings
+  (`core_detail::in_parallel_region()`); `parallel_worthwhile` answers false
+  there too. So of two nested loops only the outer one can take the team, and
+  which one does is the outer loop's choice:
+  **`core_detail::items_yield_team(items, item_work)`** is true when the outer
+  loop should run its items one after another so that each item's own
+  operation takes the team -- `2 * items <= threads` and at least
+  `ITEMS_YIELD_MIN_WORK` (1,000,000) elements an item (an optional third
+  argument lowers that where an element costs more: 100,000 for a classic
+  cell in `reduce_axes`). Use it only where an
+  item is one big pass that splits across threads itself (a whole-column bin
+  build: `digitize`, `EntropyChain::digitize_merged`, `sample_counts`,
+  `EntityKeyColumns`, `RecordSimilarityTree::fit`'s column read; a splittable flat reduction over a cell: `reduce_axes`
+  for variance / skewness / kurtosis / mode). Measured at 18 threads: `Entropy`
+  over 2-3 columns of 1M rows 2.3x faster, axis variance over a few 1M+ cells
+  1.4-1.5x. Items that are mostly serial (a median, GroupBy's gather) or many
+  small steps (a tree fit) are faster with the outer loop at any item count
+  (a tree fit with 4 features: 3.3x), and stay on it. Measured and NOT
+  adopted, each a per-column binning loop that looks the part: the tree's
+  `_make_bins`, `drift_report`'s pooled binning and
+  `GroupEntropyGapSelector::select` gain only with exactly 2 columns (1.3-1.5x)
+  and lose with 4 and 8 (1.25-2.3x at 18 threads), where the rule would fire
+  too: an item there has too much serial work (a gather copy, the bin
+  optimizer, a dense tally) to use the team.
+
+- **`core_detail::for_each_block(n, PARALLEL_WEIGHT_*, body)`** — the common
+  call: the gate and the block width both follow from the cost of one element
+  (`parallel_worthwhile(n, weight)`; `PARALLEL_GRAIN_CHEAP` for a `CHEAP`
+  element, `PARALLEL_GRAIN_VAR` for a heavier one). For loops whose result does
+  not depend on the block width. The four-argument form stays for a fixed
+  block or a gate the caller already decided.
+
+- **`core_detail::for_each_block(n, block, parallel, make_state, body, merge)`**
+  — `for_each_block` with one `make_state()` per thread: `body(state, lo, hi)`
+  over the blocks that thread takes, then `merge(state)` once per thread,
+  serialized. For per-thread partials whose merge commutes (integer counts
+  summed: `info_detail::count_rows`, `Bin`'s tallies), so the result does not
+  depend on the thread count; a merge that does nothing gives a per-thread cache
+  (the ravel passes' `LocateCache`).
+
+  One function opens the thread region of all of these: `parallel_for`, whose
+  optional `finish(state)` runs once per thread after that thread's items, one
+  thread at a time. `for_each_block` is `parallel_for` over the blocks, and
+  `blocked_reduce_into` is `for_each_block` writing one partial per block.
+  `partitioned_tally` runs each of its phases as one `parallel_for`. So the
+  nested-region check, the exception capture and the rethrow exist once.
+
+  Which form: `parallel_for` per item when an item is heavy (a row of trees, a
+  column, a group); the block forms when an element costs a few nanoseconds,
+  where an exception guard and lambda per element cost 2-30% (the ravel passes
+  ran 1.4x / 2x faster at 1 / 18 threads with one guard per 4096-element block).
+
+- **`core_detail::chunk_count(n, min_chunk, max_chunks)`** — the number of
+  chunks `n` items split into: `ceil(n / min_chunk)`, clamped to
+  `[1, max_chunks]`. A function of `n` alone, so chunked work, and the order its
+  results are combined in, is the same at any thread count (`Bin::add_data`'s
+  ingest chunks, `cov` / `corrcoef`'s row chunks, `partitioned_tally`'s windows).
+
+- **`core_detail::partitioned_tally<Key, Hash, Equal, Entry, store_hash>(n,
+  max_keys, parallel, hash_of, key_at, accept)`** — a keyed count whose result
+  is the same at any thread count: it tallies `key_at(i, h)` (with
+  `h = hash_of(i)`) over the `i` with `accept(i)` into 64 `FlatHashMap`s, a key's
+  map being `hash_part(h)` (the top bits of `splitmix64(h)`), and returns them
+  in part order. Each part receives its keys in increasing first index, the
+  sequence a serial pass gives it, so its contents and iteration order never
+  depend on how the work was split. In parallel it walks fixed windows of 2^18
+  rows: a count pass, a scatter of the rows grouped by part, the aggregation in
+  pieces of at most 2^14 rows (a heavy key's part, under skew, is cut into
+  several pieces on several threads), and a merge of the pieces back in order,
+  new keys going in by first index. The entry is `TallyEntry` (count and first
+  index) or `FirstEntry` (first index only); a part takes at most `max_keys`
+  keys (its first by index). `value_counts`, `unique`, the compact tallies and
+  `Bin::ravel_counts` (through `info_detail::count_by_bin`) count through it.
+
+## `progress.hpp`
+
+**`ProgressBar`** is a small tqdm-style progress bar that prints to
+`stderr`, used by the library's own longer-running operations (e.g. the
+`info_theory` selectors' per-feature filter/pruning passes).
+
+```cpp
+ProgressBar bar("entropy filter", total_features);
+for (size_t i = 0; i < total_features; ++i) {
+    // ... work ...
+    bar.update(i + 1);   // or bar.tick()
+}
+bar.done();   // or bar.done(" kept:42") for a trailing suffix
+```
+
+No dependency on any UI library — it's a self-contained `\r`-based
+in-place redraw.
+
+`set_show_progress(false)` silences every bar for the whole process (the
+`show_progress` flag, `true` by default). A bar reads the flag when it starts, so
+the switch applies to bars started after the call. The flag is defined once in
+the library, so the Python extension's `vt.set_show_progress` sets the same one.
+
+## `random.hpp` / `.cpp`
+
+**`DefaultRNG`** wraps `std::mt19937_64` and provides both scalar and
+tensor-shaped random generation. It draws with `random_draw.hpp`, not the
+standard distributions, so a seed gives the same integers, shuffles, choices and
+splits on every C++ standard library. Floats are the same up to the platform's
+`log` / `sqrt`.
+
+- `integers`, `random` (uniform `[0,1)`), `bernoulli`, `uniform(low,high)`,
+  `normal(mean,std)`, `exponential(lambda)`, `gamma(alpha,beta)` — each has
+  a scalar form and a `(shape, ...)` form returning a `var` tensor.
+  Parameters are checked as numpy does (`low >= high`, `p` outside `[0, 1]`,
+  `high < low`, `std < 0`, a non-positive `lambda`/`alpha`/`beta`, NaN
+  included, throw `variate::exception`).
+- `permutation`/`shuffle` — full-array or axis-restricted shuffling.
+- `choice` — random selection from an array along its first axis (whole rows
+  for N-D, as numpy's `Generator.choice`), with or without replacement.
+- `stratified_split(strata, test_fraction)` — returns `{train_indices,
+  test_indices}` (ascending `size_t` index vars). Every distinct value of
+  `strata` (flattened; exact-value grouping, null is its own stratum) sends
+  `round(test_fraction * size)` uniformly-chosen positions to test, so class
+  proportions match in both halves up to rounding. A stratum with >= 2 rows
+  keeps at least one row on each side; a 1-row stratum goes to train.
+  `test_fraction` must be in `(0, 1)`. Strata are visited in first-appearance
+  order, so a seeded `DefaultRNG` reproduces the split. Also available as
+  `var::stratified_split(test_fraction[, seed])` (unseeded = time-seeded,
+  like `var::shuffle()`).
+
+Tensor-shaped generation (the shaped overloads and `choice` with replacement)
+never touches `gen`, the generator of the scalar calls and of `shuffle` /
+`permutation`. It has two regimes, chosen by the number of elements alone:
+
+- **Up to `PARALLEL_THRESHOLD` (10000) elements** come, in order, from one
+  serial *shaped stream*, a `std::mt19937_64` seeded from
+  `std::seed_seq{seed, 0}`. It is built on the first call that needs it:
+  callers that only ever touch `generator()`, `shuffle()` or `permutation()`
+  never pay its 2504 bytes, which matters because short-lived `DefaultRNG`
+  instances are common (`var::shuffle()` constructs one per call).
+- **Larger draws** are cut into blocks of `core_detail::RANDOM_BLOCK` (2048)
+  elements. Block `b` of the generator's `k`-th such draw is filled from its
+  own stream, `core_detail::block_stream(seed, k, b)`: a `std::mt19937_64`
+  seeded with a 64-bit `splitmix64` mix of the three (a seeding the C++
+  standard fixes, so it is the same on every standard library). The blocks run
+  in parallel through `core_detail::for_each_block`. `k` counts the block-wise
+  draws made so far, so two successive draws differ.
+
+A seed therefore reproduces every draw **at any thread count**: which stream
+produces an element depends on the element's position, never on the thread
+that fills it. Measured (prod, 18 cores) against the earlier one stream per
+thread: seeding a block's stream costs 0.37 us, about 8% of a block of the
+cheapest draw; on the calls themselves `integers` and `gamma` are 7-8% slower
+on one thread, `normal` is level and `random` 25-33% faster; just above 10000
+elements on 18 threads a draw is 1.25-1.45x slower (20000 elements are 10
+blocks, not one equal slice per thread); at a million elements on 18 threads
+the draws are level or up to 8% faster.
+
+`seed(uint32_t s)` leaves the RNG in the same state as `DefaultRNG(s)`: it
+reseeds `gen`, drops the shaped stream (rebuilt from `s` on next use) and
+resets the count of block-wise draws. A copy of a generator carries all three.
+
+```cpp
+DefaultRNG rng(42);                          // fixed seed -> reproducible
+var noise = rng.normal({1000, 50}, 0.0, 1.0); // 1000x50 tensor of N(0,1) draws
+
+// seed(std::seed_seq&) is how two RNGs sharing one base seed stay independent:
+// seeding both with the same integer would make them emit the identical
+// sequence. It also rebases the shaped stream and the block-wise draws.
+const uint64_t base = 42;
+// Both elements must share a type -- a bare 0/1 would not deduce against uint64_t.
+std::seed_seq tag_a{base, static_cast<uint64_t>(0)};
+std::seed_seq tag_b{base, static_cast<uint64_t>(1)};
+DefaultRNG a, b;
+a.seed(tag_a);
+b.seed(tag_b);
+```
+
+## `search.hpp` / `.cpp`
+
+The non-SIMD search primitives (see `search_simd.hpp` in
+[`numeric_internals.md`](numeric_internals.md) for the compact-tensor
+accelerated path):
+
+- `searchsorted(arr, value, side="left")` — binary search into a sorted
+  `var` array. `side` selects the boundary via `SearchSide`: `any` (an
+  exact-match index, or `SIZE_MAX`), `left` (first index with
+  `arr[i] >= value`), `right` (first index with `arr[i] > value`) — the
+  same three-way convention as NumPy's `searchsorted`.
+- `BinarySearch<T>` — the class backing `searchsorted`, parameterized over
+  a searchable range type and bounded by `[left_limit, right_limit)`.
+- `find(arr, value, ignore_dtype=true)` — a thin wrapper returning the
+  coordinates of the first element equal to `value` (delegates to
+  `var::find`; see `var::find_all` for every match). `ignore_dtype` has
+  the same meaning as `var::is_same`'s (see [`core.md`](core.md)) — the
+  comparison it uses internally.

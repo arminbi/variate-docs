@@ -1,0 +1,6 @@
+﻿variate.Var.mean
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.mean

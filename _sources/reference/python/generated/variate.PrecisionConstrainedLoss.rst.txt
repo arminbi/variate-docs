@@ -1,0 +1,32 @@
+﻿variate.PrecisionConstrainedLoss
+================================
+
+.. currentmodule:: variate
+
+.. autoclass:: PrecisionConstrainedLoss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~PrecisionConstrainedLoss.__init__
+      ~PrecisionConstrainedLoss.gradients
+      ~PrecisionConstrainedLoss.loss
+      ~PrecisionConstrainedLoss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~PrecisionConstrainedLoss.name
+      ~PrecisionConstrainedLoss.params
+   
+   

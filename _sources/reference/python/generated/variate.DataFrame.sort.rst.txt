@@ -1,0 +1,6 @@
+﻿variate.DataFrame.sort
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.sort

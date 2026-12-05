@@ -1,0 +1,6 @@
+﻿variate.FBetaObjective.params
+=============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: FBetaObjective.params

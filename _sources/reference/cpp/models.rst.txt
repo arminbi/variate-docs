@@ -1,0 +1,185 @@
+Models
+======
+
+Gradient-boosted decision trees: ``#include <variate/ml/gbm.hpp>`` (which also brings in
+``tree_model.hpp``, ``loss.hpp``, ``boosting_objective.hpp`` and the constrained objectives) and
+``#include <variate/ml/cascade_boosted_trees.hpp>``; the tailored losses live in
+``<variate/ml/tailored_logistic.hpp>`` and ``<variate/ml/p_classification.hpp>``. The pattern and
+record-similarity trees: ``#include <variate/ml/pattern_tree.hpp>`` and
+``#include <variate/ml/record_similarity_tree.hpp>``.
+
+Data sets and trees
+-------------------
+
+.. doxygenclass:: variate::DataSet
+   :members:
+
+.. doxygenstruct:: variate::TreeParams
+   :members:
+
+.. doxygenenum:: variate::SplitCriterion
+
+.. doxygenclass:: variate::DecisionTreeBaseLearner
+   :members:
+
+.. doxygenclass:: variate::DecisionTreeNode
+   :members:
+
+.. doxygenstruct:: variate::TreeSplit
+   :members:
+
+.. doxygenclass:: variate::FeatureImportance
+   :members:
+
+Gradient boosting
+-----------------
+
+.. doxygenstruct:: variate::BoostingParams
+   :members:
+
+.. doxygenclass:: variate::GradientBoostedTrees
+   :members:
+
+.. doxygenstruct:: variate::EvaluationHistory
+   :members:
+
+.. doxygenstruct:: variate::MissAttribution
+   :members:
+
+Cascade
+-------
+
+.. doxygenclass:: variate::CascadeBoostedTrees
+   :members:
+
+.. doxygenstruct:: variate::CascadeBoostingParams
+   :members:
+
+.. doxygenenum:: variate::CascadeGate
+
+.. doxygenfunction:: variate::cascade_gate_name
+
+.. doxygenfunction:: variate::cascade_gate_from_name
+
+Losses
+------
+
+.. doxygenclass:: variate::LossFunction
+   :members:
+
+.. doxygenfunction:: variate::make_loss
+
+.. doxygenclass:: variate::SquaredLoss
+   :members:
+
+.. doxygenclass:: variate::LogisticLoss
+   :members:
+
+.. doxygenstruct:: variate::LogisticLossParams
+   :members:
+
+.. doxygenclass:: variate::SoftmaxLoss
+   :members:
+
+.. doxygenstruct:: variate::SoftmaxLossParams
+   :members:
+
+.. doxygenstruct:: variate::RankOneHessian
+   :members:
+
+.. doxygenclass:: variate::TailoredLogisticLoss
+   :members:
+
+.. doxygenstruct:: variate::TailoredLogisticLossParams
+   :members:
+
+.. doxygenclass:: variate::PClassificationLoss
+   :members:
+
+.. doxygenstruct:: variate::PClassificationLossParams
+   :members:
+
+.. doxygenclass:: variate::PrecisionConstrainedLoss
+   :members:
+
+.. doxygenstruct:: variate::PrecisionConstrainedLossParams
+   :members:
+
+.. doxygenclass:: variate::RecallConstrainedLoss
+   :members:
+
+.. doxygenstruct:: variate::RecallConstrainedLossParams
+   :members:
+
+.. doxygenstruct:: variate::RatioConstrainedLossParams
+   :members:
+
+.. doxygenclass:: variate::FBetaLoss
+   :members:
+
+.. doxygenstruct:: variate::FBetaLossParams
+   :members:
+
+Objectives
+----------
+
+.. doxygenclass:: variate::BoostingObjective
+   :members:
+
+.. doxygenstruct:: variate::BoostingContext
+   :members:
+
+.. doxygenclass:: variate::StandardObjective
+   :members:
+
+.. doxygenclass:: variate::ConstrainedObjective
+   :members:
+
+.. doxygenstruct:: variate::ConstrainedScheduleParams
+   :members:
+
+.. doxygenstruct:: variate::ConstraintPathHistory
+   :members:
+
+.. doxygenclass:: variate::RatioConstrainedObjective
+   :members:
+
+.. doxygenstruct:: variate::RatioConstrainedScheduleParams
+   :members:
+
+.. doxygenclass:: variate::PrecisionConstrainedObjective
+   :members:
+
+.. doxygentypedef:: variate::PrecisionConstrainedScheduleParams
+
+.. doxygenclass:: variate::RecallConstrainedObjective
+   :members:
+
+.. doxygentypedef:: variate::RecallConstrainedScheduleParams
+
+.. doxygenclass:: variate::FBetaObjective
+   :members:
+
+.. doxygenstruct:: variate::FBetaScheduleParams
+   :members:
+
+.. doxygenstruct:: variate::FBetaPathHistory
+   :members:
+
+Pattern tree
+------------
+
+.. doxygenclass:: variate::PatternTree
+   :members:
+
+.. doxygenstruct:: variate::PatternTreeParams
+   :members:
+
+Record-similarity tree
+----------------------
+
+.. doxygenclass:: variate::RecordSimilarityTree
+   :members:
+
+.. doxygenstruct:: variate::RecordSimilarityParams
+   :members:

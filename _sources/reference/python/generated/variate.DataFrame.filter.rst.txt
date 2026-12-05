@@ -1,0 +1,6 @@
+﻿variate.DataFrame.filter
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.filter

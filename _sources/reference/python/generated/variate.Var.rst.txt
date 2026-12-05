@@ -1,0 +1,186 @@
+﻿variate.Var
+===========
+
+.. currentmodule:: variate
+
+.. autoclass:: Var
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Var.__init__
+      ~Var.abs
+      ~Var.acos
+      ~Var.add
+      ~Var.all
+      ~Var.all_nested
+      ~Var.any
+      ~Var.any_nested
+      ~Var.append
+      ~Var.apply
+      ~Var.apply_map_key
+      ~Var.argsort
+      ~Var.asin
+      ~Var.atan
+      ~Var.cast
+      ~Var.cast_inplace
+      ~Var.ceil
+      ~Var.chi2_survival
+      ~Var.chi2_test
+      ~Var.clip
+      ~Var.contains
+      ~Var.contains_value
+      ~Var.copy
+      ~Var.corrcoef
+      ~Var.correlation
+      ~Var.cos
+      ~Var.cosh
+      ~Var.count
+      ~Var.cov
+      ~Var.covariance
+      ~Var.cummax
+      ~Var.cummax_inplace
+      ~Var.cummin
+      ~Var.cummin_inplace
+      ~Var.cumprod
+      ~Var.cumprod_inplace
+      ~Var.cumsum
+      ~Var.cumsum_inplace
+      ~Var.dec
+      ~Var.diff
+      ~Var.dtype
+      ~Var.dtypes
+      ~Var.empty
+      ~Var.equal
+      ~Var.exp
+      ~Var.extend
+      ~Var.fillna
+      ~Var.find
+      ~Var.find_all
+      ~Var.flatten
+      ~Var.floor
+      ~Var.from_pyvar
+      ~Var.greater
+      ~Var.greater_equal
+      ~Var.inc
+      ~Var.is_arithmetic
+      ~Var.is_bool
+      ~Var.is_close
+      ~Var.is_collection
+      ~Var.is_double
+      ~Var.is_extendedtypes
+      ~Var.is_finite
+      ~Var.is_float
+      ~Var.is_inf
+      ~Var.is_int
+      ~Var.is_int16
+      ~Var.is_int64
+      ~Var.is_int8
+      ~Var.is_interval
+      ~Var.is_map
+      ~Var.is_missing
+      ~Var.is_nan
+      ~Var.is_ninf
+      ~Var.is_null
+      ~Var.is_numeric
+      ~Var.is_sizet
+      ~Var.is_sorted
+      ~Var.is_string
+      ~Var.is_string_type
+      ~Var.is_tensor
+      ~Var.is_tensor_like
+      ~Var.is_tensorview
+      ~Var.is_type_compatible
+      ~Var.is_uset
+      ~Var.is_vector
+      ~Var.is_vector_tensor
+      ~Var.is_wstring
+      ~Var.items
+      ~Var.keys
+      ~Var.kurtosis
+      ~Var.less
+      ~Var.less_equal
+      ~Var.loc
+      ~Var.loc_assign
+      ~Var.log
+      ~Var.log10
+      ~Var.log2
+      ~Var.logical_not
+      ~Var.map
+      ~Var.map_map_key
+      ~Var.matmul
+      ~Var.max
+      ~Var.mean
+      ~Var.median
+      ~Var.min
+      ~Var.mode
+      ~Var.ndims
+      ~Var.not_equal
+      ~Var.nth_element
+      ~Var.nth_element_inplace
+      ~Var.nunique
+      ~Var.optimize_dtype
+      ~Var.optimize_dtype_elementwise
+      ~Var.optimize_dtype_single_element
+      ~Var.partition
+      ~Var.pop
+      ~Var.popleft
+      ~Var.power
+      ~Var.prod
+      ~Var.promote
+      ~Var.quantile
+      ~Var.quantile_edges
+      ~Var.rank
+      ~Var.rank_inplace
+      ~Var.remove
+      ~Var.replace
+      ~Var.reserve
+      ~Var.reshape
+      ~Var.reverse
+      ~Var.round
+      ~Var.shuffle
+      ~Var.sigmoid
+      ~Var.sign
+      ~Var.sin
+      ~Var.sinh
+      ~Var.skewness
+      ~Var.sort
+      ~Var.sort_inplace
+      ~Var.sqrt
+      ~Var.std
+      ~Var.sum
+      ~Var.take
+      ~Var.tan
+      ~Var.tanh
+      ~Var.to_dict
+      ~Var.to_list
+      ~Var.to_numpy
+      ~Var.to_set
+      ~Var.to_tensor
+      ~Var.transpose
+      ~Var.type_code
+      ~Var.unique
+      ~Var.value
+      ~Var.value_counts
+      ~Var.values
+      ~Var.variance
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Var.T
+      ~Var.len
+      ~Var.shape
+      ~Var.type
+   
+   

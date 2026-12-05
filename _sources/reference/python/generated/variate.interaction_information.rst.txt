@@ -1,0 +1,6 @@
+﻿variate.interaction\_information
+================================
+
+.. currentmodule:: variate
+
+.. autofunction:: interaction_information

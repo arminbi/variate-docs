@@ -1,0 +1,6 @@
+﻿variate.EntropyChain.peek\_data
+===============================
+
+.. currentmodule:: variate
+
+.. automethod:: EntropyChain.peek_data

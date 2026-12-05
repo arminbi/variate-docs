@@ -1,0 +1,6 @@
+﻿variate.Var.corrcoef
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.corrcoef

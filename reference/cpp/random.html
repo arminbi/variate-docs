@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Random numbers and grouping &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'reference/cpp/random';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Input and output" href="io.html" />
+    <link rel="prev" title="Data frames" href="data.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="var.html">The var type</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tensor.html">Tensors and indexing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Data frames</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Random numbers and grouping</a></li>
+<li class="toctree-l1"><a class="reference internal" href="io.html">Input and output</a></li>
+<li class="toctree-l1"><a class="reference internal" href="histogram.html">Histogram and Bin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="info_theory.html">Information theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="models.html">Models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="temporal.html">Temporal boosting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="metrics.html">Metrics and calibration</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">C++ API reference</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Random numbers and grouping</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="random-numbers-and-grouping">
+<h1>Random numbers and grouping<a class="headerlink" href="#random-numbers-and-grouping" title="Link to this heading">#</a></h1>
+<p>Random sampling, shuffling and splits: <code class="docutils literal notranslate"><span class="pre">#include</span> <span class="pre">&lt;variate/core/random.hpp&gt;</span></code>.
+Grouping a var by keys: <code class="docutils literal notranslate"><span class="pre">#include</span> <span class="pre">&lt;variate/data/groupby.hpp&gt;</span></code> (after
+<code class="docutils literal notranslate"><span class="pre">&lt;variate/core/var.hpp&gt;</span></code>).</p>
+<section id="random-numbers">
+<h2>Random numbers<a class="headerlink" href="#random-numbers" title="Link to this heading">#</a></h2>
+<dl class="cpp class">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNGE">
+<span id="_CPPv3N7variate10DefaultRNGE"></span><span id="_CPPv2N7variate10DefaultRNGE"></span><span id="variate::DefaultRNG"></span><span class="target" id="classvariate_1_1DefaultRNG"></span><span class="k"><span class="pre">class</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">DefaultRNG</span></span></span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNGE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Seeded random number generator. </p>
+<p>Draws uniform integers and floats, Bernoulli, normal, exponential and gamma samples, permutations, shuffles, choices and stratified splits. Each sampler has a scalar overload and shaped overloads (a <code class="docutils literal notranslate"><span class="pre">std::vector&lt;size_t&gt;</span></code> or a var shape) that return a tensor of that shape.</p>
+<p>The generator is a 64-bit Mersenne Twister (std::mt19937_64), and the library’s own draws (random_draw.hpp) turn its bits into values, not the standard library’s distributions: integers, shuffles, permutations, choices and splits are the same for a seed on every C++ standard library, bit for bit; floating draws are the same up to the platform’s log / sqrt / pow. Uniform doubles take 53 bits of one output, normals Marsaglia’s polar method, exponentials -ln(1 - u), gammas Marsaglia and Tsang’s method.</p>
+<p>Three kinds of streams, none of which depends on the number of threads: a seed reproduces every draw at any thread count.<ul class="simple">
+<li><p>the main stream (<a class="reference internal" href="#classvariate_1_1DefaultRNG_1a8f23643f6be468a5f0d467d5bc78e1f1"><span class="std std-ref">generator()</span></a>) serves scalar draws, <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a8d8a9ec77e2651f3885902e3b9766ccf"><span class="std std-ref">permutation()</span></a>, <a class="reference internal" href="#classvariate_1_1DefaultRNG_1aaaef5fd5348859f6c62a3f3258b5e25f"><span class="std std-ref">shuffle()</span></a>, <a class="reference internal" href="#classvariate_1_1DefaultRNG_1af10cce446a4af4e974058f8962c89f6c"><span class="std std-ref">stratified_split()</span></a> and <a class="reference internal" href="#classvariate_1_1DefaultRNG_1ab3403b8cbde29d111c65235091177e2a"><span class="std std-ref">choice()</span></a> of one element or without replacement;</p></li>
+<li><p>the shaped stream, seeded from {seed, 0} and built on first use, serves shaped draws and <a class="reference internal" href="#classvariate_1_1DefaultRNG_1ab3403b8cbde29d111c65235091177e2a"><span class="std std-ref">choice()</span></a> with replacement of up to PARALLEL_THRESHOLD (10000) elements;</p></li>
+<li><p>a larger shaped draw is cut into blocks of 2048 elements, each filled from its own stream seeded from (seed, the count of such draws so far, the block’s index), the blocks running in parallel.</p></li>
+</ul>
+</p>
+<p>Not thread-safe: do not share one <a class="reference internal" href="#classvariate_1_1DefaultRNG"><span class="std std-ref">DefaultRNG</span></a> between threads.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">DefaultRNG</span> <span class="n">rng</span><span class="p">(</span><span class="mi">42</span><span class="p">);</span>
+<span class="n">var</span> <span class="n">x</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">random</span><span class="p">(</span><span class="n">std</span><span class="p">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">size_t</span><span class="o">&gt;</span><span class="p">{</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">});</span>   <span class="o">//</span> <span class="mi">2</span><span class="n">x3</span> <span class="n">tensor</span> <span class="n">of</span> <span class="n">doubles</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">var</span> <span class="n">k</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">);</span>                     <span class="o">//</span> <span class="n">one</span> <span class="nb">int</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+</pre></div>
+</div>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-construction-and-seeding">Construction and seeding</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG10DefaultRNGEv">
+<span id="_CPPv3N7variate10DefaultRNG10DefaultRNGEv"></span><span id="_CPPv2N7variate10DefaultRNG10DefaultRNGEv"></span><span id="variate::DefaultRNG::DefaultRNG"></span><span class="target" id="classvariate_1_1DefaultRNG_1a191b7b584dcb876a2054ab371282a53d"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">DefaultRNG</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG10DefaultRNGEv" title="Link to this definition">#</a><br /></dt>
+<dd><p>Construct a generator seeded from the clock (draws differ from run to run). </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG10DefaultRNGE8uint32_t">
+<span id="_CPPv3N7variate10DefaultRNG10DefaultRNGE8uint32_t"></span><span id="_CPPv2N7variate10DefaultRNG10DefaultRNGE8uint32_t"></span><span id="variate::DefaultRNG::DefaultRNG__uint32_t"></span><span class="target" id="classvariate_1_1DefaultRNG_1aebb597e7e0860f154e733bc9ca38593f"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">explicit</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">DefaultRNG</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">seed</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG10DefaultRNGE8uint32_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Construct a generator with a specific seed; the same seed gives the same draws. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>seed</strong> – seed of the main stream and of the shaped draws’ streams. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG9generatorEv">
+<span id="_CPPv3N7variate10DefaultRNG9generatorEv"></span><span id="_CPPv2N7variate10DefaultRNG9generatorEv"></span><span id="variate::DefaultRNG::generator"></span><span class="target" id="classvariate_1_1DefaultRNG_1a8f23643f6be468a5f0d467d5bc78e1f1"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">mt19937_64</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="sig-name descname"><span class="n"><span class="pre">generator</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG9generatorEv" title="Link to this definition">#</a><br /></dt>
+<dd><p>The raw main generator, for the core_detail draws (random_draw.hpp) or the standard library’s. </p>
+<p>Draws from it advance the stream that scalar draws, <a class="reference internal" href="#classvariate_1_1DefaultRNG_1aaaef5fd5348859f6c62a3f3258b5e25f"><span class="std std-ref">shuffle()</span></a> and <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a8d8a9ec77e2651f3885902e3b9766ccf"><span class="std std-ref">permutation()</span></a> use. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a reference to the main std::mt19937_64; not thread-safe. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG4seedE8uint32_t">
+<span id="_CPPv3N7variate10DefaultRNG4seedE8uint32_t"></span><span id="_CPPv2N7variate10DefaultRNG4seedE8uint32_t"></span><span id="variate::DefaultRNG::seed__uint32_t"></span><span class="target" id="classvariate_1_1DefaultRNG_1af75afd3d55b5ba3cc28f4aab79d6ecd6"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">seed</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">seed</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG4seedE8uint32_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Reseed: the same state as DefaultRNG(seed). </p>
+<p>The shaped stream and the block-wise draws are rebased on seed too. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>seed</strong> – the new seed. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG4seedERNSt8seed_seqE">
+<span id="_CPPv3N7variate10DefaultRNG4seedERNSt8seed_seqE"></span><span id="_CPPv2N7variate10DefaultRNG4seedERNSt8seed_seqE"></span><span id="variate::DefaultRNG::seed__std::seed_seqR"></span><span class="target" id="classvariate_1_1DefaultRNG_1a019f46cb2861450cccca240440b1df97"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">seed</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">seed_seq</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">seq</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG4seedERNSt8seed_seqE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Reseed from a std::seed_seq. </p>
+<p>This is how two generators derived from ONE base seed stay independent: seeding two generators with the same integer makes them emit the identical sequence, while distinct seed_seq tags (e.g. {base, 0} and {base, 1}) do not. Also rebases the shaped stream and the block-wise draws. <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">std</span><span class="p">::</span><span class="n">seed_seq</span> <span class="n">a</span><span class="p">{</span><span class="n">base</span><span class="p">,</span> <span class="mi">0</span><span class="n">u</span><span class="p">},</span> <span class="n">b</span><span class="p">{</span><span class="n">base</span><span class="p">,</span> <span class="mi">1</span><span class="n">u</span><span class="p">};</span>
+<span class="n">DefaultRNG</span> <span class="n">r1</span><span class="p">,</span> <span class="n">r2</span><span class="p">;</span>
+<span class="n">r1</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+<span class="n">r2</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>   <span class="o">//</span> <span class="n">independent</span> <span class="n">of</span> <span class="n">r1</span>
+</pre></div>
+</div>
+ </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>seq</strong> – the seed sequence; generate() is called on it.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-uniform-integers,-floats-and-bernoulli-draws">Uniform integers, floats and Bernoulli draws</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG8integersEii">
+<span id="_CPPv3N7variate10DefaultRNG8integersEii"></span><span id="_CPPv2N7variate10DefaultRNG8integersEii"></span><span id="variate::DefaultRNG::integers__i.i"></span><span class="target" id="classvariate_1_1DefaultRNG_1aff61ed115e78f8bfacaadbe011a2111c"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">integers</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">low</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">high</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG8integersEii" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one uniform integer in [low, high). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>low</strong> – smallest value that can be drawn. </p></li>
+<li><p><strong>high</strong> – one past the largest value; must be greater than low. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if low &gt;= high. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>an int scalar. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG8integersERK3varii">
+<span id="_CPPv3N7variate10DefaultRNG8integersERK3varii"></span><span id="_CPPv2N7variate10DefaultRNG8integersERK3varii"></span><span id="variate::DefaultRNG::integers__varCR.i.i"></span><span class="target" id="classvariate_1_1DefaultRNG_1ae5320615efc646cc9f585fe439ef5486"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">integers</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">low</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">high</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG8integersERK3varii" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of uniform integers in [low, high). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>shape</strong> – output shape, as a var of sizes. </p></li>
+<li><p><strong>low</strong> – smallest value that can be drawn. </p></li>
+<li><p><strong>high</strong> – one past the largest value; must be greater than low. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if low &gt;= high. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a compact int tensor of the given shape. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG8integersERKNSt6vectorI6size_tEEii">
+<span id="_CPPv3N7variate10DefaultRNG8integersERKNSt6vectorI6size_tEEii"></span><span id="_CPPv2N7variate10DefaultRNG8integersERKNSt6vectorI6size_tEEii"></span><span id="variate::DefaultRNG::integers__std::vector:s:CR.i.i"></span><span class="target" id="classvariate_1_1DefaultRNG_1a423cd32b4c4c790e6892a6389c037c08"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">integers</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">low</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">high</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG8integersERKNSt6vectorI6size_tEEii" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of uniform integers in [low, high); forwards to <a class="reference internal" href="#classvariate_1_1DefaultRNG_1ae5320615efc646cc9f585fe439ef5486"><span class="std std-ref">integers(const var&amp;, int, int)</span></a>. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6randomEv">
+<span id="_CPPv3N7variate10DefaultRNG6randomEv"></span><span id="_CPPv2N7variate10DefaultRNG6randomEv"></span><span id="variate::DefaultRNG::random"></span><span class="target" id="classvariate_1_1DefaultRNG_1a6605057f5e63824024d466bedfed4a57"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">random</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6randomEv" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one uniform double in [0.0, 1.0). </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6randomERKNSt6vectorI6size_tEE">
+<span id="_CPPv3N7variate10DefaultRNG6randomERKNSt6vectorI6size_tEE"></span><span id="_CPPv2N7variate10DefaultRNG6randomERKNSt6vectorI6size_tEE"></span><span id="variate::DefaultRNG::random__std::vector:s:CR"></span><span class="target" id="classvariate_1_1DefaultRNG_1a69b8b72f73fa5a92314340526f06ee6a"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">random</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6randomERKNSt6vectorI6size_tEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of uniform doubles in [0.0, 1.0). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>shape</strong> – output shape. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>a compact double tensor of the given shape. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6randomERK3var">
+<span id="_CPPv3N7variate10DefaultRNG6randomERK3var"></span><span id="_CPPv2N7variate10DefaultRNG6randomERK3var"></span><span id="variate::DefaultRNG::random__varCR"></span><span class="target" id="classvariate_1_1DefaultRNG_1a6e95d3801e2c637bb62800d2299a4d6c"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">random</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6randomERK3var" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of uniform doubles in [0.0, 1.0); forwards to <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a69b8b72f73fa5a92314340526f06ee6a"><span class="std std-ref">random(const std::vector&lt;size_t&gt;&amp;)</span></a>. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG9bernoulliEf">
+<span id="_CPPv3N7variate10DefaultRNG9bernoulliEf"></span><span id="_CPPv2N7variate10DefaultRNG9bernoulliEf"></span><span id="variate::DefaultRNG::bernoulli__float"></span><span class="target" id="classvariate_1_1DefaultRNG_1ab176c167edbb5dfe11ea606b9b8e323e"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">bernoulli</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">float</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">p</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG9bernoulliEf" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one bool that is true with probability p. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>p</strong> – probability of true, in [0, 1]. </p>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if p is outside [0, 1] or NaN. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a bool scalar. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG9bernoulliERKNSt6vectorI6size_tEEf">
+<span id="_CPPv3N7variate10DefaultRNG9bernoulliERKNSt6vectorI6size_tEEf"></span><span id="_CPPv2N7variate10DefaultRNG9bernoulliERKNSt6vectorI6size_tEEf"></span><span id="variate::DefaultRNG::bernoulli__std::vector:s:CR.float"></span><span class="target" id="classvariate_1_1DefaultRNG_1a291584771e369fac22b27a517b788da8"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">bernoulli</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <span class="kt"><span class="pre">float</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">p</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG9bernoulliERKNSt6vectorI6size_tEEf" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of bools that are true with probability p. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>shape</strong> – output shape. </p></li>
+<li><p><strong>p</strong> – probability of true, in [0, 1]. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if p is outside [0, 1] or NaN. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a compact bool tensor of the given shape. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG9bernoulliERK3varf">
+<span id="_CPPv3N7variate10DefaultRNG9bernoulliERK3varf"></span><span id="_CPPv2N7variate10DefaultRNG9bernoulliERK3varf"></span><span id="variate::DefaultRNG::bernoulli__varCR.float"></span><span class="target" id="classvariate_1_1DefaultRNG_1abf1277f849bf4021f7c67f5bf1102df7"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">bernoulli</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <span class="kt"><span class="pre">float</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">p</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG9bernoulliERK3varf" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of Bernoulli bools; forwards to <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a291584771e369fac22b27a517b788da8"><span class="std std-ref">bernoulli(const std::vector&lt;size_t&gt;&amp;, float)</span></a>. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG7uniformE3var1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG7uniformE1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG7uniformE1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a64f636144fe4fa83da325fa2a38abe66"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">uniform</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3var1T1T" title="variate::DefaultRNG::uniform::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">low</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3var1T1T" title="variate::DefaultRNG::uniform::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">high</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3var1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one uniform double in [low, high). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>low</strong> – lower bound (included), converted to double. </p></li>
+<li><p><strong>high</strong> – upper bound (excluded); must not be below low. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if high &lt; low or high - low is not finite (NaN, inf). </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a double scalar. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG7uniformE3varRKNSt6vectorI6size_tEE1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG7uniformERKNSt6vectorI6size_tEE1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG7uniformERKNSt6vectorI6size_tEE1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1ab8f3bc9af024a4a5274b48f011f65bbf"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">uniform</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3varRKNSt6vectorI6size_tEE1T1T" title="variate::DefaultRNG::uniform::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">low</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3varRKNSt6vectorI6size_tEE1T1T" title="variate::DefaultRNG::uniform::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">high</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3varRKNSt6vectorI6size_tEE1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of uniform doubles in [low, high). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>shape</strong> – output shape. </p></li>
+<li><p><strong>low</strong> – lower bound (included), converted to double. </p></li>
+<li><p><strong>high</strong> – upper bound (excluded); must not be below low. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if high &lt; low or high - low is not finite (NaN, inf). </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a tensor of the given shape holding one double var per element. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG7uniformE3varRK3var1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG7uniformERK3var1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG7uniformERK3var1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1ae732612c621a011c1d27d8dc31b1960a"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">uniform</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3varRK3var1T1T" title="variate::DefaultRNG::uniform::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">low</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3varRK3var1T1T" title="variate::DefaultRNG::uniform::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">high</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3varRK3var1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of uniform doubles in [low, high); forwards to the std::vector shape overload. </p>
+</dd></dl>
+
+</div>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-normal,-exponential-and-gamma-draws">Normal, exponential and gamma draws</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6normalEv">
+<span id="_CPPv3N7variate10DefaultRNG6normalEv"></span><span id="_CPPv2N7variate10DefaultRNG6normalEv"></span><span id="variate::DefaultRNG::normal"></span><span class="target" id="classvariate_1_1DefaultRNG_1a90236b361cf84ce284c14f5ae299dfbb"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">normal</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6normalEv" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one standard normal double (mean 0, standard deviation 1). </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG6normalE3var1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG6normalE1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG6normalE1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a61c3e2e2fb93d43a59b429a7ca2f021c"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">normal</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3var1T1T" title="variate::DefaultRNG::normal::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">mean</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3var1T1T" title="variate::DefaultRNG::normal::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">std</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3var1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one normal double. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mean</strong> – mean, converted to double. </p></li>
+<li><p><strong>std</strong> – standard deviation, converted to double; must be &gt;= 0 (0 gives mean). </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if std &lt; 0 or NaN. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a double scalar. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6normalERKNSt6vectorI6size_tEE">
+<span id="_CPPv3N7variate10DefaultRNG6normalERKNSt6vectorI6size_tEE"></span><span id="_CPPv2N7variate10DefaultRNG6normalERKNSt6vectorI6size_tEE"></span><span id="variate::DefaultRNG::normal__std::vector:s:CR"></span><span class="target" id="classvariate_1_1DefaultRNG_1ae80786daa92ebb345db08fc52103bd8e"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">normal</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6normalERKNSt6vectorI6size_tEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of standard normal doubles. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>shape</strong> – output shape. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>a tensor of the given shape holding one double var per element. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG6normalE3varRKNSt6vectorI6size_tEE1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG6normalERKNSt6vectorI6size_tEE1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG6normalERKNSt6vectorI6size_tEE1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a236c52ead9e0c4decd3b2b55844d1b4c"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">normal</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRKNSt6vectorI6size_tEE1T1T" title="variate::DefaultRNG::normal::std"><span class="n"><span class="pre">std</span></span></a><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRKNSt6vectorI6size_tEE1T1T" title="variate::DefaultRNG::normal::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">mean</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRKNSt6vectorI6size_tEE1T1T" title="variate::DefaultRNG::normal::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">std</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRKNSt6vectorI6size_tEE1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of normal doubles. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>shape</strong> – output shape. </p></li>
+<li><p><strong>mean</strong> – mean, converted to double. </p></li>
+<li><p><strong>std</strong> – standard deviation, converted to double; must be &gt;= 0 (0 gives mean). </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if std &lt; 0 or NaN. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a tensor of the given shape holding one double var per element. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6normalERK3var">
+<span id="_CPPv3N7variate10DefaultRNG6normalERK3var"></span><span id="_CPPv2N7variate10DefaultRNG6normalERK3var"></span><span id="variate::DefaultRNG::normal__varCR"></span><span class="target" id="classvariate_1_1DefaultRNG_1a4a83f87fd1c68e0828d37880912bc698"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">normal</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6normalERK3var" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of standard normal doubles; forwards to the std::vector shape overload. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG6normalE3varRK3var1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG6normalERK3var1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG6normalERK3var1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a46ccaaa144996718ae12459e64904f38"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">normal</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRK3var1T1T" title="variate::DefaultRNG::normal::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">mean</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRK3var1T1T" title="variate::DefaultRNG::normal::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">std</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRK3var1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of normal doubles; forwards to the std::vector shape overload. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG11exponentialEv">
+<span id="_CPPv3N7variate10DefaultRNG11exponentialEv"></span><span id="_CPPv2N7variate10DefaultRNG11exponentialEv"></span><span id="variate::DefaultRNG::exponential"></span><span class="target" id="classvariate_1_1DefaultRNG_1aee3546bd5ee21d492a77a50649f8cb9c"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">exponential</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG11exponentialEv" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one exponential double with rate 1. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG11exponentialE3var1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG11exponentialE1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG11exponentialE1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a99b5dd19454364ba26a83f31e8790057"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">exponential</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3var1T" title="variate::DefaultRNG::exponential::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">lambda</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3var1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one exponential double. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>lambda</strong> – rate (the mean is 1 / lambda); must be positive. </p>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if lambda &lt;= 0 or NaN. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a double scalar. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG11exponentialERKNSt6vectorI6size_tEE">
+<span id="_CPPv3N7variate10DefaultRNG11exponentialERKNSt6vectorI6size_tEE"></span><span id="_CPPv2N7variate10DefaultRNG11exponentialERKNSt6vectorI6size_tEE"></span><span id="variate::DefaultRNG::exponential__std::vector:s:CR"></span><span class="target" id="classvariate_1_1DefaultRNG_1af2795dc643484df5c0aa56937cb5f1dc"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">exponential</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG11exponentialERKNSt6vectorI6size_tEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of exponential doubles with rate 1. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>shape</strong> – output shape. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>a tensor of the given shape holding one double var per element. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG11exponentialE3varRKNSt6vectorI6size_tEE1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG11exponentialERKNSt6vectorI6size_tEE1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG11exponentialERKNSt6vectorI6size_tEE1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a68248d3f610912c140a1dd44ecfdba50"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">exponential</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3varRKNSt6vectorI6size_tEE1T" title="variate::DefaultRNG::exponential::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">lambda</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3varRKNSt6vectorI6size_tEE1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of exponential doubles. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>shape</strong> – output shape. </p></li>
+<li><p><strong>lambda</strong> – rate (the mean is 1 / lambda); must be positive. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if lambda &lt;= 0 or NaN. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a tensor of the given shape holding one double var per element. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG11exponentialERK3var">
+<span id="_CPPv3N7variate10DefaultRNG11exponentialERK3var"></span><span id="_CPPv2N7variate10DefaultRNG11exponentialERK3var"></span><span id="variate::DefaultRNG::exponential__varCR"></span><span class="target" id="classvariate_1_1DefaultRNG_1ad6354c7ceb33847f3e2702086f578cf2"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">exponential</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG11exponentialERK3var" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of exponential doubles with rate 1; forwards to the std::vector shape overload. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG11exponentialE3varRK3var1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG11exponentialERK3var1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG11exponentialERK3var1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a71b6ef3e7298494c60496f0d77b062ad"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">exponential</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3varRK3var1T" title="variate::DefaultRNG::exponential::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">lambda</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3varRK3var1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of exponential doubles; forwards to the std::vector shape overload. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG5gammaE3var1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG5gammaE1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG5gammaE1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a19f112a286306b292243de3878a284ac"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">gamma</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3var1T1T" title="variate::DefaultRNG::gamma::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">alpha</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3var1T1T" title="variate::DefaultRNG::gamma::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">beta</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3var1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one gamma double. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>alpha</strong> – shape parameter; must be positive. </p></li>
+<li><p><strong>beta</strong> – scale parameter (the mean is alpha * beta); must be positive. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if alpha or beta is &lt;= 0 or NaN. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a double scalar. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG5gammaE3varRKNSt6vectorI6size_tEE1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG5gammaERKNSt6vectorI6size_tEE1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG5gammaERKNSt6vectorI6size_tEE1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1aea66ee02483c7870e7356d59d5d77fe8"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">gamma</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3varRKNSt6vectorI6size_tEE1T1T" title="variate::DefaultRNG::gamma::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">alpha</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3varRKNSt6vectorI6size_tEE1T1T" title="variate::DefaultRNG::gamma::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">beta</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3varRKNSt6vectorI6size_tEE1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of gamma doubles. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>shape</strong> – output shape. </p></li>
+<li><p><strong>alpha</strong> – shape parameter; must be positive. </p></li>
+<li><p><strong>beta</strong> – scale parameter (the mean is alpha * beta); must be positive. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if alpha or beta is &lt;= 0 or NaN. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a tensor of the given shape holding one double var per element. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG5gammaE3varRK3var1T1T">
+<span id="_CPPv3I0EN7variate10DefaultRNG5gammaERK3var1T1T"></span><span id="_CPPv2I0EN7variate10DefaultRNG5gammaERK3var1T1T"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a17340c08f690ee84c962e80fe3301e1b"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">gamma</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3varRK3var1T1T" title="variate::DefaultRNG::gamma::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">alpha</span></span>, <a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3varRK3var1T1T" title="variate::DefaultRNG::gamma::T"><span class="n"><span class="pre">T</span></span></a><span class="w"> </span><span class="n sig-param"><span class="pre">beta</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3varRK3var1T1T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of gamma doubles; forwards to the std::vector shape overload. </p>
+</dd></dl>
+
+</div>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-permutations-and-shuffling">Permutations and shuffling</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG11permutationEK6size_t">
+<span id="_CPPv3N7variate10DefaultRNG11permutationEK6size_t"></span><span id="_CPPv2N7variate10DefaultRNG11permutationEK6size_t"></span><span id="variate::DefaultRNG::permutation__sC"></span><span class="target" id="classvariate_1_1DefaultRNG_1a8d8a9ec77e2651f3885902e3b9766ccf"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">permutation</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">n</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG11permutationEK6size_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Random permutation of 0..n-1 (Fisher-Yates on the main stream). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>n</strong> – number of elements. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>a 1-D compact size_t tensor of length n. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG11permutationERK3var">
+<span id="_CPPv3N7variate10DefaultRNG11permutationERK3var"></span><span id="_CPPv2N7variate10DefaultRNG11permutationERK3var"></span><span id="variate::DefaultRNG::permutation__varCR"></span><span class="target" id="classvariate_1_1DefaultRNG_1aa0a64501a46ad518e10d34257fb2225e"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">permutation</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG11permutationERK3var" title="Link to this definition">#</a><br /></dt>
+<dd><p>Shuffled copy of arr over all elements, as <a class="reference internal" href="#classvariate_1_1DefaultRNG_1aaaef5fd5348859f6c62a3f3258b5e25f"><span class="std std-ref">shuffle(var&amp;)</span></a> does; arr is not changed. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>arr</strong> – tensor, tensor view or vector to copy. </p>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – as <a class="reference internal" href="#classvariate_1_1DefaultRNG_1aaaef5fd5348859f6c62a3f3258b5e25f"><span class="std std-ref">shuffle(var&amp;)</span></a> throws. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the shuffled copy. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG11permutationERK3vari">
+<span id="_CPPv3N7variate10DefaultRNG11permutationERK3vari"></span><span id="_CPPv2N7variate10DefaultRNG11permutationERK3vari"></span><span id="variate::DefaultRNG::permutation__varCR.i"></span><span class="target" id="classvariate_1_1DefaultRNG_1aa1b170c518674c55c39143ce5909e39d"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">permutation</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">axis</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG11permutationERK3vari" title="Link to this definition">#</a><br /></dt>
+<dd><p>Copy of arr with its slices along axis shuffled, as <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a48bac167ea12e91461cf76aab5d151ba"><span class="std std-ref">shuffle(var&amp;, int)</span></a> does. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>arr</strong> – tensor, tensor view or rectangular vector to copy. </p></li>
+<li><p><strong>axis</strong> – axis to shuffle along; negative counts from the end. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – as <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a48bac167ea12e91461cf76aab5d151ba"><span class="std std-ref">shuffle(var&amp;, int)</span></a> throws. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the shuffled copy. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG11permutationERK3varRKNSt6vectorIiEE">
+<span id="_CPPv3N7variate10DefaultRNG11permutationERK3varRKNSt6vectorIiEE"></span><span id="_CPPv2N7variate10DefaultRNG11permutationERK3varRKNSt6vectorIiEE"></span><span id="variate::DefaultRNG::permutation__varCR.std::vector:i:CR"></span><span class="target" id="classvariate_1_1DefaultRNG_1ab5f466dfe9b8af950d1eb65a6eadc505"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">permutation</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">int</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">axes</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG11permutationERK3varRKNSt6vectorIiEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Copy of arr with its slices along several axes shuffled, as <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a9984fc719e6c06c101e7b39829685e55"><span class="std std-ref">shuffle(var&amp;, conststd::vector&lt;int&gt;&amp;)</span></a> does. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>arr</strong> – tensor, tensor view or rectangular vector to copy. </p></li>
+<li><p><strong>axes</strong> – axes whose combined positions are shuffled; negative counts from the end. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – as <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a9984fc719e6c06c101e7b39829685e55"><span class="std std-ref">shuffle(var&amp;, const std::vector&lt;int&gt;&amp;)</span></a> throws. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the shuffled copy. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG7shuffleER3var">
+<span id="_CPPv3N7variate10DefaultRNG7shuffleER3var"></span><span id="_CPPv2N7variate10DefaultRNG7shuffleER3var"></span><span id="variate::DefaultRNG::shuffle__varR"></span><span class="target" id="classvariate_1_1DefaultRNG_1aaaef5fd5348859f6c62a3f3258b5e25f"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">shuffle</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG7shuffleER3var" title="Link to this definition">#</a><br /></dt>
+<dd><p>Shuffle arr in place over all elements (Fisher-Yates on the main stream). </p>
+<p>A tensor or tensor view has every element shuffled. A vector is shuffled at its top level only: a nested vector {{1, 2}, {3, 4}, {5, 6}} has its rows reordered, not all six numbers. The vector case matches numpy’s Generator.shuffle (axis 0); for numpy’s behaviour on a tensor, use shuffle(arr, 0).</p>
+<p>Every kind is shuffled in its own storage, so other vars sharing it see the shuffle (a compact tensor stays compact). <div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="#classvariate_1_1DefaultRNG_1aa0a64501a46ad518e10d34257fb2225e"><span class="std std-ref">permutation(const var&amp;)</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>arr</strong> – tensor, tensor view or vector. </p>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if arr is any other type (e.g. a scalar). </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG7shuffleER3vari">
+<span id="_CPPv3N7variate10DefaultRNG7shuffleER3vari"></span><span id="_CPPv2N7variate10DefaultRNG7shuffleER3vari"></span><span id="variate::DefaultRNG::shuffle__varR.i"></span><span class="target" id="classvariate_1_1DefaultRNG_1a48bac167ea12e91461cf76aab5d151ba"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">shuffle</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span>, <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">axis</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG7shuffleER3vari" title="Link to this definition">#</a><br /></dt>
+<dd><p>Shuffle the slices of arr along one axis in place (e.g. </p>
+<p>axis 0 reorders the rows of a matrix and keeps each row intact).</p>
+<p>Shuffled in arr’s own storage, as in <a class="reference internal" href="#classvariate_1_1DefaultRNG_1aaaef5fd5348859f6c62a3f3258b5e25f"><span class="std std-ref">shuffle(var&amp;)</span></a>. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>arr</strong> – tensor, tensor view or rectangular vector. </p></li>
+<li><p><strong>axis</strong> – axis to shuffle along; negative counts from the end. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if arr is another type, a vector that is not rectangular, or axis is out of range. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG7shuffleER3varRKNSt6vectorIiEE">
+<span id="_CPPv3N7variate10DefaultRNG7shuffleER3varRKNSt6vectorIiEE"></span><span id="_CPPv2N7variate10DefaultRNG7shuffleER3varRKNSt6vectorIiEE"></span><span id="variate::DefaultRNG::shuffle__varR.std::vector:i:CR"></span><span class="target" id="classvariate_1_1DefaultRNG_1a9984fc719e6c06c101e7b39829685e55"></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">shuffle</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">int</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">axes</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG7shuffleER3varRKNSt6vectorIiEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Shuffle the slices of arr indexed by several axes together, in place. </p>
+<p>The positions over the Cartesian product of axes are permuted, each moving the slice over the remaining axes. Naming every axis is the same as <a class="reference internal" href="#classvariate_1_1DefaultRNG_1aaaef5fd5348859f6c62a3f3258b5e25f"><span class="std std-ref">shuffle(var&amp;)</span></a>. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>arr</strong> – tensor, tensor view or rectangular vector. </p></li>
+<li><p><strong>axes</strong> – axes to shuffle along; negative counts from the end. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if arr is another type, a vector that is not rectangular, or an axis is out of range. </p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-sampling-and-splitting">Sampling and splitting</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG16stratified_splitERK3vard">
+<span id="_CPPv3N7variate10DefaultRNG16stratified_splitERK3vard"></span><span id="_CPPv2N7variate10DefaultRNG16stratified_splitERK3vard"></span><span id="variate::DefaultRNG::stratified_split__varCR.double"></span><span class="target" id="classvariate_1_1DefaultRNG_1af10cce446a4af4e974058f8962c89f6c"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">pair</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">stratified_split</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">strata</span></span>, <span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">test_fraction</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG16stratified_splitERK3vard" title="Link to this definition">#</a><br /></dt>
+<dd><p>Stratified train/test split of the positions 0..strata.count()-1. </p>
+<p>strata is flattened; any element type, null included, counts as its own stratum by exact value (<a class="reference internal" href="var.html#structvariate_1_1var_1_1hash"><span class="std std-ref">var::hash</span></a> / <a class="reference internal" href="var.html#structvariate_1_1var_1_1is__same"><span class="std std-ref">var::is_same</span></a>, as <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1_1GroupBy"><span class="std std-ref">DataFrame::GroupBy</span></a> groups). Each stratum contributes round(test_fraction * size) of its positions, chosen uniformly at random, to test – so class proportions are preserved in both halves up to rounding (halves round away from zero). A stratum with &gt;= 2 rows always keeps at least one row on each side; a 1-row stratum goes to train. Strata are visited in first-appearance order, so a seeded RNG gives a reproducible split. <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">DefaultRNG</span> <span class="n">rng</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+<span class="n">auto</span> <span class="p">[</span><span class="n">train</span><span class="p">,</span> <span class="n">test</span><span class="p">]</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">stratified_split</span><span class="p">(</span><span class="n">make_vector</span><span class="p">({</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">}),</span> <span class="mf">0.5</span><span class="p">);</span>
+<span class="o">//</span> <span class="n">test</span> <span class="n">holds</span> <span class="mi">2</span> <span class="n">positions</span> <span class="n">of</span> <span class="n">stratum</span> <span class="mi">1</span> <span class="ow">and</span> <span class="mi">1</span> <span class="n">of</span> <span class="n">stratum</span> <span class="mi">2</span>
+</pre></div>
+</div>
+ <div class="admonition seealso">
+<p class="admonition-title">See also</p>
+<p><a class="reference internal" href="var.html#classvariate_1_1var_1a7a6a6299459857c64533e8d4a58c3fe2"><span class="std std-ref">var::stratified_split()</span></a></p>
+</div>
+</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>strata</strong> – one stratum label per position. </p></li>
+<li><p><strong>test_fraction</strong> – fraction of each stratum sent to test, in (0, 1). </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate15StringExceptionE" title="variate::StringException"><span class="n">StringException</span></a></span></span> – if test_fraction is not in (0, 1). </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>{train_indices, test_indices}, both ascending vectors of positions. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6choiceERK3var">
+<span id="_CPPv3N7variate10DefaultRNG6choiceERK3var"></span><span id="_CPPv2N7variate10DefaultRNG6choiceERK3var"></span><span id="variate::DefaultRNG::choice__varCR"></span><span class="target" id="classvariate_1_1DefaultRNG_1ab3403b8cbde29d111c65235091177e2a"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">choice</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6choiceERK3var" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one random element of arr, along its first axis (as numpy’s Generator.choice). </p>
+<p>For an N-D arr the draw is a whole row: a new tensor of shape arr.shape[1:] for a tensor or view, the row itself for a nested vector. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>arr</strong> – values to draw from. </p>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if arr is empty. </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>the drawn element or row. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6choiceERK3varRK3varb">
+<span id="_CPPv3N7variate10DefaultRNG6choiceERK3varRK3varb"></span><span id="_CPPv2N7variate10DefaultRNG6choiceERK3varRK3varb"></span><span id="variate::DefaultRNG::choice__varCR.varCR.b"></span><span class="target" id="classvariate_1_1DefaultRNG_1a3ec6e3aa008ce8bf9f1228c90da1003d"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">choice</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">with_replacement</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">true</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6choiceERK3varRK3varb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of random elements of arr. </p>
+<p>With with_replacement=false the draws are distinct positions (Floyd’s algorithm), in random order. Draws are along arr’s first axis, as numpy’s Generator.choice: an N-D arr (tensor, view or rectangular nested vector, compact or not) gives whole rows and a result of shape shape + arr.shape[1:]. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>arr</strong> – values to draw from. </p></li>
+<li><p><strong>shape</strong> – output shape of the draws, as a var of sizes. </p></li>
+<li><p><strong>with_replacement</strong> – true: draw with replacement; false: without. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if arr is empty, or replace is false and shape asks for more draws than arr.len(). </p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>a tensor of shape shape + arr.shape[1:] holding the draws. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEE">
+<span id="_CPPv3I0EN7variate10DefaultRNG6choiceERKNSt6vectorI1TEE"></span><span id="_CPPv2I0EN7variate10DefaultRNG6choiceERKNSt6vectorI1TEE"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1acc4264c48ed38de46c208e739983f3e3"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">choice</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEE" title="variate::DefaultRNG::choice::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw one random element of a std::vector; forwards to <a class="reference internal" href="#classvariate_1_1DefaultRNG_1ab3403b8cbde29d111c65235091177e2a"><span class="std std-ref">choice(const var&amp;)</span></a>. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEERKNSt6vectorI6size_tEEb">
+<span id="_CPPv3I0EN7variate10DefaultRNG6choiceERKNSt6vectorI1TEERKNSt6vectorI6size_tEEb"></span><span id="_CPPv2I0EN7variate10DefaultRNG6choiceERKNSt6vectorI1TEERKNSt6vectorI6size_tEEb"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a08020d6037cb457ffa7da39ae5afaa3b"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">choice</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEERKNSt6vectorI6size_tEEb" title="variate::DefaultRNG::choice::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">with_replacement</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">true</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEERKNSt6vectorI6size_tEEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of elements of a std::vector; forwards to <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a3ec6e3aa008ce8bf9f1228c90da1003d"><span class="std std-ref">choice(const var&amp;, const var&amp;, bool)</span></a>. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEERK3varb">
+<span id="_CPPv3I0EN7variate10DefaultRNG6choiceERKNSt6vectorI1TEERK3varb"></span><span id="_CPPv2I0EN7variate10DefaultRNG6choiceERKNSt6vectorI1TEERK3varb"></span><span class="k"><span class="pre">template</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">typename</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">T</span></span></span><span class="p"><span class="pre">&gt;</span></span><br /><span class="target" id="classvariate_1_1DefaultRNG_1a926b341df4cf3955babdf54a69de56e7"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">choice</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEERK3varb" title="variate::DefaultRNG::choice::T"><span class="n"><span class="pre">T</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">with_replacement</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">true</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEERK3varb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of elements of a std::vector; forwards to <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a3ec6e3aa008ce8bf9f1228c90da1003d"><span class="std std-ref">choice(const var&amp;, const var&amp;, bool)</span></a>. </p>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate10DefaultRNG6choiceERK3varRKNSt6vectorI6size_tEEb">
+<span id="_CPPv3N7variate10DefaultRNG6choiceERK3varRKNSt6vectorI6size_tEEb"></span><span id="_CPPv2N7variate10DefaultRNG6choiceERK3varRKNSt6vectorI6size_tEEb"></span><span id="variate::DefaultRNG::choice__varCR.std::vector:s:CR.b"></span><span class="target" id="classvariate_1_1DefaultRNG_1af81da788bc060453441c72e670f3ecee"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">choice</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">arr</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">size_t</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">shape</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">with_replacement</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">true</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate10DefaultRNG6choiceERK3varRKNSt6vectorI6size_tEEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Draw a tensor of elements of arr; forwards to <a class="reference internal" href="#classvariate_1_1DefaultRNG_1a3ec6e3aa008ce8bf9f1228c90da1003d"><span class="std std-ref">choice(const var&amp;, const var&amp;, bool)</span></a>. </p>
+</dd></dl>
+
+</div>
+</dd></dl>
+
+</section>
+<section id="grouping-a-var">
+<h2>Grouping a var<a class="headerlink" href="#grouping-a-var" title="Link to this heading">#</a></h2>
+<dl class="cpp class">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupByE">
+<span id="_CPPv3N7variate7GroupByE"></span><span id="_CPPv2N7variate7GroupByE"></span><span id="variate::GroupBy"></span><span class="target" id="classvariate_1_1GroupBy"></span><span class="k"><span class="pre">class</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">GroupBy</span></span></span><a class="headerlink" href="#_CPPv4N7variate7GroupByE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Groups the values of a var by keys and aggregates each group. </p>
+<p>The var-level grouping (<a class="reference internal" href="var.html#classvariate_1_1var_1a6d77e6ba11fb42193aa2452884b6a5c7"><span class="std std-ref">var::groupby()</span></a> builds one); for a table use <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1acb5a3caf98f8273df70b74ea318b5baf"><span class="std std-ref">DataFrame::groupby()</span></a>.</p>
+<p>Key/value alignment: the shape of keys is matched against the shape of values by the longest run of equal consecutive dimensions. The values are grouped along the matched axes; when values has more axes, each grouped item is a whole slice (e.g. a row of a matrix). Key axes outside the run make the key composite: one key feature per position along them.</p>
+<p>Keys go through a <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a> built over the key-complement axes. By default it is a <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a> with default settings, so keys with many distinct values can share a group; exact=true gives every distinct key value its own group at any cardinality. A missing key forms its own group.</p>
+<p>Every aggregation returns a map var from group key to the group’s result; the order of the groups is unspecified. A group’s result is the var reduction over axis 0 of the group’s items stacked along a new axis 0, with the same skip_null: e.g. sum(skip_null) of a group is stacked.sum(0, skip_null). With 1-D values that is a scalar; with N-D values (each item a slice) it is per position, shaped like one item, and a missing value inside a slice is skipped (skip_null=true) or propagated (skip_null=false) at its own position only. A group key is the group’s bin (<a class="reference internal" href="histogram.html#classvariate_1_1Bin_1a07173ac068ccefcf7e0f6fe0f3b96679"><span class="std std-ref">Bin::bin_at()</span></a>): a set of the key values it holds for a discrete bin, an interval for a continuous bin, and a vector of one such value per feature for a composite key.</p>
+<p><a class="reference internal" href="#classvariate_1_1GroupBy"><span class="std std-ref">GroupBy</span></a> stores pointers to keys and values, not copies: both must outlive it. The key <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a> and the groups (each one’s rows and key) are built from the keys at construction, once for every aggregation; the values are read when an aggregation is called.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">var</span> <span class="n">keys</span> <span class="o">=</span> <span class="n">make_vector</span><span class="p">({</span><span class="n">var</span><span class="p">(</span><span class="s2">"a"</span><span class="p">),</span> <span class="n">var</span><span class="p">(</span><span class="s2">"b"</span><span class="p">),</span> <span class="n">var</span><span class="p">(</span><span class="s2">"a"</span><span class="p">)});</span>
+<span class="n">var</span> <span class="n">values</span> <span class="o">=</span> <span class="n">make_tensor</span><span class="p">({</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">});</span>
+<span class="n">GroupBy</span> <span class="n">g</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">values</span><span class="p">);</span>
+<span class="n">var</span> <span class="n">sums</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">sum</span><span class="p">();</span>   <span class="o">//</span> <span class="p">{{</span><span class="s2">"a"</span><span class="p">}:</span> <span class="mf">4.0</span><span class="p">,</span> <span class="p">{</span><span class="s2">"b"</span><span class="p">}:</span> <span class="mf">2.0</span><span class="p">}</span>
+</pre></div>
+</div>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-construction">Construction</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy7GroupByERK3varRK3varb">
+<span id="_CPPv3N7variate7GroupBy7GroupByERK3varRK3varb"></span><span id="_CPPv2N7variate7GroupBy7GroupByERK3varRK3varb"></span><span id="variate::GroupBy::GroupBy__varCR.varCR.b"></span><span class="target" id="classvariate_1_1GroupBy_1a7c5cad25df20fe4b255adbc161d44011"></span><span class="sig-name descname"><span class="n"><span class="pre">GroupBy</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">keys</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">values</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">use_exact</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy7GroupByERK3varRK3varb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Group values by keys, building the key <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a>. </p>
+<p>use_exact=true groups on every distinct key value at any cardinality (builds the internal <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a> with set_exact(): discrete/singleton/UNCAPPED), matching <a class="reference internal" href="data.html#classvariate_1_1DataFrame_1_1GroupBy"><span class="std std-ref">DataFrame::GroupBy</span></a> semantics. use_exact=false (the default) bins the keys with a default <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a>. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>keys</strong> – group labels; must outlive this <a class="reference internal" href="#classvariate_1_1GroupBy"><span class="std std-ref">GroupBy</span></a>. </p></li>
+<li><p><strong>values</strong> – values to aggregate; must outlive this <a class="reference internal" href="#classvariate_1_1GroupBy"><span class="std std-ref">GroupBy</span></a>. </p></li>
+<li><p><strong>use_exact</strong> – true: one group per distinct key value; false: binned keys. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if no dimension of keys lines up with one of values. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy7GroupByERK3varRK3varNSt10shared_ptrIK3BinEE">
+<span id="_CPPv3N7variate7GroupBy7GroupByERK3varRK3varNSt10shared_ptrIK3BinEE"></span><span id="_CPPv2N7variate7GroupBy7GroupByERK3varRK3varNSt10shared_ptrIK3BinEE"></span><span id="variate::GroupBy::GroupBy__varCR.varCR.std::shared_ptr:BinC:"></span><span class="target" id="classvariate_1_1GroupBy_1a00a4ec8daf6146a3f2af78c6d8b49888"></span><span class="sig-name descname"><span class="n"><span class="pre">GroupBy</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">keys</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">values</span></span>, <span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">shared_ptr</span></span><span class="p"><span class="pre">&lt;</span></span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="histogram.html#_CPPv4N7variate3BinE" title="variate::Bin"><span class="n"><span class="pre">Bin</span></span></a><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">bin</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy7GroupByERK3varRK3varNSt10shared_ptrIK3BinEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Group values by keys through an already-built <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a>. </p>
+<p>Reuses one <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a> across several <a class="reference internal" href="#classvariate_1_1GroupBy"><span class="std std-ref">GroupBy</span></a> objects (e.g. same keys, different values) without rebuilding it. Shared, not copied: <a class="reference internal" href="#classvariate_1_1GroupBy"><span class="std std-ref">GroupBy</span></a> holds a ref-counted claim on bin, so it stays alive for as long as this <a class="reference internal" href="#classvariate_1_1GroupBy"><span class="std std-ref">GroupBy</span></a> does, even if the caller drops its own reference. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>keys</strong> – group labels; must outlive this <a class="reference internal" href="#classvariate_1_1GroupBy"><span class="std std-ref">GroupBy</span></a>. </p></li>
+<li><p><strong>values</strong> – values to aggregate; must outlive this <a class="reference internal" href="#classvariate_1_1GroupBy"><span class="std std-ref">GroupBy</span></a>. </p></li>
+<li><p><strong>bin</strong> – a <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a> built over the key-complement axes of keys. </p></li>
+</ul>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if bin is null or not built, if no dimension of keys lines up with one of values, or if the feature count of bin does not match the key axes. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupByD0Ev">
+<span id="_CPPv3N7variate7GroupByD0Ev"></span><span id="_CPPv2N7variate7GroupByD0Ev"></span><span id="variate::GroupBy::~GroupBy"></span><span class="target" id="classvariate_1_1GroupBy_1afcd33831c1cc15fca7cccd3a54ef7f71"></span><span class="sig-name descname"><span class="n"><span class="pre">~GroupBy</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupByD0Ev" title="Link to this definition">#</a><br /></dt>
+<dd><p>Destructor (out of line: the owned <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a> needs <a class="reference internal" href="histogram.html#classvariate_1_1Bin"><span class="std std-ref">Bin</span></a> complete). </p>
+</dd></dl>
+
+</div>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-custom-aggregation">Custom aggregation</p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy5applyERKNSt8functionIFR3varR3varRK3varEEE">
+<span id="_CPPv3N7variate7GroupBy5applyERKNSt8functionIFR3varR3varRK3varEEE"></span><span id="_CPPv2N7variate7GroupBy5applyERKNSt8functionIFR3varR3varRK3varEEE"></span><span class="target" id="classvariate_1_1GroupBy_1a884bbfeb0cdf9c42049334d61fade862"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">apply</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">function</span></span><span class="p"><span class="pre">&lt;</span></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">&amp;</span></span><span class="p"><span class="pre">(</span></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">&amp;</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="p"><span class="pre">&amp;</span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">agg_func</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy5applyERKNSt8functionIFR3varR3varRK3varEEE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Aggregate each group with a custom accumulator. </p>
+<p>agg_func(acc, item) is called once per item of a group, in the order of the items, and returns acc updated; acc starts as none for each group and its final value is the group’s result. One thread folds a whole group, so the result does not depend on the number of threads; different groups run on different threads when values is large enough, so agg_func can run concurrently (on different accumulators). Always takes the general path (no 1-D fast path). <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">var</span> <span class="n">maxes</span> <span class="o">=</span> <span class="n">g</span><span class="o">.</span><span class="n">apply</span><span class="p">([](</span><span class="n">var</span><span class="o">&amp;</span> <span class="n">acc</span><span class="p">,</span> <span class="n">const</span> <span class="n">var</span><span class="o">&amp;</span> <span class="n">item</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">var</span><span class="o">&amp;</span> <span class="p">{</span>
+<span class="k">if</span> <span class="p">(</span><span class="n">acc</span><span class="o">.</span><span class="n">is_null</span><span class="p">()</span> <span class="o">||</span> <span class="n">item</span><span class="o">.</span><span class="n">greater</span><span class="p">(</span><span class="n">acc</span><span class="p">))</span> <span class="p">{</span> <span class="n">acc</span> <span class="o">=</span> <span class="n">item</span><span class="p">;</span> <span class="p">}</span>
+<span class="k">return</span> <span class="n">acc</span><span class="p">;</span>
+<span class="p">});</span>
+</pre></div>
+</div>
+ </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>agg_func</strong> – accumulator: var&amp;(var&amp; acc, const var&amp; item). </p>
+</dd>
+<dt class="field-even">Throws<span class="colon">:</span></dt>
+<dd class="field-even"><p><span><span class="cpp-expr sig sig-inline cpp"><span class="n">variate</span><span class="p">::</span><a class="reference internal" href="tensor.html#_CPPv4N7variate9exceptionE" title="variate::exception"><span class="n">exception</span></a></span></span> – if the number of keys does not match the number of items; whatever agg_func throws.</p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>map from group key to the group’s final accumulator. </p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-aggregations">Aggregations</p>
+<p>Each returns a map var from group key to the group’s result. </p>
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy5countEb">
+<span id="_CPPv3N7variate7GroupBy5countEb"></span><span id="_CPPv2N7variate7GroupBy5countEb"></span><span id="variate::GroupBy::count__b"></span><span class="target" id="classvariate_1_1GroupBy_1a62ecac780a73f8cf4765e6a063e2d2b9"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">count</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">skip_null</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy5countEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Count the items of each group. </p>
+<p>With N-D values the count is per position (shaped like one item). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>skip_null</strong> – false: every item (the group size); true: only the values that are not missing. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>map from group key to an integer count (a tensor of counts for N-D values). </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy3sumEb">
+<span id="_CPPv3N7variate7GroupBy3sumEb"></span><span id="_CPPv2N7variate7GroupBy3sumEb"></span><span id="variate::GroupBy::sum__b"></span><span class="target" id="classvariate_1_1GroupBy_1a549898c239d7375e71dc6bc955138f91"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sum</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">skip_null</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy3sumEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Sum each group. </p>
+<p>With N-D values the sum is per position over the group’s slices. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>skip_null</strong> – false: a missing value makes the sum (at its position) missing; true: missing values are skipped, and an all-missing group/position sums to 0. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>map from group key to the group’s sum. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy4meanEb">
+<span id="_CPPv3N7variate7GroupBy4meanEb"></span><span id="_CPPv2N7variate7GroupBy4meanEb"></span><span id="variate::GroupBy::mean__b"></span><span class="target" id="classvariate_1_1GroupBy_1a7f1b35c9d98f7820625e854be102e768"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">mean</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">skip_null</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy4meanEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Average each group. </p>
+<p>With N-D values the mean is per position over the group’s slices. With skip_null=true an all-missing group’s (or position’s) mean is none, as an empty one’s. </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>skip_null</strong> – false: a missing value makes the mean (at its position) missing; true: missing values are skipped. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>map from group key to the group’s mean. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy6medianEb">
+<span id="_CPPv3N7variate7GroupBy6medianEb"></span><span id="_CPPv2N7variate7GroupBy6medianEb"></span><span id="variate::GroupBy::median__b"></span><span class="target" id="classvariate_1_1GroupBy_1a74a26e6f7417650895ea48226b1e7c15"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">median</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">skip_null</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy6medianEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Take the median of each group (<a class="reference internal" href="var.html#classvariate_1_1var_1a29a5d09d29645937afec2d8231a7b5b4"><span class="std std-ref">var::median()</span></a>). </p>
+<p>With N-D values it is per position over the group’s slices (var::median(0)). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>skip_null</strong> – false: a missing value makes the median (at its position) missing; true: missing values are skipped. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>map from group key to the group’s median; none for a group (or position) whose values are all missing under skip_null. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy8varianceEb">
+<span id="_CPPv3N7variate7GroupBy8varianceEb"></span><span id="_CPPv2N7variate7GroupBy8varianceEb"></span><span id="variate::GroupBy::variance__b"></span><span class="target" id="classvariate_1_1GroupBy_1a5f746194fe629572cd1427cc76e583ef"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">variance</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">skip_null</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy8varianceEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Take the population variance of each group (<a class="reference internal" href="var.html#classvariate_1_1var_1a430333cc461cb2136bbe808f8279a5b9"><span class="std std-ref">var::variance()</span></a>; divides by n). </p>
+<p>With N-D values it is per position over the group’s slices (var::variance(0)). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>skip_null</strong> – false: a missing value makes the variance (at its position) missing; true: missing values are skipped. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>map from group key to the group’s variance; none for an all-missing group (or position) under skip_null. </p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N7variate7GroupBy4modeEb">
+<span id="_CPPv3N7variate7GroupBy4modeEb"></span><span id="_CPPv2N7variate7GroupBy4modeEb"></span><span id="variate::GroupBy::mode__b"></span><span class="target" id="classvariate_1_1GroupBy_1adcb151bb741a059b7c3649447142f5fe"></span><a class="reference internal" href="var.html#_CPPv4N7variate3varE" title="variate::var"><span class="n"><span class="pre">var</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">mode</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">skip_null</span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="k"><span class="pre">false</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N7variate7GroupBy4modeEb" title="Link to this definition">#</a><br /></dt>
+<dd><p>Take the most frequent value of each group (<a class="reference internal" href="var.html#classvariate_1_1var_1adba479800dc3d2ce88f339b795126348"><span class="std std-ref">var::mode()</span></a>). </p>
+<p>Ties go to the smallest value, missing values last. With N-D values it is per position over the group’s slices (var::mode(0)). </p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>skip_null</strong> – false: a missing value counts as a value; true: missing values are skipped. </p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>map from group key to the group’s mode; none for an all-missing group (or position) under skip_null. </p>
+</dd>
+</dl>
+</dd></dl>
+
+</div>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="data.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Data frames</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="io.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Input and output</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#random-numbers">Random numbers</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNGE"><code class="docutils literal notranslate"><span class="pre">variate::DefaultRNG</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG10DefaultRNGEv"><code class="docutils literal notranslate"><span class="pre">DefaultRNG()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG10DefaultRNGE8uint32_t"><code class="docutils literal notranslate"><span class="pre">DefaultRNG()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG9generatorEv"><code class="docutils literal notranslate"><span class="pre">generator()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG4seedE8uint32_t"><code class="docutils literal notranslate"><span class="pre">seed()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG4seedERNSt8seed_seqE"><code class="docutils literal notranslate"><span class="pre">seed()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG8integersEii"><code class="docutils literal notranslate"><span class="pre">integers()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG8integersERK3varii"><code class="docutils literal notranslate"><span class="pre">integers()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG8integersERKNSt6vectorI6size_tEEii"><code class="docutils literal notranslate"><span class="pre">integers()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6randomEv"><code class="docutils literal notranslate"><span class="pre">random()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6randomERKNSt6vectorI6size_tEE"><code class="docutils literal notranslate"><span class="pre">random()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6randomERK3var"><code class="docutils literal notranslate"><span class="pre">random()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG9bernoulliEf"><code class="docutils literal notranslate"><span class="pre">bernoulli()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG9bernoulliERKNSt6vectorI6size_tEEf"><code class="docutils literal notranslate"><span class="pre">bernoulli()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG9bernoulliERK3varf"><code class="docutils literal notranslate"><span class="pre">bernoulli()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3var1T1T"><code class="docutils literal notranslate"><span class="pre">uniform()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3varRKNSt6vectorI6size_tEE1T1T"><code class="docutils literal notranslate"><span class="pre">uniform()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG7uniformE3varRK3var1T1T"><code class="docutils literal notranslate"><span class="pre">uniform()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6normalEv"><code class="docutils literal notranslate"><span class="pre">normal()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3var1T1T"><code class="docutils literal notranslate"><span class="pre">normal()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6normalERKNSt6vectorI6size_tEE"><code class="docutils literal notranslate"><span class="pre">normal()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRKNSt6vectorI6size_tEE1T1T"><code class="docutils literal notranslate"><span class="pre">normal()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6normalERK3var"><code class="docutils literal notranslate"><span class="pre">normal()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG6normalE3varRK3var1T1T"><code class="docutils literal notranslate"><span class="pre">normal()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG11exponentialEv"><code class="docutils literal notranslate"><span class="pre">exponential()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3var1T"><code class="docutils literal notranslate"><span class="pre">exponential()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG11exponentialERKNSt6vectorI6size_tEE"><code class="docutils literal notranslate"><span class="pre">exponential()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3varRKNSt6vectorI6size_tEE1T"><code class="docutils literal notranslate"><span class="pre">exponential()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG11exponentialERK3var"><code class="docutils literal notranslate"><span class="pre">exponential()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG11exponentialE3varRK3var1T"><code class="docutils literal notranslate"><span class="pre">exponential()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3var1T1T"><code class="docutils literal notranslate"><span class="pre">gamma()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3varRKNSt6vectorI6size_tEE1T1T"><code class="docutils literal notranslate"><span class="pre">gamma()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG5gammaE3varRK3var1T1T"><code class="docutils literal notranslate"><span class="pre">gamma()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG11permutationEK6size_t"><code class="docutils literal notranslate"><span class="pre">permutation()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG11permutationERK3var"><code class="docutils literal notranslate"><span class="pre">permutation()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG11permutationERK3vari"><code class="docutils literal notranslate"><span class="pre">permutation()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG11permutationERK3varRKNSt6vectorIiEE"><code class="docutils literal notranslate"><span class="pre">permutation()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG7shuffleER3var"><code class="docutils literal notranslate"><span class="pre">shuffle()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG7shuffleER3vari"><code class="docutils literal notranslate"><span class="pre">shuffle()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG7shuffleER3varRKNSt6vectorIiEE"><code class="docutils literal notranslate"><span class="pre">shuffle()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG16stratified_splitERK3vard"><code class="docutils literal notranslate"><span class="pre">stratified_split()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6choiceERK3var"><code class="docutils literal notranslate"><span class="pre">choice()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6choiceERK3varRK3varb"><code class="docutils literal notranslate"><span class="pre">choice()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEE"><code class="docutils literal notranslate"><span class="pre">choice()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEERKNSt6vectorI6size_tEEb"><code class="docutils literal notranslate"><span class="pre">choice()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4I0EN7variate10DefaultRNG6choiceE3varRKNSt6vectorI1TEERK3varb"><code class="docutils literal notranslate"><span class="pre">choice()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate10DefaultRNG6choiceERK3varRKNSt6vectorI6size_tEEb"><code class="docutils literal notranslate"><span class="pre">choice()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#grouping-a-var">Grouping a var</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupByE"><code class="docutils literal notranslate"><span class="pre">variate::GroupBy</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy7GroupByERK3varRK3varb"><code class="docutils literal notranslate"><span class="pre">GroupBy()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy7GroupByERK3varRK3varNSt10shared_ptrIK3BinEE"><code class="docutils literal notranslate"><span class="pre">GroupBy()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupByD0Ev"><code class="docutils literal notranslate"><span class="pre">~GroupBy()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy5applyERKNSt8functionIFR3varR3varRK3varEEE"><code class="docutils literal notranslate"><span class="pre">apply()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy5countEb"><code class="docutils literal notranslate"><span class="pre">count()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy3sumEb"><code class="docutils literal notranslate"><span class="pre">sum()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy4meanEb"><code class="docutils literal notranslate"><span class="pre">mean()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy6medianEb"><code class="docutils literal notranslate"><span class="pre">median()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy8varianceEb"><code class="docutils literal notranslate"><span class="pre">variance()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#_CPPv4N7variate7GroupBy4modeEb"><code class="docutils literal notranslate"><span class="pre">mode()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/reference/cpp/random.rst.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

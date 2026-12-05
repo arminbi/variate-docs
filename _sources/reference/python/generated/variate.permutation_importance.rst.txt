@@ -1,0 +1,6 @@
+﻿variate.permutation\_importance
+===============================
+
+.. currentmodule:: variate
+
+.. autofunction:: permutation_importance

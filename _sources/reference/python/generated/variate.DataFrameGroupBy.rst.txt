@@ -1,0 +1,30 @@
+﻿variate.DataFrameGroupBy
+========================
+
+.. currentmodule:: variate
+
+.. autoclass:: DataFrameGroupBy
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~DataFrameGroupBy.__init__
+      ~DataFrameGroupBy.agg
+      ~DataFrameGroupBy.count
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~DataFrameGroupBy.keys
+   
+   

@@ -1,0 +1,84 @@
+# Reading and Writing Files
+
+> Part of the [Python module map](../modules.md). See also [`dataframe.md`](dataframe.md).
+
+```python
+import variate as vt
+
+r = vt.load_csv("data.csv")             # map {"columns": [names, in order], "data": ...}
+r = vt.load_csv("data.csv", nrows=100, header=0)
+r = vt.load_parquet("data.parquet", col_indices=[0, 2])
+
+vt.save_csv(v, "out.csv")
+vt.save_parquet(v, "out.parquet")
+
+vt.save(df, "frame.ivar")               # variate's binary format: a Var, Series or DataFrame
+df2 = vt.load("frame.ivar")             # comes back as what was saved (here a DataFrame)
+```
+
+`nrows` (on `load_csv`/`load_parquet` and `DataFrame.read_csv`/`read_parquet`)
+reads only what it needs instead of loading the whole file: CSV parses just
+the first `nrows` lines — so column types and dictionary encoding are decided
+from those rows alone, as with pandas — and Parquet decodes only the leading
+row groups that cover them.
+
+`header` (CSV only) is the row holding the column names: 0 is the first row, N skips N rows
+first, and a negative value means no header row (the columns are named `f0`, `f1`, ...).
+`col_indices` loads only those columns, in the order given.
+`DataFrame.from_io(r)` turns either result map into a `DataFrame`.
+
+`r["columns"]` lists the column names in load order (file order, or the order
+of `col_indices`); `r["data"][i]` is the column named `r["columns"][i]`.
+Parquet binary columns load as strings; a nested (list, struct, map), interval,
+union or extension column raises `RuntimeError` naming the column and its type.
+
+`save_csv` and `save_parquet` take a 2-D `Var` and `col_axis=0, col_names=None`: `col_axis` is
+the axis holding the columns (0 for the loaders' `(ncols, nrows)` layout, 1 for
+`(nrows, ncols)`), and a column without a name is named `col_<i>`.
+
+`save_csv` writes a missing value as an empty cell, except in a one-column table, where
+it writes `NA`: an empty cell there would be an empty line, which CSV readers skip, so the
+row would be lost. `NA` (and an empty cell) load back as null.
+
+CSV cells spelled `nan`, `NaN`, `-nan` or `-NaN` load as NaN values, not null —
+in numeric columns and in string (or mixed) columns alike, where they are NaN rather
+than the literal string. A string column holding such a cell is not
+dictionary-encoded (a dictionary column cannot hold NaN).
+
+A string column with at most `auto_dict_max_cardinality` distinct values
+(default 65536; `<= 0` disables it) is dictionary-encoded during CSV parsing,
+same as `DataFrame.read_csv`:
+
+```python
+r = vt.load_csv("data.csv", auto_dict_max_cardinality=100)
+r = vt.load_csv("data.csv", auto_dict_max_cardinality=0)   # never dictionary-encode
+```
+
+`save` / `load` use variate's own binary format and do **not** require
+Arrow-backed formats. `save`, `load`, `serialize` and `deserialize` take `optimize_dtype=False`
+(True narrows each homogeneous numeric tensor to its smallest lossless type); `save` also
+takes `create_dirs=False` (True creates missing parent directories):
+
+```python
+vt.save(v, "v.bin")
+v = vt.load("v.bin")
+
+b = vt.serialize(v)          # the same bytes save writes, in memory
+v = vt.deserialize(b)        # (C++ serialize / deserialize)
+```
+
+`pickle`, `copy` and `multiprocessing` use these bytes: a `Var`, `Series` or `DataFrame`
+pickles with its types and compact storage intact (a tensor view comes back as an owned
+tensor; a DataFrame's columns no longer share storage with another frame). The models whose
+C++ `to_var()` is lossless pickle through it: `DecisionTree`, `PatternTree`,
+`RecordSimilarityTree`, `GradientBoostedTrees` and `CascadeBoostedTrees` (each also has
+`to_var()` / `from_var(v)`). See [`limitations.md`](../limitations.md) for what does not pickle.
+
+The binary format is version 2 (it adds the NaN type and stores compact columns with
+missing values without expanding them). Files written by earlier versions cannot
+be loaded. NaN round-trips as NaN, distinct from `None`.
+
+A dictionary-encoded string column round-trips through `save`/`load` and
+`save_parquet` still dictionary-encoded (not exploded back to one string per
+row) — both keep the encoding without ever materializing the full per-row
+data.

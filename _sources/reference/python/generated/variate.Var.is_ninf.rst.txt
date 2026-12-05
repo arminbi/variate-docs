@@ -1,0 +1,6 @@
+﻿variate.Var.is\_ninf
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_ninf

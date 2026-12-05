@@ -1,0 +1,32 @@
+﻿variate.LogisticLoss
+====================
+
+.. currentmodule:: variate
+
+.. autoclass:: LogisticLoss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~LogisticLoss.__init__
+      ~LogisticLoss.gradients
+      ~LogisticLoss.loss
+      ~LogisticLoss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~LogisticLoss.name
+      ~LogisticLoss.params
+   
+   

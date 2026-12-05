@@ -1,0 +1,6 @@
+﻿variate.Var.greater
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.greater

@@ -1,0 +1,6 @@
+﻿variate.Entropy.normalize
+=========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Entropy.normalize

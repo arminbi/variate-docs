@@ -1,0 +1,6 @@
+﻿variate.DataFrame.to\_tensor
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.to_tensor

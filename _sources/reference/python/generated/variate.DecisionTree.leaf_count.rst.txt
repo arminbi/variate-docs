@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.leaf\_count
+================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: DecisionTree.leaf_count

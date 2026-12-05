@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.key\_of
+====================================
+
+.. currentmodule:: variate
+
+.. automethod:: RecordSimilarityTree.key_of

@@ -1,0 +1,125 @@
+Data frames
+===========
+
+Columns and tables: ``#include <variate/data/series.hpp>`` and
+``#include <variate/data/dataframe.hpp>``.
+
+Series
+------
+
+.. doxygenclass:: variate::Series
+   :members:
+
+Series operators
+~~~~~~~~~~~~~~~~
+
+.. doxygenfunction:: variate::operator+(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator-(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator*(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator/(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator+(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator-(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator*(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator/(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator+(const var&, const Series&)
+
+.. doxygenfunction:: variate::operator-(const var&, const Series&)
+
+.. doxygenfunction:: variate::operator*(const var&, const Series&)
+
+.. doxygenfunction:: variate::operator/(const var&, const Series&)
+
+.. doxygenfunction:: variate::operator+(const Series&, T)
+
+.. doxygenfunction:: variate::operator-(const Series&, T)
+
+.. doxygenfunction:: variate::operator*(const Series&, T)
+
+.. doxygenfunction:: variate::operator/(const Series&, T)
+
+.. doxygenfunction:: variate::operator+(T, const Series&)
+
+.. doxygenfunction:: variate::operator-(T, const Series&)
+
+.. doxygenfunction:: variate::operator*(T, const Series&)
+
+.. doxygenfunction:: variate::operator/(T, const Series&)
+
+.. doxygenfunction:: variate::operator==(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator!=(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator<(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator<=(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator>(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator>=(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator==(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator!=(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator<(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator<=(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator>(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator>=(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator&&(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator||(const Series&, const Series&)
+
+.. doxygenfunction:: variate::operator&&(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator||(const Series&, const var&)
+
+.. doxygenfunction:: variate::operator!(const Series&)
+
+.. doxygenfunction:: variate::operator~(const Series&)
+
+.. doxygenfunction:: variate::operator<<(std::ostream&, const Series&)
+
+Print limits
+~~~~~~~~~~~~
+
+.. doxygenvariable:: variate::print_max_rows
+
+.. doxygenvariable:: variate::print_max_cols
+
+.. doxygenvariable:: variate::print_max_cell
+
+DataFrame
+---------
+
+.. doxygenclass:: variate::DataFrame
+   :members:
+
+.. doxygenfunction:: variate::operator<<(std::ostream&, const DataFrame&)
+
+.. doxygenfunction:: variate::cov(const DataFrame&, const std::vector<std::string>&, bool, size_t)
+
+.. doxygenfunction:: variate::corrcoef(const DataFrame&, const std::vector<std::string>&, bool)
+
+Expressions
+-----------
+
+.. doxygenclass:: variate::Expr
+   :members:
+
+.. doxygenfunction:: variate::col(std::string)
+
+.. doxygenfunction:: variate::col(std::vector<std::string>)
+
+.. doxygenfunction:: variate::col(std::initializer_list<std::string>)

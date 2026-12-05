@@ -1,0 +1,6 @@
+﻿variate.Histogram.locate
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.locate

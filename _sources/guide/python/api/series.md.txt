@@ -1,0 +1,100 @@
+# Series
+
+> Part of the [Python module map](../modules.md). See also [`dataframe.md`](dataframe.md), [`core.md`](core.md).
+
+A polars-style **named 1-D column**.
+
+```python
+from variate import Series
+
+s = Series([1.0, 2.0, 3.0], name="x")
+s = Series(numpy_array, name="x")
+s = Series.from_pandas(pandas_series)      # the index is dropped
+s = Series.from_polars(polars_series)
+```
+
+## No index
+
+There is no row index — rows are positional, matching `DataFrame`. Binary ops
+between two Series require **equal length** (they raise otherwise) rather than
+aligning on labels; a scalar or array operand broadcasts.
+
+| Operation | Example |
+|-----------|---------|
+| Metadata | `s.name`, `s.name = "y"`, `s.rename("y")`, `len(s)`, `s.shape`, `s.empty()`, `s.dtypes()` |
+| Access | `s[0]`, `s[-1]`, `s[1:4]`, `s[s > 2]`, `for v in s` |
+| Rows | `s.head(5)`, `s.tail(5)`, `s.slice(1, 3)`, `s.filter(mask)`, `s.take([2, 0])` (a list, `Var` or ndarray of positions), `s.reverse()` |
+| Transforms | `s.apply(fn)`, `s.map_elements(fn)`, `s.cast(float)`, `s.abs()`, `s.sqrt()`, `s.exp()`, `s.log()`, `s.round()`, `s.clip(lo, hi)`, `s.power(2)`, `s ** 2`, `s.cut([10, 50])` (labeled right-closed buckets; `labels=` to name them) |
+| Nulls | `s.is_null()`, `s.null_count()`, `s.fillna(0)`, `s.drop_nulls()` |
+| Reductions | `s.sum()`, `s.mean()`, `s.min()`, `s.max()`, `s.std()`, `s.variance()`, `s.median()`, `s.mode()`, `s.skewness()`, `s.kurtosis()`, `s.quantile(0.5)`, `s.prod()`, `s.count()`, `s.nunique()` |
+| Order | `s.sort()`, `s.sort(is_ascending=False)`, `s.argsort()`, `s.is_sorted()`, `s.rank()` |
+| Distinct | `s.unique()`, `s.value_counts()`, `s.factorize()` |
+| Cumulative | `s.cumsum()`, `s.cumprod()`, `s.cummax()`, `s.cummin()`, `s.diff(1)` |
+| Pairwise | `s.covariance(other)`, `s.correlation(other, method="pearson")` |
+| Arithmetic | `s + t`, `s - 1`, `2 * s`, `s / t` (Series-Series is length-checked) |
+| Comparison | `s > 2`, `s == t` — element-wise, giving a **boolean Series** |
+| Logical | `(s > 1) & (s < 5)`, `(s < 1) \| (s > 4)` — element-wise and / or of masks (Series or scalar operand); `~mask` is the element-wise not |
+| Export | `s.to_numpy()`, `s.to_list()`, `s.values`, `s.to_pandas()`, `s.to_polars()`, `s.to_frame()` |
+
+NaN counts as missing alongside null: `is_null`, `null_count`, `fillna` and
+`drop_nulls` all treat it so.
+
+Reductions **skip nulls (and NaN) by default** (`skip_null=True`), matching pandas and
+polars — and differing from the underlying `Var` methods, which default to
+`False`. An empty Series, or with `skip_null` an all-missing one, gives None (`sum` 0,
+`prod` 1, `count()` 0); `quantile` takes `skip_null` too.
+
+`s.quantile(q)` takes a fraction in `[0, 1]` and returns the single
+interpolated quantile (pandas semantics) — the same definition as
+`Var.quantile`. This is *not* `Var.quantile_edges`, which returns the whole
+curve of `q + 1` cut points.
+
+`s.unique()` keeps **first-appearance order**, like pandas.
+`s.unique(sort_result=True)` gives value order instead, with the missing values last.
+
+A column built from a list is stored like one built from a NumPy array, with
+the same values. A list of one numeric type becomes a typed column. A list
+of strings is dictionary-encoded when at most half of the strings are
+distinct. On a typed or dictionary column with at most one distinct value per 8 rows, `unique`, `factorize`, `value_counts`, entropy
+and mutual information reuse one cached factorization, so repeating them on
+the same column costs almost nothing.
+
+`codes, uniques = s.factorize(sort_result=False)` gives an int64 `Var` of codes with
+`uniques[codes[i]] == s[i]`, as `pandas.factorize` does, except that missing
+values get a code of their own instead of `-1`: every `None` and NaN share one
+code. Values match exactly (`5` and `5.0` are one value). `sort_result=True` orders
+the codes by value, the missing code last. `DataFrame.factorize(names=None,
+sort_result=False)` does the same jointly over several columns and returns the
+distinct key rows as a `DataFrame`.
+
+## Storage sharing
+
+`DataFrame.get_column()` returns a Series that **shares** the frame's column
+storage, so an in-place write through either is visible in the other. Copying a
+Series shares as well; `clone()` detaches:
+
+```python
+col = df.get_column("amount")     # O(1), shares storage
+detached = col.clone()            # independent copy
+```
+
+`s.values` returns the column as a `Var`, but note this is a **copy** —
+`var`'s copy constructor deep-copies tensor payloads. A function argument that
+accepts a `Var` (a list or NumPy array) also accepts a Series, which shares its
+column instead of copying: `vt.roc_auc_score(df["y"], df["score"])`.
+
+## DataFrame interop
+
+```python
+col = df["amount"]                          # by name (get_column is the same)
+col = df[1]                                 # by position
+col = df.get_column("amount")               # explicit spelling
+df.with_column((col * 2).rename("amount_x2"))   # add or replace by name
+DataFrame.from_series([a, b])               # frame from named Series
+s.to_frame()                                # single-column frame
+```
+
+`with_column` changes `df` in place (and returns it, for chaining); it raises on an unnamed
+Series or a height mismatch;
+`DataFrame.from_series` names an unnamed Series `"column_i"` by position (or
+`"column_i_1"`, ... when a named Series already uses that name).

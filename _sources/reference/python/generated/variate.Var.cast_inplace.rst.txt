@@ -1,0 +1,6 @@
+﻿variate.Var.cast\_inplace
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.cast_inplace

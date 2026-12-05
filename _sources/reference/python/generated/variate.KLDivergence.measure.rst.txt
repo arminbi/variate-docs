@@ -1,0 +1,6 @@
+﻿variate.KLDivergence.measure
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: KLDivergence.measure

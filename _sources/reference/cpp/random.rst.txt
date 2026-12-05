@@ -1,0 +1,18 @@
+Random numbers and grouping
+===========================
+
+Random sampling, shuffling and splits: ``#include <variate/core/random.hpp>``.
+Grouping a var by keys: ``#include <variate/data/groupby.hpp>`` (after
+``<variate/core/var.hpp>``).
+
+Random numbers
+--------------
+
+.. doxygenclass:: variate::DefaultRNG
+   :members:
+
+Grouping a var
+--------------
+
+.. doxygenclass:: variate::GroupBy
+   :members:

@@ -1,0 +1,6 @@
+﻿variate.DataFrame.with\_column
+==============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.with_column

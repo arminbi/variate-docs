@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.stage
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: CascadeBoostedTrees.stage

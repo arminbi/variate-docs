@@ -1,0 +1,6 @@
+﻿variate.DataFrame.value\_counts
+===============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.value_counts

@@ -1,0 +1,44 @@
+Random
+======
+
+.. currentmodule:: variate
+
+A seeded random number generator.
+
+.. autosummary::
+   :toctree: generated/
+
+   Random
+
+Seeding
+-------
+
+.. autosummary::
+   :toctree: generated/
+
+   Random.seed
+
+Distributions
+-------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Random.integers
+   Random.random
+   Random.uniform
+   Random.bernoulli
+   Random.normal
+   Random.exponential
+   Random.gamma
+
+Permutations and sampling
+-------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Random.permutation
+   Random.shuffle
+   Random.choice
+   Random.stratified_split

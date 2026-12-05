@@ -1,0 +1,6 @@
+﻿variate.PrecisionConstrainedObjective.params
+============================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PrecisionConstrainedObjective.params

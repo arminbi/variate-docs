@@ -1,0 +1,6 @@
+﻿variate.Var.tan
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.tan

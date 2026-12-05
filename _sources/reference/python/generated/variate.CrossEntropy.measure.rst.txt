@@ -1,0 +1,6 @@
+﻿variate.CrossEntropy.measure
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: CrossEntropy.measure

@@ -1,0 +1,44 @@
+# `RecordSimilarityTree`
+
+Finds abstract entities in records with no labels, and the columns that identify them: a
+tree whose path is an entity key.
+
+```python
+tree = vt.RecordSimilarityTree(60.0)                    # rows before this time are the history
+tree.fit(df, "day", columns=cols, counter_columns=["D1", "D2"])
+
+tree.predict_leaf(df)      # each row's deepest node, a Var of node ids
+tree.keys()                # [{"columns": [...], "n_rows": ..., "n_leaves": ...}, ...], most rows first
+tree.key_of(leaf)          # {"card1": 1234, "D2n": 77}
+tree.nodes()               # node, parent, depth, n_rows, gain, is_leaf, key
+tree.node(0)               # one node: parent, depth, n_rows, gain, path_gain, columns, value, children
+tree.is_fitted, tree.history_end, tree.params   # params: the constructor keywords besides history_end
+tree.columns, tree.targets, tree.candidates   # columns read (derived ones too), predicted, and those a node could split on
+tree.n_nodes, tree.n_leaves, tree.depth
+tree.save("tree.bin"); tree = vt.RecordSimilarityTree.load("tree.bin")   # also to_var() / from_var(), and pickling
+```
+
+A column is a good key when the rows sharing a value are alike over time. That is
+the history-mode `MaxMutualInformationSelector`'s idea without a target: groups formed from rows before `history_end` are
+scored by how well they predict the other columns of later rows. A per-row id scores 0, as its
+groups never recur.
+
+A node splits on its best column's exact values, one branch per value, so different branches can
+use different keys. A new row stops at the node where its value was not seen, so a longer key costs
+no coverage. Leave any label out of `columns`: this is an unsupervised search. `counter_columns`
+add `<name>n` = `floor(time / counter_unit) - round(value)` as for the history-mode `MaxMutualInformationSelector`, and must be
+supplied.
+
+On IEEE-CIS, fitted without `y` and scored on later rows, the keys it finds predict fraud with AP
+0.196 and 0.213 on two test windows, against 0.189 and 0.199 for the winners' `uid`. AP moved by
+about 0.02 between runs that changed which columns were predicted. A fit takes about 2 s, and 16 s at
+3,000 columns.
+
+**Limits:**
+- Its keys predict well, but nothing says they are the true entities. Read `keys` and `key_of`
+  as candidates to check.
+- A stable attribute also predicts later rows, so a path can hold one, which can fragment entities.
+- Columns need a time, and entities must recur across `history_end`: for a short burst, such as an
+  attack, it finds nothing.
+
+See [the C++ page](../../cpp/api/record_similarity_tree.md) for how it scores and grows.

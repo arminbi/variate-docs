@@ -1,0 +1,6 @@
+﻿variate.Bin.unravel
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.unravel

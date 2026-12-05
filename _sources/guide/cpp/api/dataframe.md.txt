@@ -1,0 +1,477 @@
+# DataFrame & I/O
+
+Headers: `c++/include/variate/data/dataframe.hpp`, `c++/include/variate/data/io.hpp`
+Sources: `c++/src/variate/data/dataframe.cpp`, `c++/src/variate/data/io.cpp`
+
+`DataFrame` is a polars-style columnar frame built on top of `var`. Each
+column is an owned 1-D `Tensor<var>` held behind a `shared_ptr<var>`. The
+`io` module loads CSV/Parquet files into either the classic `{ncols, nrows}`
+tensor layout or directly into per-column tensors that `DataFrame` adopts
+with a single move.
+
+## Column storage and copy semantics
+
+```cpp
+std::vector<std::shared_ptr<var>> _columns;   // each: 1-D Tensor<var>, equal height
+```
+
+Every column is a `shared_ptr<var>` wrapping a 1-D tensor. This matters for
+two reasons:
+
+1. **`var` copy-constructs deep.** Copying a `var` that holds a tensor
+   duplicates the tensor's data. So whenever a `DataFrame` operation needs a
+   genuinely independent column, it pays that cost explicitly (e.g.
+   `clone()`, row-materializing ops); operations that only rearrange which
+   columns are visible (`select`, `drop`, `rename`) never copy anything —
+   they just share the existing `shared_ptr`.
+2. **Structural sharing is visible through aliasing.** Because `select`/
+   `drop` share the underlying `shared_ptr<var>`, an **in-place element
+   write** through one frame (e.g. `df["x"].values()[3] = var(7)`) is visible
+   through any other frame derived from it via a structural op. Use `clone()`,
+   or `with_columns` with a freshly built column, to detach.
+
+| Operation | Storage behavior |
+|---|---|
+| `select`, `drop`, `rename`, plain column access | O(1) metadata-only; **shares** column storage with the source frame |
+| `clone()` | Deep copy; **detaches** every column |
+| `head`, `tail`, `slice`, `filter`, `take`, `sort`, `join`, `groupby(...).agg(...)` | Materialize new owned columns (gather/take), so the result does not alias the source |
+| `with_columns` | Adds/replaces columns with freshly computed data; existing untouched columns are still shared |
+
+## Construction
+
+```cpp
+// From parallel column/name lists (throws on size mismatch, duplicate
+// names, or unequal column heights). Vectors/tensorviews are materialized
+// into owned 1-D tensors.
+DataFrame df(std::vector<var>{ids, amounts}, {"id", "amount"});
+// A braced column list does the same, for any number of columns (an
+// initializer_list<var> overload: without it a one-column `{col}` would
+// bind to the single-var constructor below and fail to compile).
+DataFrame one({amounts}, {"amount"});
+
+// From a single var, dispatching on its type (map / tensor|tensorview /
+// vector). axis=0 (default): columns come first (the loaders' {ncols,
+// nrows} layout); axis=1: each row is a top-level element instead.
+DataFrame from_map(make_map()("id", ids)("amount", amounts));
+DataFrame from_tensor(some_2d_tensor, {"id", "amount"});
+
+// Via the io loaders — moves each loaded column tensor in with no
+// per-element copying.
+DataFrame df = DataFrame::read_csv("data.csv");
+DataFrame df2 = DataFrame::read_parquet("data.parquet", /*col_indices=*/{}, /*nrows=*/0);
+
+// Adopt an existing load_csv/load_parquet result map
+// ({"columns": [names], "data": tensor}). Takes it BY VALUE and moves
+// the column payloads out — do not reuse the source var afterward.
+var r = load_csv("data.csv");
+DataFrame df3 = DataFrame::from_io(std::move(r));
+```
+
+## Shape, access, structural ops
+
+```cpp
+df.height();                 // row count
+df.width();                  // column count
+df.shape();                  // vector var {height, width}
+df.columns();                // const std::vector<std::string>&
+df.has_column("amount");
+
+Series col = df["amount"];   // a named Series sharing the column; throws if missing
+var& raw = df.column("amount");   // the column itself, by reference
+var& same = df.column(names[0]);  // a string var works as a name too
+var  one_row = df.row(2);    // vector var of width() elements
+
+DataFrame sub = df.select({"id", "amount"});   // shares storage; throws on unknown names
+DataFrame some = df.select({"id", "x"}, true); // ignore_missing: warns on stderr, skips "x"
+DataFrame rest = df.drop({"flag"});            // shares storage; throws on unknown names
+DataFrame lax  = df.drop({"flag", "x"}, true); // ignore_missing: warns on stderr, skips "x"
+var picked = selector.select(df, df.columns(), {"y"}); // a vector var of names...
+DataFrame top  = df.select(picked);            // ...goes straight to select/drop
+df.rename("amount", "amt");                    // in place; throws if "amount" is missing
+df.rename("x", "y", true);                      // ignore_missing: warns on stderr, no-op
+df.rename(make_map("id", "key")("amt", "amount")); // map var, applied all at once (swaps OK);
+                                                 // validated first, unchanged on error
+
+DataFrame copy = df.clone();                    // deep copy, detached storage
+```
+
+`operator[](name)` and `get_column(name)`/`get_column(i)` return a
+[`Series`](series.md) **by value**, in O(1), sharing the frame's column
+storage. `column(i)` and `column(name)` instead return the column itself by
+`var&`; because the column is a live tensor, writes through those references
+mutate the frame (and any frame sharing that column's storage, per the
+aliasing note above).
+
+Prefer `column(name)` over `df[name]` on hot paths — a `Series` costs a
+`shared_ptr` copy (an atomic refcount bump) per lookup, which matters in a
+per-row loop such as tree traversal.
+
+> **Migration note.** `operator[](name)` used to return `var&`. Element writes
+> through it (`df["x"][3] = v`) no longer compile — `Series::operator[](size_t)`
+> yields a `const var`, precisely so this fails loudly rather than silently
+> assigning to a temporary. Write through `df["x"].values()[3] = v` or
+> `df.column("x")[3] = v`. Reads such as `df["x"][i].get_value_as<double>()`
+> are unaffected. Code needing the raw `var` (e.g. `.get_const_tensor()`,
+> passing to a `const var&` parameter) adds `.values()`.
+
+## Row operations
+
+```cpp
+DataFrame top = df.head(5);
+DataFrame bottom = df.tail(5);
+DataFrame mid = df.slice(10, 20);          // offset, length
+DataFrame hits = df.filter((df["flag"] == var(1)).values());   // 1-D boolean mask, len == height()
+DataFrame picked = df.take({4, 0, 0});     // rows in the given order (may repeat; out of range throws)
+
+// Stratified train/test split on one column: each distinct value contributes
+// round(test_fraction * count) random rows to `test`, so value proportions
+// (e.g. the fraud rate) match in both halves. Both frames keep the original row order.
+auto [train, test] = df.stratified_split("isFraud", 0.2, /*seed=*/1);   // seed optional (unseeded = nondeterministic)
+
+DataFrame by_amount = df.sort({"amount"}, /*is_descending=*/true);
+DataFrame by_two = df.sort({"card", "amount"}, std::vector<bool>{false, true});
+
+var order = df.argsort("amount", /*is_descending=*/false);   // row positions, single-key
+```
+
+`sort` is a stable lexicographic sort; the `vector<bool>` overload gives an
+independent direction per key column (its size must match `by.size()`).
+Each key orders exactly as a single-key sort on it would (`var::sort_less`):
+missing values go last when ascending (NaN, then none) and first when
+descending, and a key whose values are all distinct gives the single-key
+order. A multi-key sort turns every key but the last into dense ranks (a
+dictionary string column's code ranks with no sort, a classic string column
+cast to one first; otherwise its column's own `argsort`, with ties found on
+native values where it is numeric) and refines the rows key by key with a
+counting pass (`refine_row_groups`); the last key then only orders the rows
+within each group, groups in parallel, with a stable sort on native values
+or dictionary ranks where it can. It takes at most 2^32 - 1 rows.
+`argsort` reuses `var::argsort`'s stable typed paths (a compact buffer, a
+dictionary's ranks, the classic numeric scratch) — the
+same primitive `sort()`'s single-key path already delegates to.
+
+## Column expressions: `col(...)` / `Expr` / `with_columns`
+
+`dataframe.hpp` defines a small polars-style expression builder for adding
+or replacing columns. An `Expr` is a deferred pipeline: exactly **one
+source** followed by any number of **transforms**, evaluated against the
+frame by `with_columns`.
+
+- **Sources**: `col("name")` (read an existing column), `col({"a","b"})`
+  (a "row" expression zipping several columns), or `.lit(value)` (a literal
+  — the `col(...)` name becomes the *output* column name and nothing is
+  read from the frame). A source can only start the pipeline.
+- **Transforms**: `.map_elements(fn)` (elementwise `var(const var&)`, or
+  row-form `var(const std::vector<var>&)` which must be the very first
+  stage), `.cut(breaks, labels)` (a canned bucketing map, shared with `Series::cut`), and
+  `.when(pred).then(v)...otherwise(v0)` chains. Each transform composes onto
+  the previous stage's result.
+- **Naming**: `.alias("name")` sets the output column; without it, a
+  single-input expression defaults to its `col(...)` name, and a
+  multi-input (row-form) expression throws.
+- Elementwise and row forms **cannot mix** within one chain — the mode is
+  fixed by whichever comes first (a `when()` chain's mode is locked in at
+  its first `.when()` call).
+
+```cpp
+using namespace variate;
+
+df.with_columns(col("amount").map_elements([](const var& v) { return v * 2.0; })
+                              .alias("double"));
+
+// Row-form: zips several input columns positionally.
+df.with_columns(col({"amount", "debt"})
+    .map_elements([](const std::vector<var>& r) { return r[0] - r[1]; })
+    .alias("net"));
+
+// Literal source, broadcast to the frame's height.
+df.with_columns(col("flag_const").lit(var(1)));
+
+// when/then/otherwise (elementwise form).
+df.with_columns(col("amount")
+    .when([](const var& v) { return v.greater(var(50.0)); }).then(var("large"))
+    .otherwise(var("small"))
+    .alias("size"));
+
+// cut(): bound groupby cardinality on a continuous column.
+// breaks strictly ascending; right-closed intervals (-inf,b0],(b0,b1],...,(bk-1,inf].
+df.with_columns(col("amount").cut({10.0, 50.0}).alias("bucket"));
+df.groupby({"bucket"}).count();
+```
+
+`with_columns` computes all expressions in one call against the frame **as
+it was on entry** (polars semantics: results are computed first, then
+inserted), so two expressions in the same call cannot see each other's
+output.
+
+## GroupBy, value_counts, join
+
+`DataFrame::groupby` returns a nested `DataFrame::GroupBy` proxy that
+**references** the source frame — keep the frame alive until `agg()`/`count()`
+runs.
+
+```cpp
+DataFrame::GroupBy gb = df.groupby({"card"});
+DataFrame counts = gb.count();                                  // keys + "count"
+DataFrame stats  = gb.agg({{"amount", "sum"}, {"amount", "mean"}});
+// -> columns: card, amount_sum, amount_mean
+```
+
+Grouping is **exact** on the key columns' values (`var::is_same` per key
+cell, so `none` and NaN are two keys; rows are grouped on the joint codes
+`factorize` computes); groups keep first-appearance order, and a frame groups at most 2^32 - 1 rows. Supported `agg` ops: `sum`, `mean`, `min`, `max`, `std`, `count`,
+`first`, `last` — reductions use `skip_null=true` (`none` and NaN are
+skipped; `std` divides by n). `count` is the group's number of non-missing
+values (`count()` gives the group sizes); `first` and `last` take the group's
+first and last row values, missing or not. The five reductions run through
+`data_detail::reduce_groups` (`group_reduce.hpp`): a compact numeric column is
+gathered once in group order and each group reduces as a typed range of that
+copy, with the kernels the `var` reductions use, so the results are the same.
+Output column naming is `"<column>_<op>"`; a name already taken (by a key column or an
+earlier aggregation) becomes the first free `"<column>_<op>_1"`, `"_2"`, .... A group whose
+values are all missing is treated as empty: `sum` and `count` are 0, the others `none`.
+
+```cpp
+DataFrame vc = df.value_counts({"card"}, /*sort_result=*/true, /*normalize=*/false);
+// one column per key + "count" (or "proportion" if normalize=true)
+```
+
+`value_counts` sorts by count descending when `sort_result=true` (stable, ties
+keep first-appearance order); `normalize=true` divides by `height()` and
+names the result column `"proportion"` instead of `"count"`.
+
+```cpp
+auto [codes, keys] = df.factorize({"card1", "addr1"});   // joint codes, first-appearance order
+DataFrame back = keys.take(to_std_vector<size_t>(codes)); // the key columns again
+```
+
+`factorize(names = {}, sort = false)` gives every row a joint int64 code over
+the named columns (all columns when empty): rows equal in every one of them
+share a code. Each column matches as `Series::factorize` does (exactly, every
+missing value one value). It returns the codes and the distinct key rows, the
+named columns at each code's first row. With `sort = true` the codes are
+lexicographic in the columns' value order, missing last within each column.
+
+```cpp
+enum class Join { inner, left };
+
+DataFrame joined = left.join(right, {"id"});                       // inner, same key name both sides
+DataFrame joined2 = left.join(right, {"lid"}, {"rid"}, DataFrame::Join::left);
+```
+
+`join` is a hash join on one or more key columns. The output carries all
+left columns plus the right frame's *non-key* columns; a right column name
+that collides with a left one gets a `_right` suffix (`_right_1`, ... if that
+name is taken too). `Join::left` fills
+unmatched right columns with `none`. Keys match by `var::is_same` (`none` and
+NaN are different keys, `1` and `1.0` the same one). Each key column of
+either side, however it is stored (any numeric dtype, dictionary or classic
+strings, missing values, the two sides stored differently), is factorized on
+its own; each distinct left value looks up its right code once, the codes of
+several key columns pack into one integer, and the right rows are bucketed by
+code for the left rows to read in parallel blocks. No key is boxed or hashed
+per row; the pairs and their order are the hash join's (left rows ascending,
+right rows ascending within one). Frames of 2^32 rows or more keep the hash
+index.
+
+## Concatenation
+
+```cpp
+DataFrame stacked = DataFrame::concat_rows({top, bottom});   // vertical: same columns, more rows
+DataFrame wide = DataFrame::concat_columns({left, right});   // horizontal: same height, more columns
+```
+
+`concat_rows` requires every frame to have the exact same column names in
+the same order; each output column is that column's row-wise concatenation
+across frames (via the free-standing `concatenate()` tensor helper).
+`concat_columns` requires every frame to have the same height and places
+their columns side by side, throwing on a duplicate name across frames — it
+*shares* column storage with the source frames, the same way `select()`
+does, rather than copying.
+
+### A second, unrelated `GroupBy`
+
+The library also has a free-standing `variate::GroupBy` class
+(`groupby.hpp`/`groupby.cpp`), reachable as `var::groupby(keys, exact)`. It
+is a different type from `DataFrame::GroupBy`, built on `Bin`/histogram
+binning rather than an exact hash map, and operates directly on `var`
+tensors rather than a `DataFrame`. See [`histogram.md`](histogram.md) for
+that one. Do not confuse the two — same name, unrelated implementations.
+
+## Bridging to tensor APIs
+
+```cpp
+var t = df.to_tensor({"amount", "flag"});   // {ncols, nrows} tensor, empty = all columns
+var u = df.to_tensor({"amount", "x"}, true); // ignore_missing: warns, skips "x";
+                                             // all missing -> {0, nrows}, not all columns
+```
+
+`to_tensor` materializes the classic `{ncols, nrows}` layout the loaders
+produce, so a `DataFrame` can feed straight into axis-based tensor APIs
+(`Histogram`, `MinEntropySelector`, `matmul`, ...).
+
+## Covariance / correlation matrix
+
+```cpp
+var C = cov(df);                                    // NxN, all numeric columns
+var R = corrcoef(df, {"amount", "flag"});            // NxN, named columns only
+```
+
+`cov(df, columns={})` / `corrcoef(df, columns={})` are free functions
+(declared in `dataframe.hpp`) that delegate to the `var`-level
+`cov(data)`/`corrcoef(data)` (see [`core.md`](core.md)) after transposing
+`to_tensor(columns)`'s `{ncols, nrows}` layout to the `{nrows, ncols}`
+(rows=observations, cols=variables) shape those expect. An empty `columns`
+means every column. The optional third argument, `ignore_missing`, is
+forwarded to `to_tensor`, so its warning is reported as `DataFrame::to_tensor`.
+`cov` takes a fourth, `ddof` (default 1, the sample covariance: the divisor is
+`n - ddof`; `n <= ddof` makes every cell NaN, as `numpy.cov`).
+
+## Printing
+
+```cpp
+std::cout << df;   // truncates to DataFrame::max_print_rows / max_print_cols / max_print_cell
+
+{
+    DataFrame::PrintConfig cfg(50, 20);   // RAII: restores previous limits on scope exit
+    std::cout << df;
+}
+```
+
+`max_print_rows` (default 10), `max_print_cols` (default 8), and
+`max_print_cell` (default 20, floored at 4) are **process-wide** statics
+read by `operator<<`, not thread-safe. A taller frame prints head/tail
+halves with an ellipsis row between; extra columns collapse to an ellipsis
+column; cell text is truncated to `max_print_cell`.
+
+## I/O: `load_csv` / `load_parquet` and columnar variants
+
+`io.hpp` also declares a separate binary `serialize`/`deserialize`/`save`/
+`load` format for arbitrary `var` values (magic `'I','V','A','R'` + version
+byte + typed payload) — unrelated to the CSV/Parquet loaders below. The
+version byte is `0x02` (it added the `nan` type code; `0x01` files no longer
+load). A tensor payload starts with a kind byte: `0x00` per-element, `0x01`
+packed numeric buffer (any homogeneous numeric tensor; a float/double one may
+carry raw NaN/±inf), `0x02` dictionary strings, `0x03` numeric with missing
+values (buffer, null-mask bits, a presence byte, special-class bytes), `0x04`
+dictionary strings with nulls; an unknown kind throws. Compact and
+compact-with-missing tensors save and load without promotion. The full
+layout is in `io.hpp`.
+
+```cpp
+// Returns a map: {"columns": [name(string), ...] in load order, "data": tensor{ncols, nrows}}
+var r = load_csv("data.csv", /*col_indices=*/{}, /*nrows=*/0, /*header=*/0);
+var r2 = load_parquet("data.parquet");
+
+var& data = io_data(r);                      // the {ncols, nrows} tensor
+var& names = io_columns(r);                  // ordered column-name vector
+var& amount_col = io_column(r, "amount");    // 1-D view into r's data; stays valid while r is alive
+```
+
+`header` follows pandas' `read_csv` convention: `0` (default) treats the
+first row as the header; `N` skips `N` rows then reads row `N` as the
+header; a negative value means no header row at all — columns are
+auto-named `"f0"`, `"f1"`, ... and every row is data. Column types are
+inferred for CSV and preserved from the Arrow schema for Parquet (Arrow
+nulls become `none`; binary columns load as strings; a nested, interval,
+union or extension column throws a `StringException` naming the column and
+type). `save_parquet_columns` / `save_csv_columns` throw if the columns
+differ in length. All IO errors, including those of the binary format, are
+`StringException` (Python: `RuntimeError`). A CSV cell `nan`/`NaN`/`-nan`/`-NaN` is a NaN value,
+not null, in numeric and string (or mixed) columns alike — never the literal
+string; a string column holding one is not dictionary-encoded.
+
+`nrows > 0` stops reading early rather than loading the whole file and
+slicing it: CSV reads only the needed lines (skipped rows + header line +
+`nrows` non-blank lines) and parses just those, and Parquet decodes only the
+leading row groups that cover `nrows`. For CSV this means type inference and
+auto dictionary-encoding see exactly the rows returned, as with pandas'
+`nrows`.
+
+`load_csv` / `load_csv_columns` take a fifth parameter,
+`auto_dict_max_cardinality` (default 65536, `<= 0` disables it), forwarded to
+Arrow's `ConvertOptions::auto_dict_encode`: a string column with at most
+that many distinct values comes back as an Arrow `DICTIONARY` array, which
+the columnar loader then adopts directly into `Tensor<var>`'s
+dictionary-encoded storage — the same path a Parquet column that was
+already dictionary-encoded on disk takes (Parquet always requests
+dictionary-typed columns from Arrow; there's no equivalent size knob to
+tune there, since the encoding already exists in the file).
+
+```cpp
+// Columnar variants: same parsing/parameters, but each selected column is
+// filled directly into its own owned 1-D tensor — nothing to split
+// (and re-move element by element) afterward.
+auto [tensors, names] = load_csv_columns("data.csv");
+auto [tensors2, names2] = load_parquet_columns("data.parquet");
+```
+
+`DataFrame::read_csv` / `read_parquet` are thin wrappers that call these
+columnar loaders and adopt each returned tensor with a single move — this
+is why constructing a `DataFrame` from a file is cheaper than
+`DataFrame::from_io(load_csv(...))`, which has to split the `{ncols,
+nrows}` block column-by-column first.
+
+```cpp
+df.save_csv("out.csv");
+df.save_parquet("out.parquet");
+
+save_csv(some_2d_tensor, "out.csv", /*col_axis=*/0, {"id", "amount"});
+save_parquet(some_2d_tensor, "out.parquet");
+```
+
+`save_csv` writes a null as an empty cell, except in a one-column table, where it writes `NA`
+(an empty cell there would be an empty line, which `load_csv`, like every CSV reader, skips);
+both read back as null.
+
+`save_csv`/`save_parquet` (the free functions) take a 2-D tensor/tensorview
+or rectangular vector-of-vectors, `col_axis` selecting which axis is
+columns, and dtype-optimize each classic column independently before
+writing (e.g. `int64` → `int8`, `double` → `float`, mirroring `serialize`'s
+`optimize_dtype`); that choice ignores NaN/±inf, so an int column holding
+NaN is written as `double`. The optimization runs on a copy of the column,
+and when the copy ends compact its Arrow array is built straight from that
+storage (no write-back into the source, no re-boxing). Compact columns, of
+any kind, are written straight from their storage at their stored dtype
+and never promoted: compact-with-missing numeric and string columns from
+the buffer and null mask (Arrow nulls), and an int column whose rows carry
+NaN/±inf classes as `double`.
+
+### Error handling
+
+Every Arrow call that can fail is checked and reported as a
+`StringException` (`[load] …` / `[save] …`). This matters because Arrow's
+own `Result::ValueOrDie()` **aborts the process** on a bad `Status` rather
+than throwing — there would be nothing to catch — so the loaders and
+writers route those through internal `arrow_check` / `arrow_value` /
+`arrow_finish` helpers instead of calling it unchecked. `arrow_finish` also
+verifies each column builder produced exactly `nrows` values, so a dropped
+append surfaces as an exception rather than a length-mismatched column
+reaching `arrow::Table::Make`.
+
+The per-column loops are OpenMP-parallel; an exception from one column is
+captured and rethrown on the calling thread (see `OmpExceptionCapture` in
+[`utilities.md`](utilities.md)), not leaked out of the parallel region.
+
+### Arrow/Parquet dependency
+
+`io.cpp`'s CSV and Parquet loaders are implemented against Apache Arrow /
+Parquet C++. Arrow is **optional** in the two C++ build systems (the
+Makefile and CMake): `io.cpp`, `dataframe.cpp`, and
+`info_theory.cpp` (dataframe/info_theory need Arrow only transitively, by
+calling into `io.cpp`'s loaders) are excluded from the build — along with
+any test that includes their headers — when Arrow/Parquet isn't found (Make:
+neither as `ARROW_PYTHON`'s pyarrow, by default `c++/.venv`'s, nor via
+`pkg-config`; CMake: `find_package`), or when `VARIATE_NO_ARROW=1` (Make) /
+`-DVARIATE_NO_ARROW=ON` (CMake) is set. A build without Arrow installed
+degrades gracefully (`DataFrame`, `load_csv`/`load_parquet`, and the
+`info_theory` selectors are simply absent) rather than failing.
+
+The Makefile/CMakeLists.txt exclusion is content-based for tests, not just
+filename-based: any `tests/c++/**/test_*.cpp` that `#include`s
+`variate/data/io.hpp`, `dataframe.hpp`, or `info_theory.hpp` is skipped when
+Arrow is absent, so e.g. `test_min_entropy_selector.cpp` is correctly
+excluded despite its name not mentioning `io`/`dataframe`/`info_theory`.
+
+The Python build, by contrast, requires Arrow: `setup.py` stops without it. See
+[`../../python/overview.md` — Prerequisites](../../python/overview.md#prerequisites).

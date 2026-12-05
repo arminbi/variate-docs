@@ -1,0 +1,95 @@
+# variate (C++) — Module Map
+
+One paragraph per header/source pair, organized by category. Headers live
+in `c++/include/variate/<layer>/`, implementations in
+`c++/src/variate/<layer>/` (same base name unless noted), where the layer
+is `core`, `simd`, `data` (io/dataframe/series/groupby), `info`
+(histogram/tally/info_theory/huffman) or `ml` (trees, GBM, losses, metrics).
+Names in a `<layer>_detail` namespace (`core_detail`, `data_detail`,
+`info_detail`, `ml_detail`, `simd_detail`) are internal.
+Include a header as `<variate/<layer>/<name>.hpp>`, e.g.
+`<variate/core/var.hpp>`. For full API detail, see `docs/cpp/api/` (the topic pages of this guide).
+
+## Core types
+
+| Module | Purpose |
+|---|---|
+| `var` (`var.hpp` / `variate.cpp`, `math.cpp`, `relational.cpp`, `iterator.cpp`, `sort.cpp`, `stats.cpp`, `types.cpp`, `search.cpp`, `indexing.cpp`) | The dynamic variant type at the center of the library — scalars, intervals, vectors, tensors, tensor views, maps, sets, plus all arithmetic/comparison/iteration/sorting/statistics operations on them. Arithmetic follows IEEE for the special values (`-inf`/`+inf`/`NaN`) and keeps integer dtypes, widening on overflow. See [`api/core.md`](api/core.md). |
+| `tensor` (`tensor.hpp`) | `Tensor<T>` (owning, C-contiguous N-D array) and `TensorView<T>` (non-owning, slice/index-able view with broadcasting support). See [`api/core.md`](api/core.md). |
+| `shape_strides` (`shape_strides.hpp`) | `ShapeStrides` (fused single-allocation shape+stride metadata block) and `Span<T>` (lightweight non-owning span, a C++17 stand-in for `std::span`). Backs `Tensor`/`TensorView` metadata. See [`api/core.md`](api/core.md). |
+| `forward_decl` | Forward declarations plus the cost-aware OpenMP parallel gate `parallel_worthwhile`. Deliberately does not include `<omp.h>`. |
+| `parallel_tuning` | Every constant of the parallel layer: the tunable ones (speed only: `PARALLEL_MIN_WORK`, `PARALLEL_WEIGHT_*`, `PARALLEL_GRAIN_*`, each overridable at build time) and the fixed, result-defining ones (`PARALLEL_THRESHOLD`, the reduction blocks, `RANDOM_BLOCK`). See [`api/utilities.md`](api/utilities.md). |
+| `parallel` | The library's parallel loops: `parallel_for`, and in `core_detail` `for_each_block`, `blocked_reduce_into` (a fold over fixed blocks, the same result at any thread count) and `partitioned_tally` (a keyed count). One level of threads; the first exception a body throws is rethrown on the calling thread. No `var`, no `<omp.h>`. See [`api/utilities.md`](api/utilities.md#parallelhpp). |
+
+## Indexing & broadcasting
+
+| Module | Purpose |
+|---|---|
+| `indexing` (`indexing.hpp` / `indexing.cpp`) | `Slice`, `MultiSlice`, `Range<T>`, `MultiIndexConverter` / `SlicedMultiIndexConverter`, axis-normalization utilities (`normalize_axis`, `normalize_axes`, `cross_axis_complement`), row grouping by key (`RowGroups`, `group_rows_by_key`), and tensor contraction planning (`ContractionPlan`, `make_contraction_plan`). See [`api/indexing.md`](api/indexing.md). |
+| `broadcast` | NumPy-style shape broadcasting (`broadcast_shape`) and the element-wise broadcast engine used by tensor arithmetic. See [`api/indexing.md`](api/indexing.md). |
+
+## Data & analysis
+
+| Module | Purpose |
+|---|---|
+| `series` | Polars-style named 1-D column (`Series`) over the same `shared_ptr<var>` storage a `DataFrame` column uses, so `DataFrame::get_column()` shares rather than copies. Also home to the shared column-normalization helper and the print limits/box renderer both types use. No Arrow dependency. See [`api/series.md`](api/series.md). |
+| `dataframe` | Polars-style columnar `DataFrame` over `shared_ptr<var>` columns, with select/drop/clone, sort, groupby, and join. See [`api/dataframe.md`](api/dataframe.md). |
+| `io` | `load_csv` / `load_parquet` (returns a data tensor + column names) and columnar variants `load_csv_columns` / `load_parquet_columns`; the writers `save_csv` / `save_parquet` (and `save_csv_columns` / `save_parquet_columns`); `save` / `load` and `serialize` / `deserialize` (variate's own binary format). Depends on Apache Arrow/Parquet. See [`api/dataframe.md`](api/dataframe.md). |
+| `histogram` | `Histogram` and `Bin` streaming binning, including the tiered-hybrid reservoir sampling used for large/unbounded value ranges. See [`api/histogram.md`](api/histogram.md). |
+| `tally` | The count kernels: `count_slots`, `occupied_counts` (one digitization) and `tally_cells` (two, as `GroupedCounts`), behind `Bin`, `Histogram` and the entropy code; `info_detail::count_sparse_keys` counts sparse joint keys. See [`api/histogram.md`](api/histogram.md). |
+| `groupby` | `GroupBy` — grouping and aggregation over `var` keys/values. See [`api/histogram.md`](api/histogram.md). |
+| `group_reduce` | Internal (`data_detail::reduce_groups`): one sum / mean / min / max / std per group, on the typed path for a compact numeric column; behind `DataFrame::GroupBy::agg` and `GroupBy`. See [`api/dataframe.md`](api/dataframe.md). |
+| `missing_flags` (header only) | Internal (`data_detail::for_each_missing_flag`, `count_present`): reads which cells of a column are missing (none or NaN) without boxing or promoting compact storage. |
+| `info_theory` | Entropy / mutual-information primitives (`Entropy::measure` and `MutualInformation::measure` on rows or a `CountTable`, each returning a `Measure`), `EntropyChain`, KL divergence and cross-entropy (`KLDivergence::measure`, `CrossEntropy::measure`, same shape), `interaction_information`, plus feature selectors: `MinEntropySelector`, `MaxMutualInformationSelector`, `GroupEntropyGapSelector`; `MaxMutualInformationSelector`'s history mode searches for an entity key, and `EntityAggregateRanker` ranks its per-entity aggregates. See [`api/info_theory.md`](api/info_theory.md). |
+
+## Modeling
+
+| Module | Purpose |
+|---|---|
+| `loss` (`loss.hpp` / `loss.cpp`) | Pluggable Newton-boosting objectives: `LossFunction` (abstract), `SquaredLoss` (regression), `LogisticLoss` (binary classification), `SoftmaxLoss` (multiclass). See [`api/tree_model.md`](api/tree_model.md). |
+| `tree_model` (`tree_model.hpp` / `tree_model.cpp`) | `DecisionTreeBaseLearner` — a single gradient-boosting split tree, with `Bin`-backed numeric/categorical splits (`TreeSplit`) instead of query strings; `DataSet` — the features `X` + targets `y` input to every tree/ensemble `fit`. See [`api/tree_model.md`](api/tree_model.md). |
+| `pattern_tree` (`pattern_tree.hpp` / `.cpp`) | `PatternTree` — finds the few patterns behind a set of records, such as an attack's modus operandi: leaves where columns are pinned to values, ranges or merged categories, with or without labels and a reference. See [`api/pattern_tree.md`](api/pattern_tree.md). |
+| `record_similarity_tree` (`record_similarity_tree.hpp` / `.cpp`) | `RecordSimilarityTree` — finds abstract entities in records with no labels: a tree whose path is an entity key, with one branch per value. See [`api/record_similarity_tree.md`](api/record_similarity_tree.md). |
+| `boosting_objective` / `constrained_objective` / `ratio_constrained` / `precision_constrained` / `recall_constrained` / `fbeta` | What the ensemble optimizes: `BoostingObjective` (abstract), `StandardObjective` (a plain loss), `ConstrainedObjective` (shared warmup / threshold / dual machinery), `RatioConstrainedObjective` (the shared precision / recall constraint engine), `PrecisionConstrainedObjective`, `RecallConstrainedObjective` and `FBetaObjective` — each file holding its loss, parameters, schedule, state and history. See [`api/tree_model.md`](api/tree_model.md). |
+| `gbm` (`gbm.hpp` / `gbm.cpp`, `gbm_attribution.cpp`) | `GradientBoostedTrees` — the multi-round ensemble driving `DecisionTreeBaseLearner`, with early stopping and multiclass support; `predict_leaf` and `miss_attribution` (which trees / leaves cause the fp / fn at an operating point). See [`api/tree_model.md`](api/tree_model.md). |
+| `cascade_boosted_trees` (`cascade_boosted_trees.hpp` / `.cpp`) | `CascadeBoostedTrees` — a logistic stage 1, then validation-chosen gates (recall, negative pass rate or top fraction) on the running margin, each followed by a stage (a `TailoredLogisticLoss` kernel by default) boosted only on the nested head above it. See [`api/tree_model.md`](api/tree_model.md). |
+| `temporal_gbm` (`temporal_gbm.hpp` / `.cpp`) | `TemporalBoostedTrees` — GBDT whose leaves follow a Gaussian random walk across time periods (Kalman smoothing, drift variance by marginal likelihood, per-tree drift test); forecasts with a horizon-growing variance, expected log-loss and regret, delayed-label `update`, period group DRO; `temporal_backtest` and `PerformanceDecay` model the drop in a metric with the horizon. See [`api/tree_model.md`](api/tree_model.md). |
+| `periods` (`periods.hpp` / `.cpp`) | `segment_periods` — cuts a `DataSet`'s time axis into periods: by minimum description length (maximum mutual information between the period and the label / features, net of a per-period cost), fixed boundaries or equal counts; `time_decay_weights`. See [`api/tree_model.md`](api/tree_model.md). |
+| `tailored_logistic` (`tailored_logistic.hpp` / `.cpp`) | `TailoredLogisticLoss` — logistic loss with a prediction-dependent emphasis (Beta tilt, logit-space kernel, soft gate); stays proper. See [`api/tree_model.md`](api/tree_model.md). |
+| `p_classification` (`p_classification.hpp` / `.cpp`) | `PClassificationLoss` — P-Classification exponential loss (top / bottom push). See [`api/tree_model.md`](api/tree_model.md). |
+| `metrics` (`metrics.hpp` / `metrics.cpp`) | Classification metrics returning `DataFrame`s: `precision_recall_curve`, `roc_curve` (binary or multiclass one-vs-rest), `roc_auc_score`, `average_precision_score`, `macro_precision_recall`, operating points (`threshold_at`, `counts_at`, each a `ThresholdPoint`), calibration metrics (`log_loss`, `brier_score`, `calibration_curve`, `expected_calibration_error`), plus model-agnostic `permutation_importance` and `drift_report` (drift between two windows as mutual informations with the window label: covariate, class-conditional, concept and score-calibration drift, with permutation p-values). Split/gain importance is `feature_importance()` on the tree and the ensemble. See [`api/tree_model.md`](api/tree_model.md). |
+| `calibration` (`calibration.hpp` / `.cpp`) | Probability calibration of raw margins: `Calibrator` (abstract), `PlattCalibrator`, `BetaCalibrator`, `IsotonicCalibrator`, and `PriorShiftCalibrator` (moves any calibrator to a new class prior, estimated by EM from unlabeled margins); `calibration_gate` splits two windows' `I(Y;T|S)` into prior / slope / shape parts and names the smallest fix. See [`api/tree_model.md`](api/tree_model.md). |
+| `columns` (`columns.hpp` / `.cpp`) | Internal (`ml_detail`): column reading and binning shared by the ml layer's models (the trees, metrics, periods, calibration). Not part of the public API. |
+
+## Numeric performance internals
+
+| Module | Purpose |
+|---|---|
+| `compact_tile_reduce` | Typed scratch-buffer fast paths backing element-wise and reduction operations on numeric tensors — avoids going through `var`'s dynamic dispatch on hot paths — plus the non-promoting readers of compact tensors (`classic_read_span`, `classic_read_arg`, `mask_true_rows`, `make_tensor_double_tile_fill`). See [`api/numeric_internals.md`](api/numeric_internals.md). |
+| `exact_integer_reduce` (header; implemented in `stats.cpp`) | `core_detail::exact_integer_reduce` — min / max / argmin / argmax / sum / mean / std / skewness / kurtosis of all-integer data that no double can carry (an element past 2^53, or a sum that could reach it), computed on the integers. See [`api/numeric_internals.md`](api/numeric_internals.md). |
+| `compensated_sum` (header only) | `core_detail::CompensatedSum` — Neumaier's compensated sum, pinned against `-fassociative-math`. See [`api/numeric_internals.md`](api/numeric_internals.md). |
+| `factorize` (`factorize.hpp` / `factorize.cpp`) | `core_detail::factorize` / `cached_factorize` / `factorize_if_few_distinct` — a compact column's distinct values, their counts and (on request) each row's code, as a `Factorization`; the one tally behind `value_counts` / `unique` / `nunique` on compact storage. See [`api/core.md`](api/core.md#factorization-cache). |
+| `string_dictionary` (header only) | `core_detail::StringDictionaryBuilder` — strings to codes in first-appearance order, and the dictionary they index. See [`api/core.md`](api/core.md). |
+| `var.hpp` dispatch helpers | `_visit_var` (switch instead of `std::visit` over the 20-alternative variant), the single-switch `get_value_as`, and the same-dtype scalar fast path behind `+`/`-`/`*`. See [`api/numeric_internals.md`](api/numeric_internals.md#variant-dispatch-switch-not-stdvisit). |
+| `math_simd`, `relational_simd`, `search_simd`, `sort_simd`, `stats_simd` | Explicit SIMD kernels for their respective operation families, split out from the corresponding non-SIMD `.cpp` per the project's SIMD file-layout convention. See [`api/numeric_internals.md`](api/numeric_internals.md). |
+| `common_simd` (header only) | Internals shared by the `simd/*.cpp` kernels (`simd_detail`): the blocked-reduction gate and block width. No `var`. |
+| `math_simd_accelerate` | Apple Accelerate (vForce) versions of the opt-in vector transcendentals, used on macOS builds with no AVX2 kernels (Apple silicon); `VARIATE_NO_ACCELERATE` opts out. |
+
+## Utilities
+
+| Module | Purpose |
+|---|---|
+| `collections` | Helpers for `var`'s map/set container kinds. See [`api/utilities.md`](api/utilities.md). |
+| `flat_hash_map` (header only) | `core_detail::FlatHashMap` — an open-addressing hash map for small keys counted or numbered once per row (the subset of `std::unordered_map`'s interface those uses need), and `splitmix64`. See [`api/utilities.md`](api/utilities.md#flat_hash_maphpp). |
+| `exception` | Library-specific exception types plus `OmpExceptionCapture`, the collect/rethrow guard every callback-running OpenMP loop uses. See [`api/utilities.md`](api/utilities.md). |
+| `huffman` | `HuffmanCoding` — Huffman tree construction/encoding. See [`api/utilities.md`](api/utilities.md). |
+| `progress` | Progress-reporting utility used by long-running operations. See [`api/utilities.md`](api/utilities.md). |
+| `random` | `DefaultRNG` and related random-tensor generation. See [`api/utilities.md`](api/utilities.md). |
+| `random_draw` (header only) | The library's own draws on a `std::mt19937_64` (`core_detail`: `uniform_below`, `shuffle`, `unit_uniform`, `normal_draw`, `exponential_draw`, `gamma_draw`, ...), so a seed gives the same numbers under libc++ and libstdc++. See [`api/utilities.md`](api/utilities.md#random_drawhpp). |
+| `search` | `searchsorted` and related search primitives (non-SIMD path). See [`api/utilities.md`](api/utilities.md). |
+| `test_support` | Test-only helpers (`CHECK`, `check_close`, `section`, `test_exit_code`, `Timer`) — always used when writing a new test; see `../../tests/c++/`. |
+
+## Design history and generated references
+
+- `docs/cpp/design/` — historical design docs for major internal reworks.
+- `docs/cpp/graphs/` — generated call/class graphs (clang-uml); see `graphs/CALL_GRAPH.md`.

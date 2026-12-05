@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Utilities &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/cpp/api/utilities';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Python API reference" href="../../../reference/python/index.html" />
+    <link rel="prev" title="Gradient-Boosted Decision Trees" href="tree_model.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/cpp/index.html">
+    C++ API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/limitations.html">Limitations and Notes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/packaging.html">variate (Python) — PyPI Packaging</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../python/api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (C++) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (C++) — Module Map</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">C++ topics</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="core.html">Core API: <code class="docutils literal notranslate"><span class="pre">var</span></code>, <code class="docutils literal notranslate"><span class="pre">Tensor&lt;T&gt;</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView&lt;T&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">ShapeStrides</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataframe.html">DataFrame &amp; I/O</a></li>
+<li class="toctree-l1"><a class="reference internal" href="histogram.html">Histogram, BIN, and GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="indexing.html">Indexing &amp; Broadcasting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="info_theory.html"><code class="docutils literal notranslate"><span class="pre">info_theory</span></code> — Entropy, Mutual Information &amp; Feature Selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="numeric_internals.html">Numeric Performance Internals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tree_model.html">Gradient-Boosted Decision Trees</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Utilities</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Utilities</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="utilities">
+<h1>Utilities<a class="headerlink" href="#utilities" title="Link to this heading">#</a></h1>
+<p>Smaller supporting modules used across the library. Each is documented
+briefly here; see the header for full signatures.</p>
+<section id="collections-hpp">
+<h2><code class="docutils literal notranslate"><span class="pre">collections.hpp</span></code><a class="headerlink" href="#collections-hpp" title="Link to this heading">#</a></h2>
+<p>Small helpers around <code class="docutils literal notranslate"><span class="pre">var</span></code>’s map/set container kinds.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">make_unique&lt;T&gt;(args...)</span></code> — a local <code class="docutils literal notranslate"><span class="pre">std::unique_ptr</span></code> factory (predates
+or supplements <code class="docutils literal notranslate"><span class="pre">std::make_unique</span></code> in this codebase’s C++17 baseline).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">DefaultDict</span></code></strong> — a <code class="docutils literal notranslate"><span class="pre">var</span></code>-backed dict wrapper mirroring Python’s
+<code class="docutils literal notranslate"><span class="pre">collections.defaultdict</span></code>: <code class="docutils literal notranslate"><span class="pre">operator[]</span></code> inserts a value from a
+caller-supplied <code class="docutils literal notranslate"><span class="pre">default_factory</span></code> (<code class="docutils literal notranslate"><span class="pre">std::function&lt;var()&gt;</span></code>) the first time
+a key is accessed, rather than throwing or returning null.
+<code class="docutils literal notranslate"><span class="pre">make_defaultdict(factory)</span></code> is the free-function constructor.
+<code class="docutils literal notranslate"><span class="pre">contains</span></code>, <code class="docutils literal notranslate"><span class="pre">size</span></code>, <code class="docutils literal notranslate"><span class="pre">clear</span></code>, <code class="docutils literal notranslate"><span class="pre">erase</span></code>, and <code class="docutils literal notranslate"><span class="pre">begin</span></code>/<code class="docutils literal notranslate"><span class="pre">end</span></code>/<code class="docutils literal notranslate"><span class="pre">cBegin</span></code>/<code class="docutils literal notranslate"><span class="pre">cEnd</span></code>
+iteration are provided; <code class="docutils literal notranslate"><span class="pre">to_var()</span></code> exports an independent copy as a plain
+map-<code class="docutils literal notranslate"><span class="pre">var</span></code>.</p></li>
+</ul>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">DefaultDict</span><span class="w"> </span><span class="n">counts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_defaultdict</span><span class="p">([](){</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">var</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="p">});</span>
+<span class="n">counts</span><span class="p">[</span><span class="s">"apples"</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">   </span><span class="c1">// no prior entry needed</span>
+</pre></div>
+</div>
+</section>
+<section id="flat-hash-map-hpp">
+<h2><code class="docutils literal notranslate"><span class="pre">flat_hash_map.hpp</span></code><a class="headerlink" href="#flat-hash-map-hpp" title="Link to this heading">#</a></h2>
+<p><strong><code class="docutils literal notranslate"><span class="pre">FlatHashMap&lt;K,</span> <span class="pre">V,</span> <span class="pre">Hash</span> <span class="pre">=</span> <span class="pre">std::hash&lt;K&gt;,</span> <span class="pre">Equal&gt;</span></code></strong> — a hash map for small keys
+(integers, doubles, small structs) filled once per row: open addressing with
+linear probing over one array of <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> slots, so inserting allocates
+nothing except when the table grows. <code class="docutils literal notranslate"><span class="pre">Hash(k)</span></code> is mixed with splitmix64
+(<code class="docutils literal notranslate"><span class="pre">core_detail::splitmix64</span></code>) before the table indexes with it, so <code class="docutils literal notranslate"><span class="pre">std::hash</span></code>’s
+identity on integers spreads. The table grows past a quarter full while it has
+at most 2^16 slots and past half full above that.</p>
+<p>It offers the part of <code class="docutils literal notranslate"><span class="pre">std::unordered_map</span></code> the library uses: <code class="docutils literal notranslate"><span class="pre">operator[]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">emplace</span></code> (returns <code class="docutils literal notranslate"><span class="pre">{iterator,</span> <span class="pre">inserted}</span></code>), <code class="docutils literal notranslate"><span class="pre">find</span></code>, <code class="docutils literal notranslate"><span class="pre">size</span></code>, <code class="docutils literal notranslate"><span class="pre">empty</span></code>, <code class="docutils literal notranslate"><span class="pre">reserve</span></code>,
+<code class="docutils literal notranslate"><span class="pre">swap</span></code>, <code class="docutils literal notranslate"><span class="pre">==</span></code> / <code class="docutils literal notranslate"><span class="pre">!=</span></code> (same keys and values, in any order), and iteration over
+<code class="docutils literal notranslate"><span class="pre">std::pair&lt;K,</span> <span class="pre">V&gt;</span></code>. There is no <code class="docutils literal notranslate"><span class="pre">erase</span></code>, <code class="docutils literal notranslate"><span class="pre">clear()</span></code> releases the storage, and
+iteration order is unspecified (but the same for the same insertion sequence).
+<code class="docutils literal notranslate"><span class="pre">value_at(key,</span> <span class="pre">hash)</span></code>, <code class="docutils literal notranslate"><span class="pre">emplace(key,</span> <span class="pre">hash,</span> <span class="pre">value)</span></code> and <code class="docutils literal notranslate"><span class="pre">find(key,</span> <span class="pre">hash)</span></code> take a
+hash the caller has already computed (it must equal <code class="docutils literal notranslate"><span class="pre">Hash(key)</span></code>), for keys whose
+hash costs as much as the lookup, such as a <code class="docutils literal notranslate"><span class="pre">var</span></code>. Bin’s exact value counts and the internal
+<code class="docutils literal notranslate"><span class="pre">info_detail::count_by_bin</span></code> use it. On 2M rows it is about 2x faster than
+<code class="docutils literal notranslate"><span class="pre">std::unordered_map</span></code> from roughly 100k distinct keys up, and the two are about
+equal on small maps. The exception is small maps of evenly spaced integer
+keys, which <code class="docutils literal notranslate"><span class="pre">std</span></code>’s identity hash places without collisions.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">FlatHashMap</span><span class="o">&lt;</span><span class="kt">size_t</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="o">&gt;</span><span class="w"> </span><span class="n">tally</span><span class="p">;</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">ids</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="o">++</span><span class="n">tally</span><span class="p">[</span><span class="n">id</span><span class="p">];</span>
+<span class="p">}</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="p">[</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">tally</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* unspecified order */</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+</div>
+</section>
+<section id="random-draw-hpp">
+<h2><code class="docutils literal notranslate"><span class="pre">random_draw.hpp</span></code><a class="headerlink" href="#random-draw-hpp" title="Link to this heading">#</a></h2>
+<p>The library’s own random draws on a <code class="docutils literal notranslate"><span class="pre">std::mt19937_64</span></code>. The standard library’s
+distributions, <code class="docutils literal notranslate"><span class="pre">std::shuffle</span></code> and <code class="docutils literal notranslate"><span class="pre">std::sample</span></code> leave their algorithms to the
+implementation, so the same seed gave different numbers under libc++ and
+libstdc++. With these, integer draws, shuffles, samples and splits are the same
+for a seed on every standard library, bit for bit. Floating draws are the same
+up to the platform’s <code class="docutils literal notranslate"><span class="pre">log</span></code> / <code class="docutils literal notranslate"><span class="pre">sqrt</span></code> / <code class="docutils literal notranslate"><span class="pre">pow</span></code>, which IEEE 754 doesn’t require to
+be correctly rounded.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::uniform_below(rng,</span> <span class="pre">bound)</span></code></strong>: a uniform integer in
+<code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">bound)</span></code>, using Lemire’s multiply-shift with rejection
+(<a class="reference external" href="https://arxiv.org/abs/1805.10941">arXiv:1805.10941</a>). It is unbiased and
+usually costs one multiply. Bounds past 2^32 use a 128-bit product.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::shuffle(first,</span> <span class="pre">last,</span> <span class="pre">rng)</span></code></strong>: Fisher-Yates from the back, each
+swap drawn by <code class="docutils literal notranslate"><span class="pre">uniform_below</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::unit_uniform(rng)</span></code></strong>: a double in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1)</span></code>, the top 53 bits of
+one output times 2^-53. <code class="docutils literal notranslate"><span class="pre">uniform_in(rng,</span> <span class="pre">low,</span> <span class="pre">high)</span></code> scales it and stays
+below <code class="docutils literal notranslate"><span class="pre">high</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::bernoulli_draw(rng,</span> <span class="pre">p)</span></code></strong>: <code class="docutils literal notranslate"><span class="pre">unit_uniform</span> <span class="pre">&lt;</span> <span class="pre">p</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::normal_draw(rng)</span></code></strong>: a standard normal by Marsaglia’s polar
+method. The pair’s second value is dropped, so a draw depends only on the
+stream.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::exponential_draw(rng)</span></code></strong>: rate 1, <code class="docutils literal notranslate"><span class="pre">-log1p(-u)</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::gamma_draw(rng,</span> <span class="pre">alpha)</span></code></strong>: scale 1, by Marsaglia and Tsang’s
+method (<a class="reference external" href="https://doi.org/10.1145/358407.358414">doi:10.1145/358407.358414</a>).
+Below shape 1 it boosts from <code class="docutils literal notranslate"><span class="pre">alpha</span> <span class="pre">+</span> <span class="pre">1</span></code> by <code class="docutils literal notranslate"><span class="pre">u^(1/alpha)</span></code>.</p></li>
+</ul>
+<p>Every random draw in the library goes through these:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">DefaultRNG</span></code>’s samplers;</p></li>
+<li><p>the selectors’ null copies;</p></li>
+<li><p>the approximate entropy filter’s row sample (selection sampling, Knuth’s
+Algorithm S);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">permutation_importance</span></code> and <code class="docutils literal notranslate"><span class="pre">drift_report</span></code>’s permutation test;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code>’s relation sample;</p></li>
+<li><p>the decision trees’ feature and bagging subsamples.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-random</span></code>, which <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test</span></code> runs first, fails when <code class="docutils literal notranslate"><span class="pre">src/</span></code> or
+<code class="docutils literal notranslate"><span class="pre">include/</span></code> calls a standard distribution, <code class="docutils literal notranslate"><span class="pre">std::shuffle</span></code> or <code class="docutils literal notranslate"><span class="pre">std::sample</span></code>.</p>
+</section>
+<section id="exception-hpp">
+<h2><code class="docutils literal notranslate"><span class="pre">exception.hpp</span></code><a class="headerlink" href="#exception-hpp" title="Link to this heading">#</a></h2>
+<p>Library-specific exception types, both deriving from <code class="docutils literal notranslate"><span class="pre">std::exception</span></code>:</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">exception</span></code></strong> — the exception type thrown throughout the library.
+Takes a <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">char*</span></code> or <code class="docutils literal notranslate"><span class="pre">std::string</span></code> message and keeps its own copy
+(in a <code class="docutils literal notranslate"><span class="pre">std::runtime_error</span></code>, whose copy cannot throw), so a message built
+at run time is as safe as a literal. It used to keep only the pointer,
+which left one built message dangling once its temporary string was gone.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">StringException</span></code></strong> — also owns its message (a <code class="docutils literal notranslate"><span class="pre">std::string</span></code>), for
+cases where the message is dynamically built rather than a literal.</p></li>
+</ul>
+<p>Plus the OpenMP exception-safety helper:</p>
+<ul>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">OmpExceptionCapture</span></code></strong> — the idiom used throughout the codebase (the
+<code class="docutils literal notranslate"><span class="pre">apply</span></code>/<code class="docutils literal notranslate"><span class="pre">map</span></code>/<code class="docutils literal notranslate"><span class="pre">reduce</span></code> families, info theory selectors, groupby, the
+Arrow io loaders, etc.) to make an OpenMP parallel region exception-safe:
+an exception escaping a <code class="docutils literal notranslate"><span class="pre">#pragma</span> <span class="pre">omp</span></code> region normally terminates the
+process, so <code class="docutils literal notranslate"><span class="pre">run(fn)</span></code> catches inside the loop body and stashes the <em>first</em>
+exception via <code class="docutils literal notranslate"><span class="pre">std::current_exception()</span></code> under an <code class="docutils literal notranslate"><span class="pre">omp</span> <span class="pre">critical</span></code> section;
+<code class="docutils literal notranslate"><span class="pre">rethrow()</span></code> after the region re-raises it on the calling thread if one was
+captured.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">OmpExceptionCapture</span><span class="w"> </span><span class="n">exc</span><span class="p">;</span>
+<span class="cp">#pragma omp parallel for if(n &gt; PARALLEL_THRESHOLD)</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">exc</span><span class="p">.</span><span class="n">run</span><span class="p">([</span><span class="o">&amp;</span><span class="p">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">func</span><span class="p">(</span><span class="n">in</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+<span class="n">exc</span><span class="p">.</span><span class="n">rethrow</span><span class="p">();</span>
+</pre></div>
+</div>
+<p>It lives here so <code class="docutils literal notranslate"><span class="pre">tensor.hpp</span></code> can use it: it needs nothing from <code class="docutils literal notranslate"><span class="pre">var</span></code>. Note that inside an OpenMP region nested in a lambda
+(e.g. within <code class="docutils literal notranslate"><span class="pre">visit_compact_numeric</span></code>), clang rejects the inner <code class="docutils literal notranslate"><span class="pre">[&amp;]</span></code> — spell the
+captures out explicitly there.</p>
+</li>
+</ul>
+</section>
+<section id="huffman-hpp-cpp">
+<h2><code class="docutils literal notranslate"><span class="pre">huffman.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">.cpp</span></code><a class="headerlink" href="#huffman-hpp-cpp" title="Link to this heading">#</a></h2>
+<p><strong><code class="docutils literal notranslate"><span class="pre">HuffmanCoding</span></code></strong> builds a Huffman tree over <code class="docutils literal notranslate"><span class="pre">numSymbols</span></code> symbols using
+position-based frequencies (frequency 1 per symbol by construction — this
+builds a canonical dense tree over symbol <em>positions</em>, not an
+frequency-table encoder over arbitrary input data) and generates the
+corresponding prefix codes.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">HuffmanCoding</span><span class="w"> </span><span class="nf">huff</span><span class="p">(</span><span class="mi">256</span><span class="p">);</span>
+<span class="n">huff</span><span class="p">.</span><span class="n">buildHuffmanTree</span><span class="p">();</span>
+<span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">std</span><span class="o">::</span><span class="n">string</span><span class="o">&gt;</span><span class="w"> </span><span class="n">codes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">huff</span><span class="p">.</span><span class="n">generateCodes</span><span class="p">();</span><span class="w">   </span><span class="c1">// codes[i] = code for symbol i</span>
+</pre></div>
+</div>
+<p>An optional <code class="docutils literal notranslate"><span class="pre">prefix</span></code> string constructor argument is prepended to every
+generated code. The tree is a plain binary tree of heap-allocated <code class="docutils literal notranslate"><span class="pre">Node</span></code>s,
+built via a priority queue (<code class="docutils literal notranslate"><span class="pre">CompareNode</span></code> sorts by ascending frequency) and
+torn down recursively in the destructor.</p>
+</section>
+<section id="parallel-tuning-hpp">
+<h2><code class="docutils literal notranslate"><span class="pre">parallel_tuning.hpp</span></code><a class="headerlink" href="#parallel-tuning-hpp" title="Link to this heading">#</a></h2>
+<p>Every constant of the parallel layer, and nothing else (it includes only
+<code class="docutils literal notranslate"><span class="pre">&lt;cstddef&gt;</span></code>, so every layer can include it). Two groups:</p>
+<ul>
+<li><p><strong>Tunable (speed only).</strong> They decide whether a loop runs on threads and
+how wide its blocks are, never what it computes: any value gives the same
+results. Each has a default measured on an 18-core Apple M5 Max and can be
+set when building from source for other hardware, with a compiler flag made
+of the constant’s name and an <code class="docutils literal notranslate"><span class="pre">VARIATE_</span></code> prefix, e.g.
+<code class="docutils literal notranslate"><span class="pre">-DVARIATE_PARALLEL_MIN_WORK=102400</span></code> (<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">TUNE=&quot;...&quot;</span></code>; see
+<a class="reference internal" href="../overview.html#tuning-for-other-hardware"><span class="std std-ref">Tuning for other hardware</span></a>).</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Constant</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PARALLEL_MIN_WORK</span></code></p></td>
+<td><p>25600</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">parallel_worthwhile(work,</span> <span class="pre">weight)</span></code> is true from <code class="docutils literal notranslate"><span class="pre">work</span> <span class="pre">x</span> <span class="pre">weight</span></code> of this much</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PARALLEL_WEIGHT_CHEAP</span></code> / <code class="docutils literal notranslate"><span class="pre">COPY</span></code> / <code class="docutils literal notranslate"><span class="pre">DISPATCH</span></code> / <code class="docutils literal notranslate"><span class="pre">ALLOC</span></code></p></td>
+<td><p>1 / 4 / 16 / 16</p></td>
+<td><p>cost of one element, in cheap typed operations (a class goes parallel from <code class="docutils literal notranslate"><span class="pre">PARALLEL_MIN_WORK</span> <span class="pre">/</span> <span class="pre">weight</span></code> elements: 25,600 / 6,400 / 1,600 / 1,600)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PARALLEL_GRAIN_CHEAP</span></code></p></td>
+<td><p>8192</p></td>
+<td><p>block of typed loops of about 1 ns an element</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PARALLEL_GRAIN_VAR</span></code></p></td>
+<td><p>1024</p></td>
+<td><p>block of <code class="docutils literal notranslate"><span class="pre">var</span></code> and callback loops</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PARALLEL_GRAIN_TALLY</span></code></p></td>
+<td><p>4096</p></td>
+<td><p>block of loops that keep a state per thread</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PARALLEL_GRAIN_FIBER</span></code> / <code class="docutils literal notranslate"><span class="pre">GROUP</span></code></p></td>
+<td><p>256 / 64</p></td>
+<td><p>block of loops whose element is itself a loop (an axis fiber; a cell or group)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</li>
+</ul>
+<p>| <code class="docutils literal notranslate"><span class="pre">PARALLEL_GRAIN_BUCKET</span></code> | 4096 | keys a hash bucket of <code class="docutils literal notranslate"><span class="pre">info_detail::count_sparse_keys</span></code> holds (about), so a bucket’s counting table stays in cache |
+| <code class="docutils literal notranslate"><span class="pre">core_detail::ITEMS_YIELD_MIN_WORK</span></code> | 1,000,000 | item size from which a few compact items take the team one after another |
+| <code class="docutils literal notranslate"><span class="pre">core_detail::CLASSIC_GROUP_YIELD_MIN</span></code> | 100,000 | the same for the classic cells of an axis reduction |
+| <code class="docutils literal notranslate"><span class="pre">core_detail::LEADING_SWEEP_MIN_COLUMNS</span></code> | 16 | narrowest column block of a reduction along leading axes (one block a thread) |</p>
+<ul class="simple">
+<li><p><strong>Fixed (result-defining).</strong> They fix the blocks a floating-point fold is
+grouped by, or which random stream fills an element, so another value would
+give other last bits or other draws. They are the same on every machine,
+which is what makes a result the same on every machine: <code class="docutils literal notranslate"><span class="pre">PARALLEL_THRESHOLD</span></code>
+(10000, a structure switch), <code class="docutils literal notranslate"><span class="pre">core_detail::PARALLEL_REDUCE_BLOCK</span></code> (1024),
+<code class="docutils literal notranslate"><span class="pre">core_detail::TYPED_REDUCE_BLOCK</span></code> (4096, the SIMD reductions’
+<code class="docutils literal notranslate"><span class="pre">kReductionBlock</span></code>), <code class="docutils literal notranslate"><span class="pre">core_detail::RANDOM_BLOCK</span></code> (2048).</p></li>
+</ul>
+<p>A grain is used only where a block’s width cannot change the result: a
+per-element map, a scan, or partials merged by an order-free operation
+(integer sums, OR, max).</p>
+</section>
+<section id="parallel-hpp">
+<h2><code class="docutils literal notranslate"><span class="pre">parallel.hpp</span></code><a class="headerlink" href="#parallel-hpp" title="Link to this heading">#</a></h2>
+<p>The library’s parallel loops. It depends on nothing but <code class="docutils literal notranslate"><span class="pre">exception.hpp</span></code>,
+<code class="docutils literal notranslate"><span class="pre">flat_hash_map.hpp</span></code>, the two constant headers (<code class="docutils literal notranslate"><span class="pre">forward_decl.hpp</span></code>,
+<code class="docutils literal notranslate"><span class="pre">parallel_tuning.hpp</span></code>) and the standard library (no <code class="docutils literal notranslate"><span class="pre">var</span></code>, no <code class="docutils literal notranslate"><span class="pre">&lt;omp.h&gt;</span></code>), so <code class="docutils literal notranslate"><span class="pre">tensor.hpp</span></code>,
+<code class="docutils literal notranslate"><span class="pre">compact_tile_reduce.hpp</span></code> and the SIMD kernels can all include it.</p>
+<p>Every parallel loop of the library runs through one of these helpers. That is
+what gives the library its three guarantees: a result has the same bits at
+any thread count (work is split into fixed blocks or partitions and merged in
+block order, never by thread), there is one level of threads (a helper runs
+serially inside a parallel region), and an exception thrown in a loop body
+reaches the caller. <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">check-parallel</span></code>, which <code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">test</span></code> runs first,
+fails when a C++ file of <code class="docutils literal notranslate"><span class="pre">src/</span></code> or <code class="docutils literal notranslate"><span class="pre">include/</span></code> has an OpenMP directive other
+than <code class="docutils literal notranslate"><span class="pre">critical</span></code> outside this header, a <code class="docutils literal notranslate"><span class="pre">reduction()</span></code> clause,
+<code class="docutils literal notranslate"><span class="pre">omp_get_thread_num</span></code> / <code class="docutils literal notranslate"><span class="pre">omp_get_num_threads</span></code>, or a raw thread (<code class="docutils literal notranslate"><span class="pre">std::thread</span></code>,
+<code class="docutils literal notranslate"><span class="pre">std::async</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;thread&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;future&gt;</span></code>).</p>
+<ul>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">parallel_for&lt;Schedule&gt;(n,</span> <span class="pre">parallel,</span> <span class="pre">[make_state,]</span> <span class="pre">body</span> <span class="pre">[,</span> <span class="pre">on_done</span> <span class="pre">[,</span> <span class="pre">finish]])</span></code></strong> —
+the general OpenMP loop helper: runs <code class="docutils literal notranslate"><span class="pre">body(i)</span></code> (or <code class="docutils literal notranslate"><span class="pre">body(state,</span> <span class="pre">i)</span></code> with
+one <code class="docutils literal notranslate"><span class="pre">make_state()</span></code> per thread) for <code class="docutils literal notranslate"><span class="pre">i</span></code> in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">n)</span></code>, on a thread team when
+<code class="docutils literal notranslate"><span class="pre">parallel</span></code>, under <code class="docutils literal notranslate"><span class="pre">Schedule::static_</span></code> or <code class="docutils literal notranslate"><span class="pre">Schedule::dynamic</span></code> (a template
+parameter, so only that loop is compiled). The first exception thrown by any
+body is rethrown on the calling thread. <code class="docutils literal notranslate"><span class="pre">on_done(done)</span></code> runs after each item
+under a critical section with a monotone finished count — pass
+<code class="docutils literal notranslate"><span class="pre">[&amp;bar](size_t</span> <span class="pre">d)</span> <span class="pre">{</span> <span class="pre">bar.update(d);</span> <span class="pre">}</span></code> for a <code class="docutils literal notranslate"><span class="pre">ProgressBar</span></code>; omitted, it costs
+nothing (no per-item synchronization). Used by the <code class="docutils literal notranslate"><span class="pre">info_theory</span></code> selectors’
+per-feature / per-candidate loops.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::blocked_reduce_into(n,</span> <span class="pre">block,</span> <span class="pre">parallel,</span> <span class="pre">identity,</span> <span class="pre">body,</span> <span class="pre">combine)</span></code></strong>
+— the fixed-block fold: <code class="docutils literal notranslate"><span class="pre">body(lo,</span> <span class="pre">hi,</span> <span class="pre">partial)</span></code> writes the partial of each
+<code class="docutils literal notranslate"><span class="pre">block</span></code>-wide block of <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">n)</span></code> in place (blocks run concurrently when
+<code class="docutils literal notranslate"><span class="pre">parallel</span></code>), and the partials are combined in ascending block order. The
+blocks and that order depend only on <code class="docutils literal notranslate"><span class="pre">n</span></code> and <code class="docutils literal notranslate"><span class="pre">block</span></code>, so the result is the
+same bits at any thread count and with <code class="docutils literal notranslate"><span class="pre">parallel</span></code> off, unlike an OpenMP
+<code class="docutils literal notranslate"><span class="pre">reduction(+:...)</span></code> or one chunk per thread. The first exception a body
+throws is rethrown. The SIMD sum/prod/moment reductions call it directly;
+<code class="docutils literal notranslate"><span class="pre">blocked_reduce</span></code> / <code class="docutils literal notranslate"><span class="pre">blocked_sum</span></code> (see
+<a class="reference internal" href="numeric_internals.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">numeric_internals.md</span></code></span></a>) wrap it for a body that
+returns its partial. <code class="docutils literal notranslate"><span class="pre">PARALLEL_REDUCE_BLOCK</span></code> (1024) is the block of the
+element-wise <code class="docutils literal notranslate"><span class="pre">var</span></code> reductions (<code class="docutils literal notranslate"><span class="pre">Tensor</span></code> / <code class="docutils literal notranslate"><span class="pre">TensorView</span></code> / <code class="docutils literal notranslate"><span class="pre">var::parallelReduce</span></code>).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::for_each_block(n,</span> <span class="pre">block,</span> <span class="pre">parallel,</span> <span class="pre">body)</span></code></strong> — runs
+<code class="docutils literal notranslate"><span class="pre">body(lo,</span> <span class="pre">hi)</span></code> over the fixed <code class="docutils literal notranslate"><span class="pre">block</span></code>-wide blocks of <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">n)</span></code>, the blocks on a
+thread team when <code class="docutils literal notranslate"><span class="pre">parallel</span></code>; the first exception a block throws is rethrown.
+The form for cheap per-element loops: the inner loop stays a plain loop the
+compiler can vectorize, where a per-element <code class="docutils literal notranslate"><span class="pre">parallel_for</span></code> body would go
+through a lambda and an exception capture per element.</p></li>
+<li><p><strong>One level of threads.</strong> A helper called from inside a parallel region
+(another helper’s body) runs its loop serially on the calling thread,
+whatever its <code class="docutils literal notranslate"><span class="pre">parallel</span></code> argument and whatever OpenMP’s nesting settings
+(<code class="docutils literal notranslate"><span class="pre">core_detail::in_parallel_region()</span></code>); <code class="docutils literal notranslate"><span class="pre">parallel_worthwhile</span></code> answers false
+there too. So of two nested loops only the outer one can take the team, and
+which one does is the outer loop’s choice:
+<strong><code class="docutils literal notranslate"><span class="pre">core_detail::items_yield_team(items,</span> <span class="pre">item_work)</span></code></strong> is true when the outer
+loop should run its items one after another so that each item’s own
+operation takes the team – <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">items</span> <span class="pre">&lt;=</span> <span class="pre">threads</span></code> and at least
+<code class="docutils literal notranslate"><span class="pre">ITEMS_YIELD_MIN_WORK</span></code> (1,000,000) elements an item (an optional third
+argument lowers that where an element costs more: 100,000 for a classic
+cell in <code class="docutils literal notranslate"><span class="pre">reduce_axes</span></code>). Use it only where an
+item is one big pass that splits across threads itself (a whole-column bin
+build: <code class="docutils literal notranslate"><span class="pre">digitize</span></code>, <code class="docutils literal notranslate"><span class="pre">EntropyChain::digitize_merged</span></code>, <code class="docutils literal notranslate"><span class="pre">sample_counts</span></code>,
+<code class="docutils literal notranslate"><span class="pre">EntityKeyColumns</span></code>, <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree::fit</span></code>’s column read; a splittable flat reduction over a cell: <code class="docutils literal notranslate"><span class="pre">reduce_axes</span></code>
+for variance / skewness / kurtosis / mode). Measured at 18 threads: <code class="docutils literal notranslate"><span class="pre">Entropy</span></code>
+over 2-3 columns of 1M rows 2.3x faster, axis variance over a few 1M+ cells
+1.4-1.5x. Items that are mostly serial (a median, GroupBy’s gather) or many
+small steps (a tree fit) are faster with the outer loop at any item count
+(a tree fit with 4 features: 3.3x), and stay on it. Measured and NOT
+adopted, each a per-column binning loop that looks the part: the tree’s
+<code class="docutils literal notranslate"><span class="pre">_make_bins</span></code>, <code class="docutils literal notranslate"><span class="pre">drift_report</span></code>’s pooled binning and
+<code class="docutils literal notranslate"><span class="pre">GroupEntropyGapSelector::select</span></code> gain only with exactly 2 columns (1.3-1.5x)
+and lose with 4 and 8 (1.25-2.3x at 18 threads), where the rule would fire
+too: an item there has too much serial work (a gather copy, the bin
+optimizer, a dense tally) to use the team.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::for_each_block(n,</span> <span class="pre">PARALLEL_WEIGHT_*,</span> <span class="pre">body)</span></code></strong> — the common
+call: the gate and the block width both follow from the cost of one element
+(<code class="docutils literal notranslate"><span class="pre">parallel_worthwhile(n,</span> <span class="pre">weight)</span></code>; <code class="docutils literal notranslate"><span class="pre">PARALLEL_GRAIN_CHEAP</span></code> for a <code class="docutils literal notranslate"><span class="pre">CHEAP</span></code>
+element, <code class="docutils literal notranslate"><span class="pre">PARALLEL_GRAIN_VAR</span></code> for a heavier one). For loops whose result does
+not depend on the block width. The four-argument form stays for a fixed
+block or a gate the caller already decided.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::for_each_block(n,</span> <span class="pre">block,</span> <span class="pre">parallel,</span> <span class="pre">make_state,</span> <span class="pre">body,</span> <span class="pre">merge)</span></code></strong>
+— <code class="docutils literal notranslate"><span class="pre">for_each_block</span></code> with one <code class="docutils literal notranslate"><span class="pre">make_state()</span></code> per thread: <code class="docutils literal notranslate"><span class="pre">body(state,</span> <span class="pre">lo,</span> <span class="pre">hi)</span></code>
+over the blocks that thread takes, then <code class="docutils literal notranslate"><span class="pre">merge(state)</span></code> once per thread,
+serialized. For per-thread partials whose merge commutes (integer counts
+summed: <code class="docutils literal notranslate"><span class="pre">info_detail::count_rows</span></code>, <code class="docutils literal notranslate"><span class="pre">Bin</span></code>’s tallies), so the result does not
+depend on the thread count; a merge that does nothing gives a per-thread cache
+(the ravel passes’ <code class="docutils literal notranslate"><span class="pre">LocateCache</span></code>).</p>
+<p>One function opens the thread region of all of these: <code class="docutils literal notranslate"><span class="pre">parallel_for</span></code>, whose
+optional <code class="docutils literal notranslate"><span class="pre">finish(state)</span></code> runs once per thread after that thread’s items, one
+thread at a time. <code class="docutils literal notranslate"><span class="pre">for_each_block</span></code> is <code class="docutils literal notranslate"><span class="pre">parallel_for</span></code> over the blocks, and
+<code class="docutils literal notranslate"><span class="pre">blocked_reduce_into</span></code> is <code class="docutils literal notranslate"><span class="pre">for_each_block</span></code> writing one partial per block.
+<code class="docutils literal notranslate"><span class="pre">partitioned_tally</span></code> runs each of its phases as one <code class="docutils literal notranslate"><span class="pre">parallel_for</span></code>. So the
+nested-region check, the exception capture and the rethrow exist once.</p>
+<p>Which form: <code class="docutils literal notranslate"><span class="pre">parallel_for</span></code> per item when an item is heavy (a row of trees, a
+column, a group); the block forms when an element costs a few nanoseconds,
+where an exception guard and lambda per element cost 2-30% (the ravel passes
+ran 1.4x / 2x faster at 1 / 18 threads with one guard per 4096-element block).</p>
+</li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::chunk_count(n,</span> <span class="pre">min_chunk,</span> <span class="pre">max_chunks)</span></code></strong> — the number of
+chunks <code class="docutils literal notranslate"><span class="pre">n</span></code> items split into: <code class="docutils literal notranslate"><span class="pre">ceil(n</span> <span class="pre">/</span> <span class="pre">min_chunk)</span></code>, clamped to
+<code class="docutils literal notranslate"><span class="pre">[1,</span> <span class="pre">max_chunks]</span></code>. A function of <code class="docutils literal notranslate"><span class="pre">n</span></code> alone, so chunked work, and the order its
+results are combined in, is the same at any thread count (<code class="docutils literal notranslate"><span class="pre">Bin::add_data</span></code>’s
+ingest chunks, <code class="docutils literal notranslate"><span class="pre">cov</span></code> / <code class="docutils literal notranslate"><span class="pre">corrcoef</span></code>’s row chunks, <code class="docutils literal notranslate"><span class="pre">partitioned_tally</span></code>’s windows).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">core_detail::partitioned_tally&lt;Key,</span> <span class="pre">Hash,</span> <span class="pre">Equal,</span> <span class="pre">Entry,</span> <span class="pre">store_hash&gt;(n,</span> <span class="pre">max_keys,</span> <span class="pre">parallel,</span> <span class="pre">hash_of,</span> <span class="pre">key_at,</span> <span class="pre">accept)</span></code></strong> — a keyed count whose result
+is the same at any thread count: it tallies <code class="docutils literal notranslate"><span class="pre">key_at(i,</span> <span class="pre">h)</span></code> (with
+<code class="docutils literal notranslate"><span class="pre">h</span> <span class="pre">=</span> <span class="pre">hash_of(i)</span></code>) over the <code class="docutils literal notranslate"><span class="pre">i</span></code> with <code class="docutils literal notranslate"><span class="pre">accept(i)</span></code> into 64 <code class="docutils literal notranslate"><span class="pre">FlatHashMap</span></code>s, a key’s
+map being <code class="docutils literal notranslate"><span class="pre">hash_part(h)</span></code> (the top bits of <code class="docutils literal notranslate"><span class="pre">splitmix64(h)</span></code>), and returns them
+in part order. Each part receives its keys in increasing first index, the
+sequence a serial pass gives it, so its contents and iteration order never
+depend on how the work was split. In parallel it walks fixed windows of 2^18
+rows: a count pass, a scatter of the rows grouped by part, the aggregation in
+pieces of at most 2^14 rows (a heavy key’s part, under skew, is cut into
+several pieces on several threads), and a merge of the pieces back in order,
+new keys going in by first index. The entry is <code class="docutils literal notranslate"><span class="pre">TallyEntry</span></code> (count and first
+index) or <code class="docutils literal notranslate"><span class="pre">FirstEntry</span></code> (first index only); a part takes at most <code class="docutils literal notranslate"><span class="pre">max_keys</span></code>
+keys (its first by index). <code class="docutils literal notranslate"><span class="pre">value_counts</span></code>, <code class="docutils literal notranslate"><span class="pre">unique</span></code>, the compact tallies and
+<code class="docutils literal notranslate"><span class="pre">Bin::ravel_counts</span></code> (through <code class="docutils literal notranslate"><span class="pre">info_detail::count_by_bin</span></code>) count through it.</p></li>
+</ul>
+</section>
+<section id="progress-hpp">
+<h2><code class="docutils literal notranslate"><span class="pre">progress.hpp</span></code><a class="headerlink" href="#progress-hpp" title="Link to this heading">#</a></h2>
+<p><strong><code class="docutils literal notranslate"><span class="pre">ProgressBar</span></code></strong> is a small tqdm-style progress bar that prints to
+<code class="docutils literal notranslate"><span class="pre">stderr</span></code>, used by the library’s own longer-running operations (e.g. the
+<code class="docutils literal notranslate"><span class="pre">info_theory</span></code> selectors’ per-feature filter/pruning passes).</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">ProgressBar</span><span class="w"> </span><span class="n">bar</span><span class="p">(</span><span class="s">"entropy filter"</span><span class="p">,</span><span class="w"> </span><span class="n">total_features</span><span class="p">);</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">total_features</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// ... work ...</span>
+<span class="w">    </span><span class="n">bar</span><span class="p">.</span><span class="n">update</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">   </span><span class="c1">// or bar.tick()</span>
+<span class="p">}</span>
+<span class="n">bar</span><span class="p">.</span><span class="n">done</span><span class="p">();</span><span class="w">   </span><span class="c1">// or bar.done(" kept:42") for a trailing suffix</span>
+</pre></div>
+</div>
+<p>No dependency on any UI library — it’s a self-contained <code class="docutils literal notranslate"><span class="pre">\r</span></code>-based
+in-place redraw.</p>
+<p><code class="docutils literal notranslate"><span class="pre">set_show_progress(false)</span></code> silences every bar for the whole process (the
+<code class="docutils literal notranslate"><span class="pre">show_progress</span></code> flag, <code class="docutils literal notranslate"><span class="pre">true</span></code> by default). A bar reads the flag when it starts, so
+the switch applies to bars started after the call. The flag is defined once in
+the library, so the Python extension’s <code class="docutils literal notranslate"><span class="pre">vt.set_show_progress</span></code> sets the same one.</p>
+</section>
+<section id="random-hpp-cpp">
+<h2><code class="docutils literal notranslate"><span class="pre">random.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">.cpp</span></code><a class="headerlink" href="#random-hpp-cpp" title="Link to this heading">#</a></h2>
+<p><strong><code class="docutils literal notranslate"><span class="pre">DefaultRNG</span></code></strong> wraps <code class="docutils literal notranslate"><span class="pre">std::mt19937_64</span></code> and provides both scalar and
+tensor-shaped random generation. It draws with <code class="docutils literal notranslate"><span class="pre">random_draw.hpp</span></code>, not the
+standard distributions, so a seed gives the same integers, shuffles, choices and
+splits on every C++ standard library. Floats are the same up to the platform’s
+<code class="docutils literal notranslate"><span class="pre">log</span></code> / <code class="docutils literal notranslate"><span class="pre">sqrt</span></code>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">integers</span></code>, <code class="docutils literal notranslate"><span class="pre">random</span></code> (uniform <code class="docutils literal notranslate"><span class="pre">[0,1)</span></code>), <code class="docutils literal notranslate"><span class="pre">bernoulli</span></code>, <code class="docutils literal notranslate"><span class="pre">uniform(low,high)</span></code>,
+<code class="docutils literal notranslate"><span class="pre">normal(mean,std)</span></code>, <code class="docutils literal notranslate"><span class="pre">exponential(lambda)</span></code>, <code class="docutils literal notranslate"><span class="pre">gamma(alpha,beta)</span></code> — each has
+a scalar form and a <code class="docutils literal notranslate"><span class="pre">(shape,</span> <span class="pre">...)</span></code> form returning a <code class="docutils literal notranslate"><span class="pre">var</span></code> tensor.
+Parameters are checked as numpy does (<code class="docutils literal notranslate"><span class="pre">low</span> <span class="pre">&gt;=</span> <span class="pre">high</span></code>, <code class="docutils literal notranslate"><span class="pre">p</span></code> outside <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code>,
+<code class="docutils literal notranslate"><span class="pre">high</span> <span class="pre">&lt;</span> <span class="pre">low</span></code>, <code class="docutils literal notranslate"><span class="pre">std</span> <span class="pre">&lt;</span> <span class="pre">0</span></code>, a non-positive <code class="docutils literal notranslate"><span class="pre">lambda</span></code>/<code class="docutils literal notranslate"><span class="pre">alpha</span></code>/<code class="docutils literal notranslate"><span class="pre">beta</span></code>, NaN
+included, throw <code class="docutils literal notranslate"><span class="pre">variate::exception</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">permutation</span></code>/<code class="docutils literal notranslate"><span class="pre">shuffle</span></code> — full-array or axis-restricted shuffling.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">choice</span></code> — random selection from an array along its first axis (whole rows
+for N-D, as numpy’s <code class="docutils literal notranslate"><span class="pre">Generator.choice</span></code>), with or without replacement.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stratified_split(strata,</span> <span class="pre">test_fraction)</span></code> — returns <code class="docutils literal notranslate"><span class="pre">{train_indices,</span> <span class="pre">test_indices}</span></code> (ascending <code class="docutils literal notranslate"><span class="pre">size_t</span></code> index vars). Every distinct value of
+<code class="docutils literal notranslate"><span class="pre">strata</span></code> (flattened; exact-value grouping, null is its own stratum) sends
+<code class="docutils literal notranslate"><span class="pre">round(test_fraction</span> <span class="pre">*</span> <span class="pre">size)</span></code> uniformly-chosen positions to test, so class
+proportions match in both halves up to rounding. A stratum with &gt;= 2 rows
+keeps at least one row on each side; a 1-row stratum goes to train.
+<code class="docutils literal notranslate"><span class="pre">test_fraction</span></code> must be in <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">1)</span></code>. Strata are visited in first-appearance
+order, so a seeded <code class="docutils literal notranslate"><span class="pre">DefaultRNG</span></code> reproduces the split. Also available as
+<code class="docutils literal notranslate"><span class="pre">var::stratified_split(test_fraction[,</span> <span class="pre">seed])</span></code> (unseeded = time-seeded,
+like <code class="docutils literal notranslate"><span class="pre">var::shuffle()</span></code>).</p></li>
+</ul>
+<p>Tensor-shaped generation (the shaped overloads and <code class="docutils literal notranslate"><span class="pre">choice</span></code> with replacement)
+never touches <code class="docutils literal notranslate"><span class="pre">gen</span></code>, the generator of the scalar calls and of <code class="docutils literal notranslate"><span class="pre">shuffle</span></code> /
+<code class="docutils literal notranslate"><span class="pre">permutation</span></code>. It has two regimes, chosen by the number of elements alone:</p>
+<ul class="simple">
+<li><p><strong>Up to <code class="docutils literal notranslate"><span class="pre">PARALLEL_THRESHOLD</span></code> (10000) elements</strong> come, in order, from one
+serial <em>shaped stream</em>, a <code class="docutils literal notranslate"><span class="pre">std::mt19937_64</span></code> seeded from
+<code class="docutils literal notranslate"><span class="pre">std::seed_seq{seed,</span> <span class="pre">0}</span></code>. It is built on the first call that needs it:
+callers that only ever touch <code class="docutils literal notranslate"><span class="pre">generator()</span></code>, <code class="docutils literal notranslate"><span class="pre">shuffle()</span></code> or <code class="docutils literal notranslate"><span class="pre">permutation()</span></code>
+never pay its 2504 bytes, which matters because short-lived <code class="docutils literal notranslate"><span class="pre">DefaultRNG</span></code>
+instances are common (<code class="docutils literal notranslate"><span class="pre">var::shuffle()</span></code> constructs one per call).</p></li>
+<li><p><strong>Larger draws</strong> are cut into blocks of <code class="docutils literal notranslate"><span class="pre">core_detail::RANDOM_BLOCK</span></code> (2048)
+elements. Block <code class="docutils literal notranslate"><span class="pre">b</span></code> of the generator’s <code class="docutils literal notranslate"><span class="pre">k</span></code>-th such draw is filled from its
+own stream, <code class="docutils literal notranslate"><span class="pre">core_detail::block_stream(seed,</span> <span class="pre">k,</span> <span class="pre">b)</span></code>: a <code class="docutils literal notranslate"><span class="pre">std::mt19937_64</span></code>
+seeded with a 64-bit <code class="docutils literal notranslate"><span class="pre">splitmix64</span></code> mix of the three (a seeding the C++
+standard fixes, so it is the same on every standard library). The blocks run
+in parallel through <code class="docutils literal notranslate"><span class="pre">core_detail::for_each_block</span></code>. <code class="docutils literal notranslate"><span class="pre">k</span></code> counts the block-wise
+draws made so far, so two successive draws differ.</p></li>
+</ul>
+<p>A seed therefore reproduces every draw <strong>at any thread count</strong>: which stream
+produces an element depends on the element’s position, never on the thread
+that fills it. Measured (prod, 18 cores) against the earlier one stream per
+thread: seeding a block’s stream costs 0.37 us, about 8% of a block of the
+cheapest draw; on the calls themselves <code class="docutils literal notranslate"><span class="pre">integers</span></code> and <code class="docutils literal notranslate"><span class="pre">gamma</span></code> are 7-8% slower
+on one thread, <code class="docutils literal notranslate"><span class="pre">normal</span></code> is level and <code class="docutils literal notranslate"><span class="pre">random</span></code> 25-33% faster; just above 10000
+elements on 18 threads a draw is 1.25-1.45x slower (20000 elements are 10
+blocks, not one equal slice per thread); at a million elements on 18 threads
+the draws are level or up to 8% faster.</p>
+<p><code class="docutils literal notranslate"><span class="pre">seed(uint32_t</span> <span class="pre">s)</span></code> leaves the RNG in the same state as <code class="docutils literal notranslate"><span class="pre">DefaultRNG(s)</span></code>: it
+reseeds <code class="docutils literal notranslate"><span class="pre">gen</span></code>, drops the shaped stream (rebuilt from <code class="docutils literal notranslate"><span class="pre">s</span></code> on next use) and
+resets the count of block-wise draws. A copy of a generator carries all three.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">DefaultRNG</span><span class="w"> </span><span class="nf">rng</span><span class="p">(</span><span class="mi">42</span><span class="p">);</span><span class="w">                          </span><span class="c1">// fixed seed -&gt; reproducible</span>
+<span class="n">var</span><span class="w"> </span><span class="n">noise</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rng</span><span class="p">.</span><span class="n">normal</span><span class="p">({</span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">},</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span><span class="w"> </span><span class="c1">// 1000x50 tensor of N(0,1) draws</span>
+
+<span class="c1">// seed(std::seed_seq&amp;) is how two RNGs sharing one base seed stay independent:</span>
+<span class="c1">// seeding both with the same integer would make them emit the identical</span>
+<span class="c1">// sequence. It also rebases the shaped stream and the block-wise draws.</span>
+<span class="k">const</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span>
+<span class="c1">// Both elements must share a type -- a bare 0/1 would not deduce against uint64_t.</span>
+<span class="n">std</span><span class="o">::</span><span class="n">seed_seq</span><span class="w"> </span><span class="n">tag_a</span><span class="p">{</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">0</span><span class="p">)};</span>
+<span class="n">std</span><span class="o">::</span><span class="n">seed_seq</span><span class="w"> </span><span class="n">tag_b</span><span class="p">{</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">uint64_t</span><span class="o">&gt;</span><span class="p">(</span><span class="mi">1</span><span class="p">)};</span>
+<span class="n">DefaultRNG</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+<span class="n">a</span><span class="p">.</span><span class="n">seed</span><span class="p">(</span><span class="n">tag_a</span><span class="p">);</span>
+<span class="n">b</span><span class="p">.</span><span class="n">seed</span><span class="p">(</span><span class="n">tag_b</span><span class="p">);</span>
+</pre></div>
+</div>
+</section>
+<section id="search-hpp-cpp">
+<h2><code class="docutils literal notranslate"><span class="pre">search.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">.cpp</span></code><a class="headerlink" href="#search-hpp-cpp" title="Link to this heading">#</a></h2>
+<p>The non-SIMD search primitives (see <code class="docutils literal notranslate"><span class="pre">search_simd.hpp</span></code> in
+<a class="reference internal" href="numeric_internals.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">numeric_internals.md</span></code></span></a> for the compact-tensor
+accelerated path):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">searchsorted(arr,</span> <span class="pre">value,</span> <span class="pre">side=&quot;left&quot;)</span></code> — binary search into a sorted
+<code class="docutils literal notranslate"><span class="pre">var</span></code> array. <code class="docutils literal notranslate"><span class="pre">side</span></code> selects the boundary via <code class="docutils literal notranslate"><span class="pre">SearchSide</span></code>: <code class="docutils literal notranslate"><span class="pre">any</span></code> (an
+exact-match index, or <code class="docutils literal notranslate"><span class="pre">SIZE_MAX</span></code>), <code class="docutils literal notranslate"><span class="pre">left</span></code> (first index with
+<code class="docutils literal notranslate"><span class="pre">arr[i]</span> <span class="pre">&gt;=</span> <span class="pre">value</span></code>), <code class="docutils literal notranslate"><span class="pre">right</span></code> (first index with <code class="docutils literal notranslate"><span class="pre">arr[i]</span> <span class="pre">&gt;</span> <span class="pre">value</span></code>) — the
+same three-way convention as NumPy’s <code class="docutils literal notranslate"><span class="pre">searchsorted</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">BinarySearch&lt;T&gt;</span></code> — the class backing <code class="docutils literal notranslate"><span class="pre">searchsorted</span></code>, parameterized over
+a searchable range type and bounded by <code class="docutils literal notranslate"><span class="pre">[left_limit,</span> <span class="pre">right_limit)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">find(arr,</span> <span class="pre">value,</span> <span class="pre">ignore_dtype=true)</span></code> — a thin wrapper returning the
+coordinates of the first element equal to <code class="docutils literal notranslate"><span class="pre">value</span></code> (delegates to
+<code class="docutils literal notranslate"><span class="pre">var::find</span></code>; see <code class="docutils literal notranslate"><span class="pre">var::find_all</span></code> for every match). <code class="docutils literal notranslate"><span class="pre">ignore_dtype</span></code> has
+the same meaning as <code class="docutils literal notranslate"><span class="pre">var::is_same</span></code>’s (see <a class="reference internal" href="core.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">core.md</span></code></span></a>) — the
+comparison it uses internally.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="tree_model.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Gradient-Boosted Decision Trees</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../../../reference/python/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Python API reference</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#collections-hpp"><code class="docutils literal notranslate"><span class="pre">collections.hpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#flat-hash-map-hpp"><code class="docutils literal notranslate"><span class="pre">flat_hash_map.hpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#random-draw-hpp"><code class="docutils literal notranslate"><span class="pre">random_draw.hpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exception-hpp"><code class="docutils literal notranslate"><span class="pre">exception.hpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#huffman-hpp-cpp"><code class="docutils literal notranslate"><span class="pre">huffman.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">.cpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parallel-tuning-hpp"><code class="docutils literal notranslate"><span class="pre">parallel_tuning.hpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parallel-hpp"><code class="docutils literal notranslate"><span class="pre">parallel.hpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#progress-hpp"><code class="docutils literal notranslate"><span class="pre">progress.hpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#random-hpp-cpp"><code class="docutils literal notranslate"><span class="pre">random.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">.cpp</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#search-hpp-cpp"><code class="docutils literal notranslate"><span class="pre">search.hpp</span></code> / <code class="docutils literal notranslate"><span class="pre">.cpp</span></code></a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/cpp/api/utilities.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>
