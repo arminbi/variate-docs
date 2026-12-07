@@ -1,0 +1,6 @@
+﻿variate.Var.exp
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.exp

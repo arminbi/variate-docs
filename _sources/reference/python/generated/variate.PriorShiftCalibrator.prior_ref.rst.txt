@@ -1,0 +1,6 @@
+﻿variate.PriorShiftCalibrator.prior\_ref
+=======================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PriorShiftCalibrator.prior_ref

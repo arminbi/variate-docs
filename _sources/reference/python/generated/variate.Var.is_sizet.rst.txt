@@ -1,0 +1,6 @@
+﻿variate.Var.is\_sizet
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_sizet

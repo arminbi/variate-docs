@@ -1,0 +1,32 @@
+﻿variate.TailoredLogisticLoss
+============================
+
+.. currentmodule:: variate
+
+.. autoclass:: TailoredLogisticLoss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~TailoredLogisticLoss.__init__
+      ~TailoredLogisticLoss.gradients
+      ~TailoredLogisticLoss.loss
+      ~TailoredLogisticLoss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~TailoredLogisticLoss.name
+      ~TailoredLogisticLoss.params
+   
+   

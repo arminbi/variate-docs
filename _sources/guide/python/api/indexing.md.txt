@@ -1,0 +1,96 @@
+# Indexing & Assignment
+
+> Part of the [Python module map](../modules.md). See also [`core.md`](core.md).
+
+## Integer index (vectors, tensors)
+
+```python
+v = Var([10, 20, 30, 40])
+v[0].value()    # 10
+v[-1].value()   # 40  (negative index supported)
+
+v[1] = 99       # assignment
+```
+
+## Slice (first dimension)
+
+```python
+v = Var([0, 1, 2, 3, 4])
+v[1:4]          # elements at indices 1, 2, 3
+v[::2]          # every other element
+v[::-1]         # reverse
+v[-2:]          # last two elements
+```
+
+Slices follow Python's `slice.indices` exactly on every container (vectors,
+tensors, views, and slices inside a tuple key): negative bounds count from the
+end, out-of-range bounds clamp, and a negative step walks backwards.
+
+## Tensor coordinate indexing
+
+Use a **tuple of ints** to address a specific element. `None` in a position means
+"all elements along that dimension" (equivalent to C++ `SIZE_MAX`).
+
+```python
+t = Var(np.arange(6.0).reshape(2, 3))
+
+t[(0, 1)].value()   # 1.0  — element at row 0, col 1
+t[(None, 2)]        # column 2 (all rows), as a new tensor
+t[(1, None)]        # row 1 (all cols), as a new tensor
+t[(None, None)]     # the entire tensor, as a new tensor
+```
+
+Every read returns a new `Var` holding a copy of the selection: writing to it does not
+change `t` (assign with `t[key] = value`). A negative int is not accepted in a tuple of
+ints and `None` (OverflowError); in a tuple that contains a slice it counts from the end
+(`t[-1, 0:2]`).
+
+## Multi-dimensional slice (MultiSlice)
+
+Use a **tuple of Python `slice` objects** for proper slicing of multiple axes:
+
+```python
+t = Var(np.arange(12.0).reshape(3, 4))
+
+t[0:2, 1:3]     # rows 0-1, cols 1-2
+t[:, 2]         # all rows, col 2  (all-slice + int)
+t[1:3, :]       # rows 1-2, all cols
+```
+
+## Assignment via `__setitem__`
+
+```python
+t[(0, 1)] = 99.0     # set single element
+t[0:2, :] = 0.0      # set a slice
+m = Var({'a': 1})
+m['key'] = 'val'     # map assignment (a new key is inserted)
+```
+
+## Boolean mask (read and write)
+
+```python
+x = Var(np.array([1, 5, 3]))
+x[x > 2]                    # Var 1-D tensor [5, 3]
+x[[True, False, True]]      # [1, 3]  (a list of bools is a mask, as in numpy)
+x[x > 2] = 0                # assign where the mask is true
+```
+
+A mask of the full shape selects elements (1-D result, C order); a mask of the
+leading dimensions selects sub-arrays. Any other shape raises IndexError.
+
+## String / Var key (maps)
+
+```python
+m = Var({'a': 1, 'b': 2})
+m['a'].value()  # 1
+m[Var('b')]     # same as m['b']
+m['zz']         # KeyError; the map is not changed
+[k.value() for k in m]   # iterating a map yields its keys, like dict
+```
+
+## List of keys (batch read)
+
+```python
+v = Var([10, 20, 30, 40])
+v[[0, 2]]       # Python list → [Var(10), Var(30)]
+```

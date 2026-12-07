@@ -1,0 +1,6 @@
+﻿variate.Bin.clone
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.clone

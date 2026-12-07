@@ -1,0 +1,46 @@
+﻿variate.RecordSimilarityTree
+============================
+
+.. currentmodule:: variate
+
+.. autoclass:: RecordSimilarityTree
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~RecordSimilarityTree.__init__
+      ~RecordSimilarityTree.fit
+      ~RecordSimilarityTree.from_var
+      ~RecordSimilarityTree.key_of
+      ~RecordSimilarityTree.keys
+      ~RecordSimilarityTree.load
+      ~RecordSimilarityTree.node
+      ~RecordSimilarityTree.nodes
+      ~RecordSimilarityTree.predict_leaf
+      ~RecordSimilarityTree.save
+      ~RecordSimilarityTree.to_var
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~RecordSimilarityTree.candidates
+      ~RecordSimilarityTree.columns
+      ~RecordSimilarityTree.depth
+      ~RecordSimilarityTree.history_end
+      ~RecordSimilarityTree.is_fitted
+      ~RecordSimilarityTree.n_leaves
+      ~RecordSimilarityTree.n_nodes
+      ~RecordSimilarityTree.params
+      ~RecordSimilarityTree.targets
+   
+   

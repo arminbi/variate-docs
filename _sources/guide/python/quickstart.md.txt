@@ -1,0 +1,142 @@
+# Quickstart
+
+A ten-minute tour of variate: one value type, a small table, one information-theory
+measure and one model. Each step is a block you can paste and run.
+
+## Install
+
+Install the wheel with pip or uv.
+
+```bash
+pip install variate
+uv add variate            # or: uv pip install variate
+```
+
+This also installs NumPy, and nothing else: the Arrow / Parquet libraries variate reads and
+writes files with are inside the wheel. It does not need pyarrow, and works next to any pyarrow
+you have installed, whatever the import order.
+
+## Your first Var
+
+Every value in variate, from a number to an N-dimensional array, is a `Var`. You build one
+from a Python number, a list or a NumPy array.
+
+```python
+import variate as vt
+import numpy as np
+
+x = vt.Var(3.5)
+v = vt.Var([1, 2, 3, 4, 5])
+t = vt.Var(np.arange(6.0).reshape(2, 3))
+print(x + 1)            # 4.5
+print(t.shape)          # [2, 3]
+print(v.sum(), v.mean())   # 15 3.0
+print(t.sum(axis=0))    # [3.0, 5.0, 7.0]
+```
+
+Slicing works as in NumPy, and `.to_list()` / `.to_numpy()` bring the values back to Python.
+
+```python
+print(v[1:4])           # [2, 3, 4]
+print(t[:, 1])          # [1.0, 4.0]
+print(v[1:4].to_list())            # [2, 3, 4]
+print(t.sum(axis=0).to_numpy())    # [3. 5. 7.]
+```
+
+Comparisons such as `v > 2` return a `Var` too, element-wise; see [core](api/core.md).
+
+## A small DataFrame
+
+A `DataFrame` is a table of named columns. Build one from a dict of lists, and print it to see it.
+
+```python
+df = vt.DataFrame({
+    "city":  ["Paris", "Lyon", "Paris", "Nice", "Lyon", "Paris"],
+    "sales": [120.0, 80.0, 150.0, 60.0, 95.0, 130.0],
+    "units": [3, 2, 4, 1, 2, 3],
+})
+print(df.shape)         # (6, 3)
+print(df.head(3))
+# shape: (3, 3)
+# +---------+-------+-------+
+# | city    | sales | units |
+# +---------+-------+-------+
+# | "Paris" | 120   | 3     |
+# | "Lyon"  | 80    | 2     |
+# | "Paris" | 150   | 4     |
+# +---------+-------+-------+
+```
+
+Filter rows with a boolean mask, group and aggregate, and count the distinct values of a column.
+
+```python
+print(df.filter(df["sales"] > 100).height())      # 3
+print(df.groupby(["city"]).agg({"sales": "sum", "units": "mean"}))
+# | city    | sales_sum | units_mean |
+# | "Paris" | 400       | 3.33333    |
+# | "Lyon"  | 175       | 2          |
+# | "Nice"  | 60        | 1          |
+print(df.value_counts("city"))
+# | city    | count |
+# | "Paris" | 3     |
+# | "Lyon"  | 2     |
+# | "Nice"  | 1     |
+```
+
+`df["city"]` is a [Series](api/series.md), one named column; the [DataFrame](api/dataframe.md)
+page lists every table operation.
+
+## Entropy and mutual information
+
+`Entropy` and `MutualInformation` measure, in bits, how uncertain a column is and how much
+one column tells about another. Here `y` copies `x` most of the time and `noise` is unrelated.
+
+```python
+rng = np.random.default_rng(0)
+n = 2000
+x = rng.integers(0, 4, n)
+noise = rng.integers(0, 4, n)
+y = (x + (rng.random(n) < 0.2) * noise) % 4
+data = vt.DataFrame({"x": x, "y": y, "noise": noise})
+
+h = vt.Entropy().measure(data["x"])
+print(h.value)          # 1.999282945681872
+print(h.coverage)       # 1.0
+print(vt.MutualInformation().measure(data["x"], data["y"]).value)       # 1.1664660606386394
+print(vt.MutualInformation().measure(data["x"], data["noise"]).value)   # 0.0
+```
+
+Every `measure` returns a `Measure`, which carries diagnostics with the value: `coverage` is the
+share of rows that fall in table cells seen more than once (near 1 means the table is well
+sampled). Mutual information is adjusted for chance by default, so unrelated columns read about 0.
+See [information theory](api/info_theory.md).
+
+## A first model
+
+`GradientBoostedTrees` with `objective="logistic"` is a binary classifier. Fit it on a training
+split, predict probabilities on the test split, and score them with `roc_auc_score`.
+
+```python
+a = rng.normal(size=4000)
+b = rng.normal(size=4000)
+label = (a + 0.5 * b + rng.normal(scale=0.5, size=4000) > 0).astype(np.int64)
+frame = vt.DataFrame({"a": a, "b": b, "label": label})
+train, test = frame.stratified_split("label", 0.25, seed=0)
+
+gbm = vt.GradientBoostedTrees(objective="logistic", num_iterations=50, seed=0)
+gbm.fit(train.drop(["label"]), train["label"])
+proba = gbm.predict_proba(test.drop(["label"]))
+print(proba.shape)                                          # [1000]
+print(round(vt.roc_auc_score(test["label"], proba), 3))     # 0.945
+```
+
+At predict time the feature columns must be in the same order as at fit time. See
+[gradient-boosted trees](api/tree_model.md) for the other objectives and parameters.
+
+## Next steps
+
+- [Arrays and values](examples/arrays_and_values.md): more on `Var`, indexing and missing values.
+- [Tables](examples/tables.md): `Series`, `DataFrame`, joins, files.
+- [Information theory](examples/information_theory.md): conditional measures, binning, feature selection.
+- [Models](examples/models.md): objectives, early stopping, feature importance.
+- [Interop](examples/interop.md) and [an end-to-end example](examples/end_to_end.md).

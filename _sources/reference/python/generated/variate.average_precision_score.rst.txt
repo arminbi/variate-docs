@@ -1,0 +1,6 @@
+﻿variate.average\_precision\_score
+=================================
+
+.. currentmodule:: variate
+
+.. autofunction:: average_precision_score

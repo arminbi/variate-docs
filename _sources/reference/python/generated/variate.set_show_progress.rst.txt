@@ -1,0 +1,6 @@
+﻿variate.set\_show\_progress
+===========================
+
+.. currentmodule:: variate
+
+.. autofunction:: set_show_progress

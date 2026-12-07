@@ -1,0 +1,6 @@
+﻿variate.Bin.ingest\_data\_chunk
+===============================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.ingest_data_chunk

@@ -1,0 +1,6 @@
+﻿variate.Bin.weight
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.weight

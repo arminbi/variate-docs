@@ -1,0 +1,373 @@
+# Working with NumPy, pandas, Polars and friends
+
+variate reads from and writes to the usual Python data tools. This page moves data both ways
+between variate and NumPy, pandas, Polars, Parquet and CSV files, matplotlib, scikit-learn and
+plain Python, and shows what survives each trip: the dtype, missing values and strings.
+
+```bash
+pip install numpy pandas polars pyarrow matplotlib scikit-learn
+```
+
+## NumPy arrays in, NumPy arrays out
+
+`vt.Var(array)` copies a NumPy array into a variate tensor, and `Var.to_numpy()` copies it back.
+A numeric array is stored in compact storage: one flat buffer of a single machine type, like a
+NumPy array (see [Var](../api/core.md)).
+
+```python
+import variate as vt
+import numpy as np
+
+f = vt.Var(np.array([1.5, 2.0, 3.25]))
+print(f.type, f.dtype(), f.shape.to_list())     # tensor double [3]
+
+i = vt.Var(np.array([1, 2, 3], dtype=np.int32))
+print(i.dtype(), i.to_numpy().dtype)            # int int32
+
+b = vt.Var(np.array([True, False, True]))
+print(b.dtype(), b.to_numpy())                  # bool [ True False  True]
+
+m = vt.Var(np.arange(6.0).reshape(2, 3))
+print(m.shape.to_list(), m.sum(axis=0))         # [2, 3] [3.0, 5.0, 7.0]
+print(repr(m.to_numpy()))
+# array([[0., 1., 2.],
+#        [3., 4., 5.]])
+```
+
+The dtype comes back as it went in: variate's `int` is NumPy's `int32`, `double` is `float64`.
+
+## NaN and None
+
+variate has two missing markers: null (Python `None`) and NaN. They are different values, but
+`skip_null=True` in a reduction skips both. NumPy has no null, so `to_numpy()` writes NaN for it.
+
+```python
+x = vt.Var(np.array([1.5, np.nan, 3.0]))
+print(x.sum())                    # nan
+print(x.sum(skip_null=True))      # 4.5
+print(x.to_numpy())               # [1.5 nan 3. ]
+
+y = vt.Var([1, None, 3]).to_tensor()
+print(y.to_list())                # [1, None, 3]
+print(y.to_numpy())               # [ 1. nan  3.]
+```
+
+An integer tensor with a null comes back as `float64` with NaN, as pandas does with a classic
+integer column.
+
+## Strings
+
+A NumPy string array becomes a string tensor. It comes back as a `<U` array, or as an `object`
+array when it holds `None`.
+
+```python
+s = vt.Var(np.array(["red", "green", "blue"]))
+print(s.dtype(), s.to_numpy().dtype)          # string <U5
+
+s2 = vt.Var(np.array(["a", None, "c"], dtype=object))
+print(s2.dtype(), repr(s2.to_numpy()))        # string array(['a', None, 'c'], dtype=object)
+```
+
+## NumPy functions on variate results
+
+NumPy functions accept a `Var` (or a `Series`) directly: they run on its `to_numpy()` array and
+return what NumPy returns, an `ndarray` or a NumPy scalar. `np.asarray(var)` gives that array.
+
+```python
+t = vt.Var(np.array([1.0, 4.0, 9.0, 16.0]))
+print(np.sqrt(t))                  # [1. 2. 3. 4.]
+print(np.percentile(t, 50))        # 6.5
+print(np.median(t), t.median())    # 6.5 6.5
+print(type(np.asarray(t)).__name__, np.asarray(t).dtype)   # ndarray float64
+```
+
+Scalar results format and round like Python numbers: `f"{t.mean():.2f}"` and `round(t.mean(), 1)`
+both work.
+
+## pandas
+
+`vt.DataFrame.from_pandas` and `DataFrame.to_pandas` convert a whole table;
+`vt.Series.from_pandas` and `Series.to_pandas` convert one column. The pandas index is dropped.
+
+```python
+import pandas as pd
+
+pdf = pd.DataFrame({
+    "city":  ["Paris", "Lyon", None, "Paris"],
+    "price": [10.5, np.nan, 7.25, 12.0],
+    "qty":   [3, 1, 4, 2],
+    "paid":  [True, False, True, True],
+    "n":     pd.Series([1, None, 3, 4], dtype="Int64"),
+})
+df = vt.DataFrame.from_pandas(pdf)
+print(df)
+# +---------+-------+-----+-------+------+
+# | city    | price | qty | paid  | n    |
+# +---------+-------+-----+-------+------+
+# | "Paris" | 10.5  | 3   | true  | 1    |
+# | "Lyon"  | nan   | 1   | false | null |
+# | null    | 7.25  | 4   | true  | 3    |
+# | "Paris" | 12    | 2   | true  | 4    |
+# +---------+-------+-----+-------+------+
+for c in df.columns:
+    print(c, df[c].values.dtype(), df[c].to_list())
+# city string ['Paris', 'Lyon', None, 'Paris']
+# price double [10.5, nan, 7.25, 12.0]
+# qty int64 [3, 1, 4, 2]
+# paid bool [True, False, True, True]
+# n int64 [1, None, 3, 4]
+```
+
+A float column keeps NaN. In any other column every missing marker (`None`, `pd.NA`, `NaN`)
+becomes null, so the nullable `Int64` column stays integer in variate.
+
+Going back, each column passes through `to_numpy()`:
+
+```python
+back = df.to_pandas()
+print(back.dtypes.to_dict())
+# {'city': <StringDtype(na_value=nan)>, 'price': dtype('float64'), 'qty': dtype('int64'),
+#  'paid': dtype('bool'), 'n': dtype('float64')}
+print({c: pdf[c].equals(back[c]) for c in pdf.columns})
+# {'city': True, 'price': True, 'qty': True, 'paid': True, 'n': False}
+print(back["n"].tolist())          # [1.0, nan, 3.0, 4.0]
+```
+
+Strings, floats, integers and booleans round-trip exactly. An integer column with nulls comes
+back as `float64` with NaN, since `to_pandas` does not build pandas' nullable dtypes.
+
+One column at a time:
+
+```python
+city = vt.Series.from_pandas(pdf["city"])
+print(city.name, city.to_list())              # city ['Paris', 'Lyon', None, 'Paris']
+print(city.value_counts(skip_null=True) == {"Paris": 2, "Lyon": 1})   # True
+print(city.to_pandas().tolist())              # ['Paris', 'Lyon', nan, 'Paris']
+```
+
+## Polars
+
+`vt.DataFrame.from_polars` / `to_polars` and `vt.Series.from_polars` / `to_polars` work the
+same way.
+
+```python
+import polars as pl
+
+q = pl.DataFrame({
+    "city":  ["Paris", "Lyon", None, "Paris"],
+    "price": [10.5, None, 7.25, 12.0],
+    "qty":   [3, None, 4, 2],
+})
+dq = vt.DataFrame.from_polars(q)
+for c in dq.columns:
+    print(c, dq[c].values.dtype(), dq[c].to_list())
+# city string ['Paris', 'Lyon', None, 'Paris']
+# price double [10.5, nan, 7.25, 12.0]
+# qty int64 [3, None, 4, 2]
+
+qb = dq.to_polars()
+print(qb.schema)
+# Schema({'city': String, 'price': Float64, 'qty': Float64})
+print(qb["price"].to_list(), qb["price"].null_count())   # [10.5, nan, 7.25, 12.0] 0
+```
+
+A Polars null in a float column arrives as NaN. A null in an integer or string column arrives as
+variate null. Going back, `to_polars` writes NaN, not a Polars null, so `qty` (integers with a
+null) returns as `Float64`.
+
+## Parquet and CSV files
+
+Write a file with pandas, read it with `vt.DataFrame.read_parquet` or `vt.DataFrame.read_csv`.
+
+```python
+pdf.to_parquet("shop.parquet")
+pdf.to_csv("shop.csv", index=False)
+
+from_parquet = vt.DataFrame.read_parquet("shop.parquet")
+from_csv = vt.DataFrame.read_csv("shop.csv")
+for c in from_parquet.columns:
+    print(c, from_parquet[c].values.dtype(), from_parquet[c].to_list())
+# city string ['Paris', 'Lyon', None, 'Paris']
+# price double [10.5, None, 7.25, 12.0]
+# qty int8 [3, 1, 4, 2]
+# paid bool [True, False, True, True]
+# n int64 [1, None, 3, 4]
+print(from_csv["price"].to_list(), from_csv["n"].to_list())
+# [10.5, None, 7.25, 12.0] [1, None, 3, 4]
+```
+
+A missing value in a file (a Parquet null, an empty CSV cell) loads as null, also in a float
+column, where `from_pandas` kept NaN. Integer columns load in the smallest integer type that holds
+their values (`qty` is `int8` here). CSV column types are inferred from the text; here the CSV
+file loads the same values as the Parquet one.
+
+The other way, `DataFrame.save_parquet` and `DataFrame.save_csv` write files that Polars and
+pandas read (pyarrow and `pandas.read_parquet` read them too, except in a variate built from
+source against a second, system copy of Arrow: see [limitations](../limitations.md)):
+
+```python
+out = vt.DataFrame([[0.1, 0.2, None], [1, 2, 3], ["a", None, "c"]], ["x", "k", "s"])
+out.save_parquet("out.parquet")
+out.save_csv("out.csv")
+
+print(pl.read_parquet("out.parquet"))
+# ┌──────┬─────┬──────┐
+# │ x    ┆ k   ┆ s    │
+# │ ---  ┆ --- ┆ ---  │
+# │ f64  ┆ i64 ┆ str  │
+# ╞══════╪═════╪══════╡
+# │ 0.1  ┆ 1   ┆ a    │
+# │ 0.2  ┆ 2   ┆ null │
+# │ null ┆ 3   ┆ c    │
+# └──────┴─────┴──────┘
+print(open("out.csv").read())
+# "x","k","s"
+# 0.1,1,"a"
+# 0.2,2,
+# ,3,"c"
+print(pd.read_csv("out.csv"))
+#      x  k    s
+# 0  0.1  1    a
+# 1  0.2  2  NaN
+# 2  NaN  3    c
+```
+
+variate's nulls are written as Parquet nulls and as empty CSV cells.
+
+`vt.load_parquet` and `vt.load_csv` read the same files into a `Var` map of column names and a
+2-D tensor instead of a `DataFrame` (see [I/O](../api/io.md)).
+
+## matplotlib
+
+matplotlib takes NumPy arrays and lists, so convert with `to_numpy()` or `to_list()`.
+
+```python
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(0)
+walk = vt.Var(rng.normal(size=500)).cumsum()
+
+fig, ax = plt.subplots()
+ax.plot(walk.to_numpy())
+ax.set(xlabel="step", ylabel="position", title="Random walk")
+fig.savefig("walk.png")
+plt.close(fig)
+```
+
+A bar chart of `Series.value_counts`, and a variate `Histogram`:
+
+```python
+counts = vt.Series(["b", "a", "b", "c", "b", "a"]).value_counts()
+labels = sorted(counts)
+print(labels, [counts[k] for k in labels])        # ['a', 'b', 'c'] [2, 3, 1]
+
+hist = vt.Histogram(types="continuous", scales="linear", max_bin_count=20)
+heights = hist.compute(vt.Var(rng.normal(size=2000)), return_numpy=True)
+bins = hist.bins.to_list()        # one (low, high) pair per bin
+print(len(bins), bins[0][0], bins[-1][1])        # 17 -inf inf
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 3))
+ax1.bar(labels, [counts[k] for k in labels])
+inner = bins[1:-1]                 # drop the two out-of-range bins
+edges = [lo for lo, hi in inner] + [inner[-1][1]]
+ax2.stairs(heights[1:-1], edges, fill=True)
+fig.savefig("counts.png")
+plt.close(fig)
+```
+
+## scikit-learn
+
+scikit-learn takes NumPy arrays: build the feature matrix from the columns' `to_numpy()`.
+
+```python
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import mutual_info_score
+
+n = 1000
+a = rng.integers(0, 4, n)
+color = np.array(["red", "green", "blue"])[rng.integers(0, 3, n)]
+target = ((a + rng.integers(0, 2, n)) % 4 >= 2).astype(np.int64)
+data = vt.DataFrame([a, color, target], ["a", "color", "y"])
+
+X = np.column_stack([data["a"].to_numpy(), data["color"].to_numpy() == "red"])
+model = LogisticRegression().fit(X, data["y"].to_numpy())
+print(round(model.score(X, data["y"].to_numpy()), 3))   # 0.744
+```
+
+`sklearn.metrics.mutual_info_score` is the plug-in estimate on the exact categories, in nats.
+variate's `MutualInformation` defaults to a bias-corrected estimator and reports only information
+beyond chance, in bits (see [Information theory](../api/info_theory.md)). To get the same number,
+choose the plug-in estimator, turn the chance adjustment off, give one bin per distinct value, and
+multiply by ln 2:
+
+```python
+import math
+
+plain = vt.MutualInformation(estimator="plugin", adjust_for_chance=False,
+                             types="discrete", scales="singleton", max_bin_count=vt.UNCAPPED)
+for col in ["a", "color"]:
+    bits = plain.measure(data[col].values, data["y"].values).value
+    print(col, round(bits * math.log(2), 6), round(mutual_info_score(data[col].to_numpy(), target), 6))
+# a 0.354452 0.354452
+# color 0.000209 0.000209
+
+print(vt.MutualInformation().measure(data["color"].values, data["y"].values).value)   # 0.0
+```
+
+The last line is the default estimate: `color` is unrelated to `y`, and beyond chance it reads
+about 0.
+
+## Plain Python and JSON
+
+`to_list()` gives nested Python lists, `to_dict()` gives a dict for a map, and both feed
+`json.dumps` directly.
+
+```python
+import json
+
+v = vt.Var([1, 2.5, "a", None])
+print(v.to_list(), json.dumps(v.to_list()))     # [1, 2.5, 'a', None] [1, 2.5, "a", null]
+
+cfg = vt.Var({"name": "shop", "sizes": [1, 2, 3]})
+text = json.dumps(cfg.to_dict())
+print(cfg.type, text)                           # map {"name": "shop", "sizes": [1, 2, 3]}
+again = vt.Var(json.loads(text))
+print(again.to_dict() == cfg.to_dict())         # True
+
+grid = vt.Var(np.arange(6).reshape(2, 3))
+print(json.dumps(grid.to_list()))               # [[0, 1, 2], [3, 4, 5]]
+```
+
+NaN has no JSON form: `json.dumps` writes it as `NaN`, which strict JSON readers reject. Use
+`None` for a missing value you want to send as JSON.
+
+## What converts to what
+
+Everything in this table was checked on this page or with the same build.
+
+| From | In variate | Back |
+|---|---|---|
+| NumPy `float64` / `float32` / `int64` / `int32` / `bool` array | tensor of `double` / `float` / `int64` / `int` / `bool` | the same NumPy dtype (`to_numpy`) |
+| NumPy `float64` array with NaN | `double` tensor holding NaN | `float64` with NaN |
+| integer tensor holding null | `int64` tensor with null | `float64` with NaN (`to_numpy`) |
+| NumPy `<U` string array | `string` tensor | `<U` array |
+| NumPy `object` array of strings and `None` | `string` tensor with null | `object` array with `None` |
+| pandas `float64` column with NaN | `double` column with NaN | `float64` with NaN |
+| pandas string column with `None` | `string` column with null | pandas string column with NaN |
+| pandas `Int64` column with `pd.NA` | `int64` column with null | `float64` with NaN |
+| Polars `Float64` null | `double` NaN | `Float64` NaN, not null |
+| Polars `Int64` / `String` null | null | `Float64` NaN / `String` null |
+| Parquet or CSV null / empty cell | null (in every column type) | Parquet null / empty CSV cell |
+| Python `list` | `vector` | `list` (`to_list`) |
+| Python `dict` | `map` | `dict` (`to_dict`) |
+| Python `set` | `unordered_set` | `set` (`to_set`) |
+| Python `tuple` | `TypeError`: convert to a list first | |
+
+## Next steps
+
+- [Arrays and values](arrays_and_values.md)
+- [Tables](tables.md)
+- [Information theory](information_theory.md)
+- [I/O reference](../api/io.md)

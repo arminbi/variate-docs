@@ -1,0 +1,6 @@
+﻿variate.MutualInformation.normalize
+===================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: MutualInformation.normalize

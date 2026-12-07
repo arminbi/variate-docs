@@ -1,0 +1,6 @@
+﻿variate.Series.argsort
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.argsort

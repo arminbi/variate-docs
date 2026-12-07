@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.decision\_ths
+=========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: CascadeBoostedTrees.decision_ths

@@ -1,0 +1,6 @@
+﻿variate.EntropyChain.add\_merged
+================================
+
+.. currentmodule:: variate
+
+.. automethod:: EntropyChain.add_merged

@@ -1,0 +1,6 @@
+﻿variate.Series.drop\_nulls
+==========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.drop_nulls

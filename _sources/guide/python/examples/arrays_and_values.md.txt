@@ -1,0 +1,242 @@
+# Values and arrays
+
+This page introduces `Var`, the one value type everything in variate is built on. If you
+know NumPy, most of it will look familiar; the sections point out where variate differs.
+
+## What a Var can hold
+
+A `Var` holds any one value: a number, a string, a list, an N-d array (a *tensor*), a map
+or a set. A Python list may be ragged and mix types; a NumPy array becomes a tensor.
+`type` names the kind of value and `dtype()` the type of its elements.
+
+```python
+import variate as vt
+import numpy as np
+
+print(vt.Var(3).type)                         # int64
+print(vt.Var(2.5).type)                       # double
+print(vt.Var("hi").type)                      # string
+
+ragged = vt.Var([[1, 2, 3], [4], "x"])        # a list: ragged, mixed types
+print(ragged.type, ragged.dtype())            # vector mixed
+print(ragged.dtypes())                        # [['int64', 'int64', 'int64'], ['int64'], 'string']
+
+x = vt.Var(np.arange(6).reshape(2, 3))        # a NumPy array becomes a tensor
+print(x.type, x.dtype(), x.shape)             # tensor int64 [2, 3]
+
+m = vt.Var({"a": 1, "b": 2})
+print(m.type, m.dtype(), m["b"])              # map string:int64 2
+
+s = vt.Var({1, 2, 3})
+print(s.type)                                 # unordered_set
+```
+
+A Python `int` always becomes `int64` and a `float` becomes `double`. See
+[Core reference](../api/core.md) for the full list of types.
+
+## Creating arrays
+
+Build a tensor from a NumPy array, or with the factories `zeros`, `ones`, `full` and
+`linspace`. There is no `arange`; use NumPy's and wrap it. A nested Python list makes a
+*vector* of vectors, not a tensor: call `.to_tensor()` on it to get an N-d array.
+
+```python
+print(vt.zeros((2, 3)))                       # [[0, 0, 0], [0, 0, 0]]
+print(vt.ones(3, dtype="double"))             # [1.0, 1.0, 1.0]
+print(vt.full(1.5, (2, 2)))                   # [[1.5, 1.5], [1.5, 1.5]]
+print(vt.linspace(0.0, 1.0, 5))               # [0.0, 0.25, 0.5, 0.75, 1.0]
+print(vt.Var(np.arange(6.0)).reshape([2, 3])) # [[0.0, 1.0, 2.0], [3.0, 4.0, 5.0]]
+
+nested = vt.Var([[1, 2], [3, 4]])
+print(nested.type)                            # vector
+t = nested.to_tensor()
+print(t.type, t.dtype())                      # tensor int64
+
+print(t.to_numpy())                           # back to NumPy
+# [[1 2]
+#  [3 4]]
+```
+
+Note that `zeros` and `ones` default to integers (`dtype="int"`), unlike NumPy's float64.
+
+## Indexing and slicing
+
+Indexing follows Python and NumPy: negative indices count from the end, slices take
+`start:stop:step` (a negative step walks backwards), a tuple slices several axes, and a
+boolean array is a mask.
+
+```python
+x = vt.Var(np.arange(12).reshape(3, 4))
+print(x)                # [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]]
+print(x[1])             # [4, 5, 6, 7]
+print(x[2, 0])          # 8
+print(x[-1])            # [8, 9, 10, 11]
+print(x[::-1])          # [[8, 9, 10, 11], [4, 5, 6, 7], [0, 1, 2, 3]]
+print(x[0:2, 1:3])      # [[1, 2], [5, 6]]
+print(x[:, ::-2])       # [[3, 1], [7, 5], [11, 9]]
+print(x[x > 6])         # [7, 8, 9, 10, 11]
+```
+
+## Writing into an array
+
+Unlike NumPy, reading with `x[...]` returns a copy, not a view: changing the result leaves
+`x` as it was. To change `x`, assign through it with `x[...] = value`, which accepts the
+same keys as reading.
+
+```python
+row = x[1]
+row[0] = 100
+print(x[1])             # [4, 5, 6, 7]   (x is unchanged)
+
+x[0:2, 1:3] = 0         # a block
+x[2] = 7                # a whole row
+x[x > 6] = -1           # a mask
+x[0, 0] = 50            # one element
+print(x)                # [[50, 0, 0, 3], [4, 0, 0, -1], [-1, -1, -1, -1]]
+```
+
+## Arithmetic and broadcasting
+
+Operators work element by element and broadcast as in NumPy: a scalar or a smaller
+array is stretched to the larger shape.
+
+```python
+a = vt.Var(np.array([[1.0, 2.0, 3.0],
+                     [4.0, 5.0, 6.0]]))
+b = vt.Var(np.array([10.0, 20.0, 30.0]))
+col = vt.Var(np.array([[1.0], [2.0]]))
+
+print(a + b)            # [[11.0, 22.0, 33.0], [14.0, 25.0, 36.0]]
+print(a * 2)            # [[2.0, 4.0, 6.0], [8.0, 10.0, 12.0]]
+print(a - col)          # [[0.0, 1.0, 2.0], [2.0, 3.0, 4.0]]
+print(a.sqrt()[0])      # [1.0, 1.4142135623730951, 1.7320508075688772]
+```
+
+See [Operators](../api/operators.md) and [Math functions](../api/math.md) for the rest.
+
+## Reductions
+
+`sum`, `mean`, `std` and the other reductions work over all elements, or along one axis
+with `axis=`. A flat reduction returns a scalar `Var`; call `.value()` for a Python number.
+
+```python
+print(a.sum(), a.mean(), a.std())     # 21.0 3.5 1.707825127659933
+print(a.sum(axis=0))                  # [5.0, 7.0, 9.0]
+print(a.mean(axis=1))                 # [2.0, 5.0]
+print(a.std(axis=0))                  # [1.5, 1.5, 1.5]
+print(type(a.sum().value()))          # <class 'float'>
+```
+
+`std` is the population standard deviation, as NumPy's default. More in
+[Aggregation](../api/aggregation.md).
+
+## Sorting
+
+`sort` returns a sorted copy and `argsort` the positions that would sort; both take
+`is_ascending` and, for a tensor, `axis`.
+
+```python
+v = vt.Var([3, 1, 4, 1, 5, 9, 2, 6])
+print(v.sort())                           # [1, 1, 2, 3, 4, 5, 6, 9]
+print(v.sort(is_ascending=False))         # [9, 6, 5, 4, 3, 2, 1, 1]
+print(v.argsort())                        # [1, 3, 6, 0, 2, 4, 7, 5]
+print(a.sort(axis=1, is_ascending=False)) # [[3.0, 2.0, 1.0], [6.0, 5.0, 4.0]]
+```
+
+Sort along an axis only on a real tensor (from NumPy or `.to_tensor()`): on a nested list
+it returns the input unchanged (see [Limitations](../limitations.md)).
+
+## Missing values: None and NaN
+
+variate has two missing values, and they are different types: `None` (null, "no value")
+and NaN (the IEEE float, "not a number"). Both count as missing: `is_missing()` is true
+for each, and `skip_null=True` makes a reduction skip both. Without it, a missing value
+propagates, and null wins over NaN.
+
+```python
+v = vt.Var([1.0, None, 3.0, float("nan")])
+print(v.dtypes())                         # ['double', 'null', 'double', 'nan']
+print(v[1].is_missing(), v[3].is_missing())   # True True
+
+print(vt.Var([1.0, float("nan")]).sum())  # nan
+print(vt.Var([1.0, None]).sum())          # None
+print(v.sum())                            # None
+print(v.sum(skip_null=True))              # 4.0
+print(v.mean(skip_null=True))             # 2.0
+
+print(vt.Var(None) == vt.Var(None))       # True
+print(vt.NAN_VAR == vt.NAN_VAR)           # False   (IEEE: NaN is not equal to itself)
+```
+
+`fillna` replaces both with a value. Pass a value of the column's own type (`0.0` for
+doubles): the value is stored as given, so `0` would put integers into a double array.
+
+```python
+t = vt.Var(np.array([1.0, np.nan, 3.0]))
+filled = t.fillna(0.0)
+print(filled, filled.dtype())             # [1.0, 0.0, 3.0] double
+```
+
+## Conversions never lose information
+
+`cast` converts elements to the dtype you name, but only when every value converts
+exactly. If one does not fit, it raises and leaves the value unchanged. NumPy's `astype`
+truncates and wraps around silently instead.
+
+```python
+print(vt.Var(np.array([1.0, 2.0])).cast("int"))   # [1, 2]
+
+for value, dtype in [(3.7, "int"), (300, "int8"), ("1.5", "int")]:
+    try:
+        vt.Var(value).cast(dtype)
+    except RuntimeError:
+        print(f"cast({value!r}, {dtype!r}) raised")
+# cast(3.7, 'int') raised
+# cast(300, 'int8') raised
+# cast('1.5', 'int') raised
+
+print(np.array([3.7, 300.0]).astype(np.int8))     # [ 3 44]
+```
+
+To keep the values that do not fit as they are, pass `ignore_error=True`. See
+[cast](../api/core.md) for the accepted dtype names.
+
+## Typed storage
+
+A tensor whose elements all share one type is stored as one typed buffer, like a NumPy
+array, without you asking for it; `dtype()` reports that type. This happens for arrays
+from NumPy, from files and from typed operations, and it changes memory and speed, never
+values (see [compact storage](../api/core.md)).
+
+```python
+print(vt.Var(np.arange(5)).dtype())                        # int64
+print(vt.Var(np.array(["a", "b"])).dtype())                # string
+print(vt.Var([1, 2, 3]).to_tensor(make_compact=True).dtype())  # int8
+```
+
+With `make_compact=True`, `to_tensor` also picks the narrowest type that holds the values.
+
+## Reproducible random numbers
+
+`vt.Random(seed)` draws random numbers. The same seed gives the same numbers on every run,
+every platform and every thread count.
+
+```python
+print(vt.Random(42).integers(0, 10, [2, 3]))   # [[3, 5, 4], [4, 3, 2]]
+print(vt.Random(42).normal(0.0, 1.0, 3))
+# [-1.7279269361528584, -0.23330924052399007, -0.8818740774111701]
+
+r = vt.Random(7)
+first = r.random(3)
+r.seed(7)                                      # rewind
+print(r.random(3) == first)                    # [True, True, True]
+```
+
+See [Random](../api/random.md) for the other distributions and for shuffling and splitting.
+
+## Next steps
+
+- [Tables: Series and DataFrame](tables.md)
+- [Working with NumPy, pandas and Arrow](interop.md)
+- [Core reference](../api/core.md) and [Indexing](../api/indexing.md)
+- [Aggregation](../api/aggregation.md)

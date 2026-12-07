@@ -1,0 +1,6 @@
+﻿variate.Var.sin
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.sin

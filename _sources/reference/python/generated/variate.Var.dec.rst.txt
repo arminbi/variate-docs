@@ -1,0 +1,6 @@
+﻿variate.Var.dec
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.dec

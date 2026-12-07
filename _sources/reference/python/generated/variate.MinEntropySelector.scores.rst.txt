@@ -1,0 +1,6 @@
+﻿variate.MinEntropySelector.scores
+=================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: MinEntropySelector.scores

@@ -1,0 +1,6 @@
+﻿variate.DataFrame.width
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.width

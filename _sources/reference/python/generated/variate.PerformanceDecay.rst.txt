@@ -1,0 +1,32 @@
+﻿variate.PerformanceDecay
+========================
+
+.. currentmodule:: variate
+
+.. autoclass:: PerformanceDecay
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~PerformanceDecay.__init__
+      ~PerformanceDecay.fit
+      ~PerformanceDecay.predict
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~PerformanceDecay.slope
+      ~PerformanceDecay.variance_intercept
+      ~PerformanceDecay.variance_slope
+   
+   

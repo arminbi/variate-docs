@@ -1,0 +1,31 @@
+﻿variate.StandardObjective
+=========================
+
+.. currentmodule:: variate
+
+.. autoclass:: StandardObjective
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~StandardObjective.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~StandardObjective.decision_th
+      ~StandardObjective.loss
+      ~StandardObjective.margin_shift
+      ~StandardObjective.name
+   
+   

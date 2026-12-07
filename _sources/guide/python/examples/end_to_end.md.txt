@@ -1,0 +1,262 @@
+# End to end: from a CSV to a calibrated model
+
+This page follows one small project from a raw CSV file to calibrated churn probabilities. It
+loads and inspects the table, cleans it, picks features by mutual information, trains a
+gradient-boosted classifier, calibrates it, plots the results and hands the predictions back to
+pandas. Every block runs in order, in a few seconds.
+
+## 1. Make some data
+
+The page generates its own customer table, so you can run it anywhere. Each of 5,000 customers
+has a tenure of 1 to 72 months, a monthly charge uniform between 20 and 120, a contract
+(month-to-month 50%, one-year 30%, two-year 20%), a payment method (card, bank or check, missing
+for 10% of rows), a Poisson(1.5) count of support calls, an age drawn from N(45, 12) (missing
+for 15% of rows) and a column of pure noise. A customer churns with probability
+`sigmoid(-1 - 0.04 * tenure + 0.02 * (charge - 70) + 0.5 * calls + c)`, where `c` is 1.2 for a
+month-to-month contract, 0 for one-year and -1 for two-year. Payment, age and noise play no part.
+
+```python
+import variate as vt
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(0)
+n = 5000
+tenure = rng.integers(1, 73, n)
+charge = np.round(rng.uniform(20, 120, n), 2)
+contract = rng.choice(["month-to-month", "one-year", "two-year"], n, p=[0.5, 0.3, 0.2])
+payment = rng.choice(["card", "bank", "check"], n).astype(object)
+payment[rng.random(n) < 0.10] = None
+calls = rng.poisson(1.5, n)
+age = rng.normal(45, 12, n).round()
+age[rng.random(n) < 0.15] = np.nan
+noise = rng.normal(size=n)
+
+c = np.select([contract == "month-to-month", contract == "one-year"], [1.2, 0.0], -1.0)
+logit = -1 - 0.04 * tenure + 0.02 * (charge - 70) + 0.5 * calls + c
+churn = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
+
+pd.DataFrame({"tenure_months": tenure, "monthly_charges": charge, "contract": contract,
+              "payment": payment, "support_calls": calls, "age": age, "noise": noise,
+              "churn": churn}).to_csv("customers.csv", index=False)
+print(churn.mean())   # 0.2798
+```
+
+About a quarter of the customers churn. From here on, `customers.csv` stands in for your own data.
+
+## 2. Load and inspect
+
+`DataFrame.read_csv` reads the file into a [DataFrame](../api/dataframe.md), one typed column
+per CSV column. Indexing a frame by name gives a [Series](../api/series.md).
+
+```python
+df = vt.DataFrame.read_csv("customers.csv")
+print(df.shape)   # (5000, 8)
+print(df.head(3))
+# +---------------+-----------------+------------------+---------+---------------+------+-----------+-------+
+# | tenure_months | monthly_charges | contract         | payment | support_calls | age  | noise     | churn |
+# +---------------+-----------------+------------------+---------+---------------+------+-----------+-------+
+# | 62            | 93.38           | "one-year"       | "check" | 3             | 64   | 0.0838894 | 0     |
+# | 46            | 32.76           | "month-to-month" | "check" | 2             | null | -1.90648  | 1     |
+# | 37            | 114.5           | "month-to-month" | "bank"  | 2             | 42   | -0.71048  | 0     |
+# +---------------+-----------------+------------------+---------+---------------+------+-----------+-------+
+```
+
+An empty CSV cell loads as `null`. Count the missing values per column, and look at the
+categories of a string column:
+
+```python
+for name in df.columns:
+    print(name, df[name].null_count())
+# tenure_months 0
+# monthly_charges 0
+# contract 0
+# payment 486
+# support_calls 0
+# age 732
+# noise 0
+# churn 0
+print(df["contract"].value_counts())
+# {'two-year': 1025, 'month-to-month': 2473, 'one-year': 1502}
+print(df["payment"].value_counts())
+# {'card': 1463, 'bank': 1573, None: 486, 'check': 1478}
+```
+
+`payment` and `age` have gaps, and `None` shows up as a category of its own in `value_counts`.
+`null_count` counts both `None` and NaN as missing ([Series](../api/series.md)).
+
+## 3. Clean and derive features
+
+Fill the missing payment methods with an explicit `"unknown"` category, keep a 0/1 flag of
+which ages were missing before filling them with the median, and add a derived
+`total_charges` column. `with_column` adds or replaces a column in place, under the Series'
+name.
+
+```python
+df.with_column(df["payment"].fillna("unknown"))
+df.with_column(df["age"].is_null().cast(int).rename("age_missing"))
+df.with_column(df["age"].fillna(df["age"].median()))
+df.with_column((df["tenure_months"] * df["monthly_charges"]).rename("total_charges"))
+
+print(df.columns)
+# ['tenure_months', 'monthly_charges', 'contract', 'payment', 'support_calls', 'age',
+#  'noise', 'churn', 'age_missing', 'total_charges']
+print(df["payment"].null_count(), df["age"].null_count())   # 0 0
+```
+
+The frame now has no missing values, and two new columns at the end.
+
+## 4. Rank and select features by mutual information
+
+Mutual information `I(x; churn)` measures, in bits, how much knowing a column tells you about
+churn, whatever the shape of the relation and whether the column holds numbers or strings.
+`MutualInformation` bins each column for you, and by default reports only the information
+beyond what chance would give on a table of this size, so an unrelated column reads 0
+([information theory](../api/info_theory.md)).
+
+```python
+features = [name for name in df.columns if name != "churn"]
+mi = vt.MutualInformation()
+ranking = sorted(((mi.measure(df[name], df["churn"]).value, name) for name in features),
+                 reverse=True)
+for value, name in ranking:
+    print(f"{name:16s} {value:.4f}")
+# contract         0.0614
+# tenure_months    0.0577
+# support_calls    0.0275
+# monthly_charges  0.0270
+# total_charges    0.0175
+# payment          0.0000
+# noise            0.0000
+# age_missing      0.0000
+# age              0.0000
+```
+
+The ranking scores each column alone, so it cannot tell that `total_charges` (tenure times
+charge) largely repeats what `tenure_months` and `monthly_charges` already say.
+`MaxMutualInformationSelector` instead picks greedily: each round takes the column that adds the most information about churn given the
+columns already picked, and stops when no column adds more than a permutation test says chance
+would. It draws a progress bar on stderr while it runs; `vt.set_show_progress(False)` turns it off.
+
+```python
+vt.set_show_progress(False)
+selector = vt.MaxMutualInformationSelector()
+picked = selector.select(df, x_columns=features, y_columns=["churn"]).to_list()
+print(picked)   # ['contract', 'tenure_months', 'support_calls', 'total_charges']
+for s in selector.scores:
+    print(f'{features[s["index"]]:16s} {s["gain"]:.4f} {s["cumulative_gain"]:.4f}')
+# contract         0.0614 0.0614
+# tenure_months    0.0659 0.1273
+# support_calls    0.0381 0.1654
+# total_charges    0.0213 0.1866
+```
+
+The selector keeps the four columns the churn formula uses, through `total_charges` in place of
+`monthly_charges`, and drops payment, age, the missing-age flag and the noise.
+
+## 5. Split, train and evaluate
+
+Split the rows 60/20/20 into train, calibration and test sets, keeping the churn rate the same
+in each (`stratified_split`). Then train a logistic gradient-boosted model on the picked
+columns ([tree models](../api/tree_model.md)). Churners are the minority, so the loss weighs
+each one three times (`pos_weight=3`), a common choice that helps the model attend to them.
+
+```python
+train, rest = df.stratified_split("churn", 0.4, seed=0)
+cal, test = rest.stratified_split("churn", 0.5, seed=1)
+print(train.height(), cal.height(), test.height())   # 3000 1000 1000
+
+gbm = vt.GradientBoostedTrees(objective=vt.LogisticLoss(pos_weight=3.0), num_iterations=100,
+                              max_depth=3, min_data_in_leaf=50, learning_rate=0.05, seed=0)
+gbm.fit(train.select(picked), train["churn"])
+
+y_test = test["churn"].to_numpy()
+p_test = gbm.predict_proba(test.select(picked))
+print(f"{vt.roc_auc_score(y_test, p_test):.3f}")            # 0.789
+print(f"{vt.average_precision_score(y_test, p_test):.3f}")  # 0.570
+print(f"{p_test.mean():.3f} {y_test.mean():.3f}")   # 0.465 0.280
+```
+
+On held-out rows the model ranks customers fairly well (ROC AUC 0.79, average precision 0.57
+against a churn rate of 0.28). But its mean predicted probability, 0.465, is far above the
+churn rate: the positive weight inflated the probabilities.
+
+## 6. Calibrate the probabilities
+
+A calibrator maps the model's raw margins (`predict_raw`) to probabilities, fitted on rows the
+model did not train on. `PlattCalibrator` fits `sigmoid(a + b * margin)`.
+
+```python
+platt = vt.PlattCalibrator().fit(gbm.predict_raw(cal.select(picked)), cal["churn"].to_numpy())
+p_cal = platt.predict_proba(gbm.predict_raw(test.select(picked)))
+
+print(f"{p_cal.mean():.3f}")                            # 0.279
+print(f"{vt.expected_calibration_error(y_test, p_test):.3f}")   # 0.185
+print(f"{vt.expected_calibration_error(y_test, p_cal):.3f}")    # 0.031
+print(f"{vt.roc_auc_score(y_test, p_cal):.3f}")                 # 0.789
+```
+
+The calibrated probabilities average 0.279, close to the churn rate, and the expected
+calibration error falls from 0.185 to 0.031. ROC AUC is unchanged: Platt scaling is monotone,
+so it keeps the ranking.
+
+## 7. Plot
+
+`vt.precision_recall_curve` returns the curve as a DataFrame, and `feature_importance` gives the
+gain each feature brought to the trees. Both go to matplotlib through NumPy.
+
+```python
+import matplotlib.pyplot as plt
+
+pr = vt.precision_recall_curve(y_test, p_cal)
+importance = gbm.feature_importance()
+print(importance)
+# +-----------------+---------------+-------+---------+
+# | feature         | feature_index | split | gain    |
+# +-----------------+---------------+-------+---------+
+# | "tenure_months" | 1             | 303   | 4362.63 |
+# | "contract"      | 0             | 107   | 2896.47 |
+# | "support_calls" | 2             | 126   | 1317.85 |
+# | "total_charges" | 3             | 130   | 827.463 |
+# +-----------------+---------------+-------+---------+
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+ax1.plot(pr["recall"].to_numpy(), pr["precision"].to_numpy())
+ax1.axhline(y_test.mean(), linestyle="--", color="gray", label="churn rate")
+ax1.set(xlabel="recall", ylabel="precision", title="Precision-recall (test)")
+ax1.legend()
+ax2.barh(importance["feature"].to_list()[::-1], importance["gain"].to_numpy()[::-1])
+ax2.set(xlabel="total gain", title="Feature importance")
+fig.tight_layout()
+fig.savefig("churn_model.png")
+plt.close(fig)
+```
+
+Tenure and contract carry most of the gain, as the generating formula suggests.
+
+## 8. Export to pandas
+
+Attach the calibrated probability to the test rows, convert the frame with `to_pandas`, and
+continue in pandas, here writing a CSV of the customers most likely to churn.
+
+```python
+test.with_column(vt.Series(p_cal, name="churn_probability"))
+out = test.to_pandas()
+print(out[["contract", "tenure_months", "churn", "churn_probability"]]
+      .sort_values("churn_probability", ascending=False).head(3))
+#            contract  tenure_months  churn  churn_probability
+# 970  month-to-month              9      1           0.859989
+# 788  month-to-month              7      1           0.853609
+# 72   month-to-month              6      0           0.836332
+out.to_csv("churn_scores.csv", index=False)
+```
+
+`to_pandas` keeps strings as strings and numbers as NumPy columns
+([DataFrame](../api/dataframe.md)).
+
+## Next steps
+
+- [Tables](tables.md): more on `DataFrame` and `Series`.
+- [Information theory](information_theory.md): entropy, mutual information and the selectors.
+- [Models](models.md): early stopping, other objectives and feature importance.
+- [Tree model reference](../api/tree_model.md): every constructor parameter, the metrics and the calibrators.

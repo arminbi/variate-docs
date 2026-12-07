@@ -1,0 +1,6 @@
+﻿variate.deserialize
+===================
+
+.. currentmodule:: variate
+
+.. autofunction:: deserialize

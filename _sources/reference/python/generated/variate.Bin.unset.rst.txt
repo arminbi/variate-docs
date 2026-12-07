@@ -1,0 +1,6 @@
+﻿variate.Bin.unset
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.unset

@@ -1,0 +1,451 @@
+# Information Theory
+
+> Part of the [Python module map](../modules.md). See also [`dataframe.md`](dataframe.md).
+
+```python
+import variate as vt
+
+vt.Entropy().measure(data).value                 # data is one variable
+vt.Entropy().measure(data, axes=0).value         # joint entropy of the features along axis 0
+vt.Entropy(normalize=True).measure(data).value  # scaled to [0, 1]
+vt.Entropy().measure(df).value                   # joint entropy of a DataFrame's columns
+
+vt.MutualInformation().measure(x, y).value
+# either side may be a DataFrame (its columns jointly): joint I(y; S) of a selected set
+vt.MutualInformation(estimator="miller_madow").measure(df["y"].values, df.select(picked)).value
+
+# every measure returns a Measure: value, n_rows, coverage, n_bins, n_inbound_bins, width_term
+m = vt.Entropy().measure(data)
+m.value, m.n_rows, m.coverage, m.n_bins, m.n_inbound_bins, m.width_term
+
+# switch raw <-> normalized on one object
+e = vt.Entropy()
+raw = e.measure(data).value
+e.normalize = True
+h_norm = e.measure(data).value
+
+# binning: max_bin_count / types / scales (None = library defaults),
+# merge_against_target=True (conditioning bins merged against the data), min_group_rows=1
+vt.MutualInformation(merge_against_target=False, min_group_rows=50).measure(y, df).value
+vt.Entropy(merge_against_target=True, min_group_rows=50).measure(x, given).value   # H(x | given), the same options
+
+# Entropy estimator: 'miller_madow' (default), 'plugin', 'jackknife', 'chao_shen', 'nsb'
+vt.Entropy(estimator="chao_shen").measure(data).value
+vt.MutualInformation(estimator="miller_madow").measure(x, y).value
+vt.MinEntropySelector(estimator="jackknife")
+vt.GroupEntropyGapSelector(0.5, estimator="nsb")
+```
+
+The plug-in estimate is biased low when the sample is small relative to the
+number of bins (and conditional entropies suffer most, since each group is a
+small sample). The estimators are alternatives — exactly one is in effect
+(`nsb` is much slower than the rest).
+
+`Entropy.measure(x, given=c)` is the conditional entropy, and
+`MutualInformation.measure(x, y, given=c)` the conditional mutual information (the
+value within each value of `c`, weighted by its share of the rows; any side may
+be a DataFrame). With `merge_against_target=True` the side with more values is merged against the
+other side and `c` together, which removes the false information of a sparse table and
+costs a weak signal on few rows; the C++ docs have the measurements and memory cost.
+`measure(l, r)` equals `measure(r, l)` under every estimator and option. Each
+`measure` stands alone: only the bins given to
+`Entropy.set_bins(bin)` carry over, and data is digitized afresh on those every time.
+`axes` and `given_axes` (`axes_l`, `axes_r` and `given_axes` for `MutualInformation.measure(data_l, data_r)`)
+name the axes of a Var that enumerate its features; a DataFrame ignores them.
+
+`measure` returns a `Measure`, whatever it measures:
+
+| Attribute | Meaning |
+|---|---|
+| `value` | H or I in bits; divided by `log2(n_inbound_bins)` when normalized |
+| `n_rows` | the rows (or counts) measured |
+| `coverage` | Good-Turing coverage `1 - f1 / N` of the table behind `value` (f1 = its cells holding one row); NaN when nothing was counted |
+| `n_bins` | the bins of what is measured, out-of-bound bins included (two distinct values give 3): for an entropy the data's, for an information the side with fewer in-bound bins |
+| `n_inbound_bins` | `n_bins` without the out-of-bound bins |
+| `width_term` | for an entropy or a cross-entropy, the part of `value` the bin widths add (see "Continuous columns" below; a cross-entropy's over P's rows), so `value - width_term` is the bin labels' quantity; 0 for an information, a divergence and for `counts=` |
+
+With `merge_against_target=True` (the default in the selectors, off in `MutualInformation`), each
+conditioning feature's bins are merged against the data being measured, so an independent single-type feature
+contributes exactly 0. A mixed column (numbers, strings and nulls together)
+keeps its numeric and non-numeric parts apart, so its noise estimate is small
+but not 0. This works best when the data side has few values (a target).
+Against a many-valued data side, the conditioning usually collapses to one
+bin. `min_group_rows` curbs the upward bias of a joint conditioning over many
+columns. See the C++ page for details.
+
+**Orientation is automatic under supervision.** Merging a side's bins
+against a many-valued side would collapse it, so `MutualInformation.measure`
+counts both sides' occupied values and merges the side with more against the other.
+`measure(y, X)` and `measure(X, y)` are equal and recover I(y; X) for a binary target
+`y`. A normalized `Entropy` divides by log2 of the in-bound bin count
+(`Measure.n_inbound_bins`: the out-of-bound bins left out), so a uniform variable
+normalizes to 1, and a normalized `MutualInformation` by log2 of the smaller side's.
+A normalized entropy leaves out the bin widths (below): it is the entropy of the bin labels.
+The selectors' `h_norm`, their conditional-entropy pruning and the gap selector's
+`h_target`/`h_baseline` divide by the same in-bound count.
+
+No estimator checks whether the data suits it: a sparse tally returns a number with
+no warning. `Measure.coverage` is the coverage `1 - f1 / N` (f1 = cells holding one
+row) of the table behind the value: for an entropy that of the data and any given, for
+an information that of both sides and any given. For a conditional entropy it is the
+N-weighted mean of the groups' coverages.
+
+**Continuous columns: differential entropy.** The entropy of a continuous column is the
+differential entropy estimate `h(X) ≈ Σ_i p_i log2(Δ_i / p_i)`, `Δ_i` the bin width: the
+entropy of the bin labels plus `Σ_i p_i log2 Δ_i` (the measure's `width_term`). A tie's bin and every discrete bin count
+as point masses, `−p log2 p`, so a column with 90% zeros keeps a finite value. With the
+default equal-count bins this is the m-spacing (Vasicek) estimator. It holds for `H(X)`, joint
+`H(X1, X2)` (widths add per feature) and `H(X | Y)` (the width term of `X`'s marginal). As for
+any differential entropy, `h(cX) = h(X) + log2 c`: values depend on the units and can be
+negative. Mutual information is unchanged, since the widths cancel in `H(X) + H(Y) − H(X, Y)`.
+At N = 200,000 with default bins, N(0, 2²) reads 3.069 bits against 3.047 exact (the outer
+bins reach the sample extremes), Exp(0.5) 2.457 against 2.443, U(0, 8) 3.000 against 3.000.
+
+## Information beyond chance (`adjust_for_chance`)
+
+On a sparse table the plain estimate reads information that is not there: with 5 columns of 10
+random values a side and 10,000 rows, nearly every row is unique on each side, so I reads about
+log2(N) = 13 bits where the truth is 0. `adjust_for_chance=True`, the default, reports what I holds beyond chance,
+`B * clip((I - E) / (B - E), 0, 1)`, with E the expected I of tables with these marginal counts and
+their rows paired at random (within each value of `given`) and B = min(H(l | given), H(r | given)).
+Unrelated sides read about 0, a side that fixes the other keeps B, and a table too sparse to tell a
+signal from chance reads low rather than high. E is exact for "plugin" and "miller_madow", and only
+these adjust: "jackknife", "chao_shen" and "nsb" report the plain I. Rows and `counts=` give the same
+value, and so does an `EntropyChain`, whose steps' changes still add up. `adjust_for_chance=False` gives
+the plain estimate. The selectors keep the plain estimate, which their penalties and tests read.
+
+```python
+vt.MutualInformation().measure(l_frame, r_frame).value                        # about 0 if unrelated
+vt.MutualInformation(adjust_for_chance=False).measure(l_frame, r_frame).value   # about log2(N) here
+```
+
+## EntropyChain
+
+`H(X | Z)` and `I(X; Y | Z)` as variables join any of `X`, `Y` and `Z`, one step at a
+time. Each variable's bins are fixed once, so all values come from one table, and the
+changes add up to the cumulative values.
+
+```python
+chain = vt.EntropyChain(4)     # the final count across X, Y and Z
+chain.add_data(x)                   # X grows: H(x)
+chain.add_given(z1)            # Z grows: H(x | z1)
+chain.add_given(z2)            # Z grows: H(x | z1, z2)
+chain.add_target(y)            # Y grows: I(x; y | z1, z2)
+
+for s in chain.steps():        # the steps taken, in order, each a dict
+    s["entropy"].value         # H(X | Z) after the step, a Measure
+    s["entropy_change"]        # what the step changed
+    s["entropy"].width_term    # the part of s["entropy"].value X's bin widths add
+    s["information"].value     # I(X; Y | Z) after the step, a Measure
+    s["information_change"]
+    s["information"].coverage  # of the step's full table
+chain.peek_data(x2)                 # the dict the step add_data(x2) would record; also peek_given, peek_target
+digits = chain.digitize(x2)    # bin once, then chain.peek_data(digits) or chain.add_data(digits) repeatedly
+```
+
+| Step | Change in `H(X \| Z)` | Change in `I(X; Y \| Z)` |
+|---|---|---|
+| `add_data(x)` | `+H(x \| X, Z)` | `+I(x; Y \| X, Z)` |
+| `add_given(z)` | `-I(X; z \| Z)` | Either sign: `z` can explain shared information, or reveal an XOR |
+| `add_target(y)` | None | `+I(X; y \| Y, Z)` |
+
+Each step dict holds `"entropy"` (`H(X | Z)`, a `Measure` whose coverage is that of the table
+of `X` and `Z`), `"information"` (`I(X; Y | Z)`, a `Measure` whose coverage is that of the table
+of `X`, `Y` and `Z`), `"entropy_change"`, `"information_change"` and the occupied group counts `"n_groups_z"`, `"n_groups_xz"`, `"n_groups_yz"` and `"n_groups_xyz"`.
+
+Values equal `Entropy` and `MutualInformation` on the same bins, to rounding, under every
+estimator. `plugin`, `miller_madow` and `jackknife` are sums of joint entropies; `chao_shen` and
+`nsb` do not add up, so they estimate within each value of `Z`. Values are raw and unclipped.
+
+**Deep chains:** as `Z` grows, its groups shrink, `H(X | Z)` falls whatever the truth is, and
+`I(X; Y | Z)` shows information that is not there. Each step's `s["information"].coverage` is
+the warning. On a 6-state
+Markov chain with a `y` independent of everything (`profile_entropy_accuracy chainrule`, one
+data shape), `miller_madow` reported about `1 - coverage` bits of false information at any N,
+down to coverage 0.8: 0.02 bits at 0.99, 0.11 at 0.9, 0.2 at 0.8. Below that it stops
+growing, so a small value at low coverage proves nothing. `nsb`, whose alphabet there is small
+and fully seen, stays within 0.04 bits of `H(x | d columns)` up to 7 columns at N = 1000, where
+`miller_madow` is 0.9 bits low, and reports at most 0.02 bits of false information.
+
+`chain.peek_many(variables)` peeks at `digitize` results in parallel, and `chain.tally(bin, ids)`
+takes a column binned elsewhere and tallies it for the chain. A `digitize` result (an `EntropyChainVariable`) carries its
+`bin`, `ids`, `n_bins`, `n_inbound_bins`, `n_groups`, `entropy` and `coverage`, and `chain.degrees_of_freedom(x)` is the
+degrees of freedom of the table `peek_data(x)` measures (what `GainPenalty` charges). A step also holds the occupied group counts, and
+`min_group_rows` pools small bins within each group. A chain holds group ids, at 1 to 4 bytes per
+row and partition, plus a row list at 4 bytes per row where a partition is too sparse for a dense
+counter or is pooled. A chain of one variable holds no per-row state of its own.
+
+Bins come from `n_variables` by default, a `max_bin_count` gives them, and
+`types="discrete", scales="singleton", max_bin_count=vt.UNCAPPED` bins exactly.
+Per-feature parameters are read by `chain.digitize(column, feature=f)`, and
+`chain.digitize_many(columns)` bins many columns in parallel, column `f` by entry `f`.
+
+A step never merges bins against another variable, since that breaks the sums. The
+supervised merge of `Entropy` and `MutualInformation` (`merge_against_target`) happens
+before the steps:
+
+- `chain.digitize_merged(columns, against)` bins each column and merges its bins against
+  the joint value of the `digitize` results in `against`, as `Entropy` bins a given
+  against the data. The results are untallied.
+- `chain.add_merged(data, target, given=())` fills an empty chain, merging the side with
+  more occupied joint values against the other side and `given`. Categories that
+  `digitize` grouped into one bin stay grouped here, where `MutualInformation` splits
+  them first.
+
+`Entropy`, `MutualInformation`, `KLDivergence`, `CrossEntropy` and the selectors take the same `types`,
+`scales` and `n_table_variables`. `vt.default_bin_count(n_rows, n_table_variables)` gives the
+inferred count.
+
+## Measuring a table of counts (`counts=`)
+
+```python
+vt.Entropy(estimator="plugin").measure(counts=[2, 2]).value                     # 1.0 bit
+vt.Entropy(normalize=True, estimator="plugin").measure(counts=[2, 2, 0, 0]).value   # 0.5
+vt.Entropy(estimator="plugin").measure(counts=[3, 1]).coverage                  # 1 - f1/N = 0.75
+vt.Entropy(estimator="plugin").measure(counts=[[2, 0], [0, 2]]).value           # H(x | given) = 0.0
+vt.MutualInformation(estimator="plugin").measure(counts=[[2, 0], [0, 2]]).value # 1.0 bit
+vt.MutualInformation(estimator="miller_madow").measure(counts=table).value      # bias-corrected
+vt.MutualInformation().measure(counts=cube).value                               # cube[l][r][given]
+```
+
+The `counts=` keyword measures a table of counts in place of rows. It gives what
+`Entropy` and `MutualInformation` give for rows binned into those cells, with the same
+`estimator` and `normalize` options and through the same core as rows. Counts must be
+non-negative integers; a table is a nested list or a numpy array. The result is a
+`Measure` whose `n_rows` is the total count and `coverage` that of the table's cells.
+
+- **Shapes:** `Entropy.measure` reads shape `(x,)` for H(x) or `(x, given)` for
+  H(x | given); `MutualInformation.measure` reads `(l, r)` for I(l; r) or
+  `(l, r, given)` for I(l; r | given). Other shapes raise `ValueError`, as does passing
+  both data and `counts`.
+- **Alphabet:** zeros are allowed, so the shape is the alphabet: `"nsb"` reads the
+  length of x, and `normalize` divides by its `log2` (for an information, by `log2` of
+  the smaller of l's and r's lengths). `n_bins` and `n_inbound_bins` are that length.
+- **`n_inbound_bins=`:** with `counts`, each dimension's in-bound count (an int, or a list with one
+  entry per dimension), which a normalized value divides by `log2` of instead of the length: for a
+  table of a `Bin`'s cells, its `n_inbound_bins()`. None means each dimension's length.
+- **Not binned:** the binning options (and `Entropy.set_bins`) must be left unset;
+  otherwise `measure` raises `RuntimeError`.
+- The values are not clipped: a bias-corrected `estimator` can come out slightly
+  below 0 for a near-independent table.
+
+## Interaction information
+
+```python
+r = vt.interaction_information(a, b, y)
+# interaction_information(a, b, y, estimator="miller_madow", min_coverage=0.99, seed=0, heldout_repeats=5,
+#                         groups=None, max_bin_count=None, types=None, scales=None, n_table_variables=0)
+# {"ii", "coverage", "coverage_rare_class", "ii_heldout", "is_reliable"}
+```
+
+`II = I(y; a, b) - I(y; a) - I(y; b)`, in bits: above 0 synergy, below 0 redundancy. All seven entropies come
+from one table, but where cells hold single rows `ii` still looks like synergy, even for a random `y`.
+
+| When | Read | Meaning |
+|---|---|---|
+| `r["is_reliable"]` (both coverages at least `min_coverage`, 0.99) | `r["ii"]` | The value |
+| Not reliable, `r["ii_heldout"]` above 0 | `r["ii_heldout"]` | Synergy exists, and is larger than this |
+| Not reliable, `r["ii_heldout"]` at or below 0 | Nothing | The data can't tell |
+
+`ii_heldout` averages `heldout_repeats` random two-fold splits, seeded by `seed`, and is NaN unless `y` has two values.
+The bin arguments bin `a` and `b`; `y` is read by exact value. When rows repeat an entity, pass `groups=`, a column of entities,
+to keep its rows in one fold: otherwise a label shared within an entity carries over between the folds, and
+coverage can't see that.
+
+## Two samples: KL divergence and cross-entropy
+
+```python
+kl = vt.KLDivergence(estimator="plugin")
+kl.measure(counts=[[3, 1], [1, 3]]).value                    # log2(3)/2 bits; rows are cells, columns (P, Q)
+kl.measure(df_ref["x"].values, df_new["x"].values).value
+vt.KLDivergence(estimator="jackknife", smoothing=0.5).measure(df_ref, df_new)   # joint, same columns
+vt.KLDivergence().measure(X_ref, X_new, axes_p=1, axes_q=1)  # a Var's features, paired by position
+
+vt.CrossEntropy(estimator="plugin").measure(counts=[[3, 1], [1, 3]]).value      # H(P) + D(P‖Q)
+```
+
+`KLDivergence` measures `D(P‖Q)` and `CrossEntropy` measures `H(P, Q) = −Σ P log2 Q`, in
+bits. They are built like `Entropy` and `MutualInformation`: the same `estimator` and bin
+parameters, and a `measure` that takes the samples (`data_p`, `data_q`, `axes_p`,
+`axes_q`) or `counts=` and returns a `Measure`. There is no `normalize`, since neither
+has an upper bound to divide by. Neither is symmetric, and both are `inf` when a cell has
+`p > 0` and `q = 0`, unless `smoothing` is positive.
+
+- **Smoothing:** a count added to each of **Q's** cells only, so a cell P occupies and Q
+  does not stays finite, while P stays the sample it is.
+- **Estimators:** `"miller_madow"` (the default; bias-corrected, can be slightly below
+  0, unsmoothed only), `"plugin"` or `"jackknife"`. `"chao_shen"` and `"nsb"` raise.
+- **One path:** `CrossEntropy` is `Entropy`'s H(P) on P's counts plus `KLDivergence`'s
+  D(P‖Q) on the same cells, so `H(P, Q) = H(P) + D(P‖Q)` holds exactly under every
+  estimator.
+- **Bins:** each feature pair is cut into one set of bins learned on the two samples
+  together, with the bin parameters as for `Entropy`. `NaN` is a cell of its own.
+- **Several features:** two DataFrames need the same columns, in any order; two Vars
+  along axes need as many features. Each pair is binned on its own, and the pairs are
+  combined into joint cells.
+- **`Measure`:** `n_rows` is P's rows, `coverage` Q's, and `n_bins` the pooled bins.
+- **`counts=`:** shape `(x, 2)`, column 0 P's counts and column 1 Q's; `n_inbound_bins=` as above,
+  reported as `Measure.n_inbound_bins`.
+- **The bins themselves:** `vt.pooled_digits(a, b)` returns the shared digitization (`ids`, `a`'s
+  rows then `b`'s, `n_bins`, `n_inbound_bins`, `log2_widths`).
+
+The `iv` that `GroupEntropyGapSelector` reports is `D(T‖B) + D(B‖T)` with
+smoothing 0.5, in bits.
+
+## Feature selectors
+
+Three feature selectors are available. Each accepts **either** a raw `Var`
+(with axis arguments) **or** a `DataFrame` (with column names); the form is
+chosen by the type of the first argument. While they run they draw a progress
+bar on stderr; `vt.set_show_progress(False)` turns the bars off for the whole
+process (`vt.is_progress_shown()` reads the setting).
+
+```python
+sel = vt.MinEntropySelector()
+sel.select(df, x_columns=["f1","f2"], y_columns=["y"])   # DataFrame form
+sel.select(X, feature_axes=[0], y=y, y_axes=[0])         # Var form
+sel.scores
+
+vt.MaxMutualInformationSelector().select(df, x_columns=[...], y_columns=[...])
+vt.MaxMutualInformationSelector(scoring="crossfit").select(df, y_columns=["y"],
+                                                          groups=card_ids)   # must also hold on unseen entities
+# MaxMutualInformationSelector(min_normalized_entropy=0.05, min_gain=1e-10,
+#                              estimator="miller_madow", adjust_for_chance=False,
+#                              penalty="none", false_pick_rate=0.05,
+#                              merge_against_target=True, min_group_rows=1, refinement="whole_feature",
+#                              max_bin_count=None,
+#                              target_bin_params=None, types=None, scales=None,
+#                              n_table_variables=0, scoring=None, min_coverage=0.99,
+#                              history_end=None, score_begin=None, score_end=inf,
+#                              missing="backoff", search="total", max_key_size=0,
+#                              min_relative_gain=0.05)
+#   history_end given -> history mode (entity key search, see below); otherwise cell mode
+# MinEntropySelector(min_normalized_entropy=0.05, use_mrmr_pruning=False, use_cond_entropy_pruning=False,
+#                    redundancy_threshold=0.05, filter_sample_fraction=1.0, estimator="plugin", max_bin_count=None,
+#                    merge_against_target=True, min_group_rows=1, target_bin_params=None): its "mi"
+#   relevance follows the binning -- with merge_against_target=True (default) it equals
+#   MutualInformation(merge_against_target=True).measure(y, x).value
+# max_bin_count / types / scales may be per-feature (a list, or a dict keyed by
+#   candidate position); then give the target its own parameters, keyed as Bin.params:
+vt.MaxMutualInformationSelector(max_bin_count=[50, 4], target_bin_params={"types": "discrete"})
+# GroupEntropyGapSelector(max_target_entropy, apply_unconditioned_filter=False, min_normalized_entropy=0.0,
+#                         estimator="plugin", max_bin_count=None)
+# false_pick_rate: how often a round may pick a feature carrying nothing beyond the picks (both
+#   modes); each pick is tested against the round redone ceil(1 / false_pick_rate) - 1 times
+#   (19 by default) on null copies: every candidate's codes shuffled within each group of the
+#   picks so far (whole entities at a time with select()'s groups, else rows; one shuffle for all
+#   the candidates of a null round, so correlated columns cost no power), scored as the
+#   round scored it; 1 selects without the test
+# scoring: "plugin" (in sample, less penalty) or "crossfit" (log-loss saved on the other fold of
+#   select()'s groups, else of the rows; history mode: of the key groups); "automatic" (None, the
+#   default) means "crossfit" in history mode and when select() has groups, else "plugin"; scores
+#   carry "null_gain" (what the search finds on data carrying nothing) and "gain_beyond_null"
+# min_coverage: whole-feature rounds, in-sample scoring: a candidate whose table with y and the picks
+#   has Good-Turing coverage below it is out of the round, and so is a null copy of the pick test (0 turns it
+#   off). groups makes the test fair when rows repeat
+#   an entity (under either scoring); with "crossfit" it also requires a gain on entities the
+#   counts did not come from. "crossfit" with refinement="single_cut" raises.
+# refinement: 'whole_feature' (a round picks a feature, split by all its bins) or 'single_cut' (a round
+#   picks one label-aware cut of a feature; scores carry "threshold" or "left_values")
+# estimator / adjust_for_chance: how each gain I(X; y | picked) is estimated, as MutualInformation's
+#   (default "miller_madow", unadjusted: adjustment costs 5x per round); a step's "gain" is then MutualInformation's value given the picks
+# penalty: 'none', 'aic', 'bic' on the table's degrees of freedom (see the C++ docs, api/info_theory.md)
+vt.GroupEntropyGapSelector(0.5).select(df, target_values=[1], baseline_values=[0],
+                                       x_columns=[...], y_columns=[...])
+```
+
+All three return the selected features (column names for the `DataFrame` form, indices
+for the `Var` form), best first, up to `k`.
+`sel.scores` holds the last call's per-feature detail as a vector of maps:
+
+| Selector | `scores` keys |
+|----------|---------------|
+| `MinEntropySelector` | `"index"`, `"h_norm"`, plus `"mi"` when `y` is given |
+| `MaxMutualInformationSelector` | `"index"`, `"gain"`, `"cumulative_gain"` (per pick), plus `"p_value"`, `"null_gain"`, `"gain_beyond_null"` when `false_pick_rate < 1`, and `"coverage"`, `"n_bins"` of the step's table (whole-feature rounds, in-sample scoring), or `"threshold"` or `"left_values"` with `refinement="single_cut"` |
+| `GroupEntropyGapSelector` | `"index"`, `"h_target"`, `"h_baseline"`, `"gap"`, `"iv"`, `"rank_iv"`, `"rank_gap"` |
+
+`"index"` is always a position: along `feature_axes` for the `Var` form, or
+within the resolved `x_columns` for the `DataFrame` form.
+
+**Migration (breaking).** `MaxMutualInformationSelector`'s `min_heldout_gain` keyword is gone,
+and `scores` no longer has `"heldout_gain"`. It ranked candidates in sample and then tried the
+best ones held out; now the gain itself is cross-fitted:
+
+| Before | After |
+|---|---|
+| `MaxMutualInformationSelector(min_heldout_gain=g)` + `groups=` | `MaxMutualInformationSelector(min_gain=g, scoring="crossfit")` + `groups=` |
+
+`false_pick_rate` now defaults to `0.05` (was `0.01`), in both modes.
+
+## Entity keys and per-entity aggregates
+
+`MaxMutualInformationSelector` has a second mode, **history mode**: it finds
+the columns whose joint value identifies an entity (a client, a card) whose
+label carries over from past rows to future ones. Passing `history_end`
+selects it (`score_begin` is then required). `EntityAggregateRanker` then
+ranks per-entity aggregates by what they add beyond that label history. Both
+work on a `DataFrame` only. History rows have `time < history_end`; the
+scored rows have `score_begin <= time < score_end`.
+
+`y` holds class labels: numbers, finite on the history and scored rows, two
+classes or more. The key groups' label distributions get a
+Dirichlet-multinomial prior fitted to the history (beta-binomial for two
+classes).
+
+```python
+sel = vt.MaxMutualInformationSelector(history_end=history_end, score_begin=score_begin,
+                                      score_end=float("inf"), missing="backoff",
+                                      search="total", max_key_size=0, min_relative_gain=0.05)
+key = sel.select_key(df, ["card1", "addr1", "D1"], "isFraud", "TransactionDT",
+                 counter_columns=["D1"], counter_unit=86400.0)   # e.g. ["card1", "D1n", "addr1"]
+sel.scores                                                       # per select_key() step
+sel.entity_id_candidates     # single columns whose rho exceeds the key's: column, mi, coverage, rho
+sel.score(df, ["card1", "addr1", "D1n"], "isFraud", "TransactionDT", ["D1"], 86400.0)
+# read the frame once for many selectors (window layouts, searches):
+cols = vt.EntityKeyColumns(df, ["card1", "addr1", "D1n"], "isFraud", "TransactionDT", ["D1"], 86400.0)
+sel.select_key(cols); sel.score(cols, ["card1", "D1n"])    # cols.columns: the names, in the order given
+# binary y -> mi, coverage, rate_unseen, rate_clean, rate_positive, n_keys, n_states,
+#             prior_a, prior_b, rho
+# more classes -> mi, coverage, n_keys, n_states, rho,
+#                 rate_unseen (list: unseen rows' class rates), prior_alpha (list, per class)
+
+ranker = vt.EntityAggregateRanker(history_end, score_begin, score_end=float("inf"),
+                                  missing="backoff", min_relative_gain=0.05, max_key_size=0)
+r = ranker.rank_aggregates(df, key.to_list(), ["TransactionAmt", "C1"], "isFraud",
+                           "TransactionDT", ["D1"], 86400.0, row_mode="transductive")
+r["ranking"]   # per aggregate: name, column, agg, cmi, mi, cmi_unseen, cmi_miller_madow, n_bins
+r["picked"]    # greedy, non-redundant picks: name, cmi, total_mi
+key = ranker.select_with_aggregates(df, ["card1", "addr1", "D1"], ["TransactionAmt", "C1"], "isFraud",
+                                    "TransactionDT", ["D1"], 86400.0, top_k=10)
+ranker.scores  # per candidate key: score fields, columns, agg_gain, criterion = mi + agg_gain
+```
+
+The cell-mode parameters (`min_normalized_entropy` through `n_table_variables`) are not used
+in history mode, and the history ones not in cell mode; `penalty`,
+`false_pick_rate` and `scoring` serve both, as do `estimator` and `adjust_for_chance` under
+`scoring="plugin"`. In history mode, `scoring="crossfit"`
+(the default) cross-fits each key's score per entity; `"plugin"` cuts and
+measures it on every scored row, under `estimator`, less `penalty`. Every pick, under every
+`search` (the seed included), passes the `false_pick_rate` test, and its
+`scores` entry carries `"p_value"`, `"null_gain"` and `"gain_beyond_null"` when `false_pick_rate < 1`. Each mode's methods
+raise on a selector of the other mode.
+
+`counter_columns` add derived `"<name>n"` candidates (`floor(time /
+counter_unit) - round(value)`). `row_mode` is `"transductive"` (every row before
+`score_end`), `"history"` (history rows only) or `"online"` (per row, the
+entity's strictly earlier rows). `missing` is `"backoff"` (default: a missing key
+value takes the history of the rows agreeing on the present key columns),
+`"as_value"` (a group of its own) or `"unseen"`. `search` is `"total"` (default:
+the best pair by score, then the column that raises the score most),
+`"beyond_parts"` (each step must add information beyond the key's parts, so a
+segment shared with a part earns nothing) or `"beyond_parts_rho"`
+(`"beyond_parts"`, then a single column with a larger `rho` replaces the key).
+
+**Migration (breaking).** `vt.EntityKeySelector` no longer exists:
+
+| Before | After |
+|---|---|
+| `vt.EntityKeySelector(history_end=2, score_begin=2)` | `vt.MaxMutualInformationSelector(history_end=2, score_begin=2)` |
+| `sel.select(...)` | `sel.select_key(...)` (on a history-mode selector `select` raises) |
+| `sel.score(...)`, `sel.scores` | unchanged on the history-mode selector |
+| `sel.rank_aggregates(...)`, `sel.select_with_aggregates(...)` | the same calls on `vt.EntityAggregateRanker(history_end, score_begin, ...)` |

@@ -1,0 +1,42 @@
+﻿variate.CascadeBoostedTrees
+===========================
+
+.. currentmodule:: variate
+
+.. autoclass:: CascadeBoostedTrees
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~CascadeBoostedTrees.__init__
+      ~CascadeBoostedTrees.depth
+      ~CascadeBoostedTrees.fit
+      ~CascadeBoostedTrees.from_var
+      ~CascadeBoostedTrees.load
+      ~CascadeBoostedTrees.predict_proba
+      ~CascadeBoostedTrees.predict_raw
+      ~CascadeBoostedTrees.save
+      ~CascadeBoostedTrees.stage
+      ~CascadeBoostedTrees.to_var
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~CascadeBoostedTrees.decision_ths
+      ~CascadeBoostedTrees.gate_by
+      ~CascadeBoostedTrees.gate_values
+      ~CascadeBoostedTrees.gates
+      ~CascadeBoostedTrees.n_stages
+      ~CascadeBoostedTrees.stage_iterations
+   
+   

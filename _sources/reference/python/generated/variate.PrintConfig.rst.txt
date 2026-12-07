@@ -1,0 +1,22 @@
+﻿variate.PrintConfig
+===================
+
+.. currentmodule:: variate
+
+.. autoclass:: PrintConfig
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~PrintConfig.__init__
+   
+   
+
+   
+   
+   

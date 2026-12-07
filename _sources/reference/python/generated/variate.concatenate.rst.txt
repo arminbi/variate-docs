@@ -1,0 +1,6 @@
+﻿variate.concatenate
+===================
+
+.. currentmodule:: variate
+
+.. autofunction:: concatenate

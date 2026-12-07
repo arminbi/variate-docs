@@ -1,0 +1,115 @@
+# variate (Python) — Overview
+
+The Python package is a Cython binding (`c++/src/cython/variate.pyx`,
+declarations in `variate_def.pxd`) over the C++ `variate` library.
+Every value — number, string, list, dict, or N-dimensional array — is
+represented in Python as a single wrapper type, `Var`, mirroring the C++
+`var` dynamic variant.
+
+For the full API (types, indexing, arithmetic, aggregation, DataFrame,
+info theory, etc.) see the [module map](modules.md) — this page is just
+enough to get building and writing your first script.
+
+New to variate? Start with the [quickstart](quickstart.md), then the
+examples: [NumPy, pandas, Polars and friends](examples/interop.md),
+[values and arrays](examples/arrays_and_values.md),
+[tables](examples/tables.md),
+[entropy, mutual information and feature selection](examples/information_theory.md),
+[gradient-boosted trees](examples/models.md) and
+[one project end to end](examples/end_to_end.md).
+
+## Install
+
+```bash
+pip install variate
+uv add variate            # or: uv pip install variate
+```
+
+The import name matches the distribution name:
+
+```python
+import variate
+```
+
+Installing variate also installs NumPy, its only dependency. variate's file readers and writers
+use the Arrow / Parquet C++ libraries, and a wheel contains its own copy of them, kept private
+to the module: it needs no pyarrow, and works beside any pyarrow you install, whatever the import
+order.
+
+The sections below are for **building from source** — local development, or a
+platform/interpreter without a prebuilt wheel (from a checkout of the repository: no
+source distribution is published, so `pip` never builds variate itself).
+
+## Prerequisites
+
+| Requirement | Version |
+|---|---|
+| Python | 3.11+ |
+| Cython | 3.0–3.2 (3.3 has a vectorcall regression) |
+| NumPy | 1.20+ |
+| C++ compiler | GCC 9+ or Clang 12+ with C++17 support, and C++20 for the Arrow-dependent sources (macOS: 13.3+) |
+
+Required: **Apache Arrow** (`brew install apache-arrow` / `apt install
+libarrow-dev libparquet-dev`, or `pip install pyarrow` for a from-source
+build) backs `load_csv`/`load_parquet`, `DataFrame`, the `info_theory`
+feature selectors and the tree models; `setup.py` stops if it cannot find
+it. Optional: **OpenMP** (`brew install libomp` / `apt install libomp-dev`)
+enables parallel operations. Both are auto-detected by `setup.py`; set
+`LIBOMP_PREFIX` to override the detected libomp location on macOS.
+
+## Build
+
+```bash
+cd c++
+python setup.py                        # produces lib/variate*.so
+export PYTHONPATH="$PWD/lib:$PYTHONPATH"
+python -c "import variate as vt; print(vt.Var(42).value())"   # 42
+```
+
+For an in-place build (the module next to `setup.py`, in `c++/`), name the
+command:
+```bash
+python setup.py build_ext --inplace
+```
+To clean build artefacts: `rm -rf build/ lib/` (the generated `variate.cpp` is under `build/`).
+
+Fast rebuilds: after `make lib-prod` (Arrow from `c++/.venv`'s pyarrow, or from
+`ARROW_PYTHON=<python>`'s, so the library shares the Arrow pyarrow loads; see
+[limitations](limitations.md#one-arrow-per-process-from-source-builds)), `setup.py`, run by
+that same Python, links the prod library in `lib/` and compiles only the Cython glue. Any other `lib/` — e.g. the ASAN
+debug build `make all` leaves there by default — is ignored (with a note on
+stderr) and the C++ sources are compiled instead, since an extension linked
+against it would fail to import.
+
+## Quick start
+
+```python
+import variate as vt
+import numpy as np
+
+x = vt.Var(42)                  # scalar
+v = vt.Var([1, 2, 3, 4, 5])     # vector
+t = vt.Var(np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]))  # tensor, from numpy
+
+t.sum(axis=0).to_numpy()        # [5. 7. 9.]
+t.T                              # transpose, shape [3, 2]
+
+mask = v > 2                     # element-wise comparison -> Var
+v[mask.to_list()]                # (see api/indexing.md for indexing details)
+```
+
+Two things worth knowing immediately:
+
+- **Comparisons return `Var`, not `bool`.** `a == b` gives a `Var`
+  (element-wise for collections); use `bool(result)` or `result.value()` to
+  get a native Python bool out of a scalar comparison. `bool()` of a
+  multi-element result raises (as in numpy) — use `.all()` / `.any()`.
+- **Copy semantics differ by constructor.** `Var(other_var)` deep-copies;
+  `Var.from_pyvar(other)` shares the underlying C++ `shared_ptr`. Plain
+  Python `a = b` is just a reference to the same `Var` object.
+
+See [`api/core.md`](api/core.md) for the full explanation, and the
+[module map](modules.md) for everything else: construction, indexing,
+arithmetic, math/aggregation, shape ops, sorting, collections, dtype
+optimization, NumPy interop, `Histogram`, `GroupBy`, `DataFrame`,
+information theory, and [known limitations](limitations.md).

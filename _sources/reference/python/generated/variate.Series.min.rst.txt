@@ -1,0 +1,6 @@
+﻿variate.Series.min
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.min

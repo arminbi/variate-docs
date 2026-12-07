@@ -1,0 +1,272 @@
+Var
+===
+
+.. currentmodule:: variate
+
+The dynamic value: a scalar, string, vector, N-dimensional tensor, map or set, with NumPy-style
+element-wise math, broadcasting and reductions.
+
+.. autosummary::
+   :toctree: generated/
+
+   Var
+
+Construction and conversion
+---------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   make_vector
+   make_tensor
+   make_map
+   make_uset
+   full
+   zeros
+   ones
+   linspace
+   concatenate
+   Var.from_pyvar
+   Var.copy
+   Var.value
+   Var.to_list
+   Var.to_dict
+   Var.to_set
+   Var.to_numpy
+   Var.to_tensor
+   Var.cast
+   Var.cast_inplace
+   Var.promote
+   Var.optimize_dtype
+   Var.optimize_dtype_elementwise
+   Var.optimize_dtype_single_element
+
+Type information
+----------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.type
+   Var.type_code
+   Var.dtype
+   Var.dtypes
+   Var.is_type_compatible
+   Var.is_null
+   Var.is_missing
+   Var.is_inf
+   Var.is_ninf
+   Var.is_nan
+   Var.is_bool
+   Var.is_int8
+   Var.is_int16
+   Var.is_int
+   Var.is_int64
+   Var.is_sizet
+   Var.is_float
+   Var.is_double
+   Var.is_string
+   Var.is_wstring
+   Var.is_string_type
+   Var.is_interval
+   Var.is_vector
+   Var.is_tensor
+   Var.is_tensorview
+   Var.is_tensor_like
+   Var.is_vector_tensor
+   Var.is_map
+   Var.is_uset
+   Var.is_collection
+   Var.is_arithmetic
+   Var.is_numeric
+   Var.is_finite
+   Var.is_extendedtypes
+
+Shape and layout
+----------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.len
+   Var.shape
+   Var.ndims
+   Var.count
+   Var.empty
+   Var.reshape
+   Var.transpose
+   Var.T
+   Var.reverse
+   Var.flatten
+   Var.reserve
+
+Indexing and selection
+----------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.take
+   Var.loc
+   Var.loc_assign
+   Var.contains
+   Var.contains_value
+   Var.find
+   Var.find_all
+   where
+   select
+
+Element-wise math
+-----------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.abs
+   Var.sign
+   Var.floor
+   Var.ceil
+   Var.round
+   Var.clip
+   Var.sqrt
+   Var.exp
+   Var.log
+   Var.log2
+   Var.log10
+   Var.power
+   Var.sin
+   Var.cos
+   Var.tan
+   Var.asin
+   Var.acos
+   Var.atan
+   Var.sinh
+   Var.cosh
+   Var.tanh
+   Var.sigmoid
+   Var.matmul
+   minimum
+   maximum
+   Var.inc
+   Var.dec
+   Var.apply
+   Var.map
+
+``exp``, ``log``, the trigonometric and hyperbolic functions and ``sigmoid`` use the math library by
+default; ``set_fast_transcendentals(True)`` switches float64 tensors to vector kernels, whose
+answers differ from the default ones in the last digits.
+
+.. autosummary::
+   :toctree: generated/
+
+   set_fast_transcendentals
+   is_fast_transcendentals_enabled
+
+Comparisons and logic
+---------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.less
+   Var.less_equal
+   Var.greater
+   Var.greater_equal
+   Var.equal
+   Var.not_equal
+   Var.is_close
+   Var.logical_not
+   Var.any
+   Var.all
+   Var.any_nested
+   Var.all_nested
+
+Reductions and statistics
+-------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.sum
+   Var.prod
+   Var.min
+   Var.max
+   Var.mean
+   Var.std
+   Var.variance
+   Var.median
+   Var.mode
+   Var.skewness
+   Var.kurtosis
+   Var.quantile
+   Var.quantile_edges
+   Var.nth_element
+   Var.nth_element_inplace
+   Var.rank
+   Var.rank_inplace
+   Var.covariance
+   Var.correlation
+   Var.cov
+   Var.corrcoef
+   Var.chi2_survival
+   Var.chi2_test
+
+Sorting, searching and distinct values
+--------------------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   searchsorted
+   Var.sort
+   Var.sort_inplace
+   Var.argsort
+   Var.is_sorted
+   Var.partition
+   Var.shuffle
+   Var.unique
+   Var.nunique
+   Var.value_counts
+
+Cumulative
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.cumsum
+   Var.cumsum_inplace
+   Var.cumprod
+   Var.cumprod_inplace
+   Var.cummax
+   Var.cummax_inplace
+   Var.cummin
+   Var.cummin_inplace
+   Var.diff
+
+Missing values and replacement
+------------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.fillna
+   Var.replace
+
+Containers (vectors, maps and sets)
+-----------------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Var.append
+   Var.extend
+   Var.add
+   Var.remove
+   Var.pop
+   Var.popleft
+   Var.keys
+   Var.values
+   Var.items
+   Var.apply_map_key
+   Var.map_map_key

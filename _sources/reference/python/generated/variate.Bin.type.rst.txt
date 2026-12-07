@@ -1,0 +1,6 @@
+﻿variate.Bin.type
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.type

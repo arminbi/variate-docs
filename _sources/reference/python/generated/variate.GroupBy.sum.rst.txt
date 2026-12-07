@@ -1,0 +1,6 @@
+﻿variate.GroupBy.sum
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: GroupBy.sum

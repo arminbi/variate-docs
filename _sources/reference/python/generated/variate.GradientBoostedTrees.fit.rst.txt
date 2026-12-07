@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.fit
+================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.fit

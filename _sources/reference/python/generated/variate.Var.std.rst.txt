@@ -1,0 +1,6 @@
+﻿variate.Var.std
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.std

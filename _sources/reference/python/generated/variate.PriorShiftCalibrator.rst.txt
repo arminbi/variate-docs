@@ -1,0 +1,35 @@
+﻿variate.PriorShiftCalibrator
+============================
+
+.. currentmodule:: variate
+
+.. autoclass:: PriorShiftCalibrator
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~PriorShiftCalibrator.__init__
+      ~PriorShiftCalibrator.estimate_prior
+      ~PriorShiftCalibrator.fit
+      ~PriorShiftCalibrator.predict_proba
+      ~PriorShiftCalibrator.set_prior
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~PriorShiftCalibrator.base
+      ~PriorShiftCalibrator.name
+      ~PriorShiftCalibrator.prior
+      ~PriorShiftCalibrator.prior_ref
+   
+   

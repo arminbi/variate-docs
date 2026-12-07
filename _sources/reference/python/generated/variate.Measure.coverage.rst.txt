@@ -1,0 +1,6 @@
+﻿variate.Measure.coverage
+========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Measure.coverage

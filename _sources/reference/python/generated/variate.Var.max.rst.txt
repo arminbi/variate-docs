@@ -1,0 +1,6 @@
+﻿variate.Var.max
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.max

@@ -1,0 +1,6 @@
+﻿variate.Var.is\_inf
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_inf

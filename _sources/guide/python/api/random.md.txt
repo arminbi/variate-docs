@@ -1,0 +1,52 @@
+# Random
+
+`Random(seed=None)` wraps the C++ `DefaultRNG`; with no seed it is
+seeded from the clock. Every sampler returns a scalar `Var` when `shape` is
+`None`, else a tensor of that shape (an int or a sequence of ints).
+
+```python
+import variate as vt
+
+r = vt.Random(42)
+r.seed(42)                       # same state as Random(42)
+r.integers(0, 10)                # one int in [0, 10)
+r.integers(0, 10, [2, 3])        # 2x3 int tensor
+r.random(100)                    # floats in [0, 1)
+r.uniform(-1.0, 1.0, 100)
+r.normal(0.0, 1.0, 100)
+r.exponential(2.0, 100)          # rate 2
+r.gamma(2.0, 1.0, 100)           # shape alpha, scale beta
+r.bernoulli(0.3, 100)            # bools, True with probability 0.3
+
+r.permutation(10)                # random permutation of 0..9
+r.permutation(x, axis=0)         # shuffled copy of x (all elements, an axis, or a list of axes)
+r.shuffle(x)                     # in place, same axis options
+r.choice(x, 20)                  # 20 draws from x along axis 0 (rows if N-D), with replacement
+r.choice(x, 5, with_replacement=False)
+train, test = r.stratified_split(labels, 0.2)   # ascending index Vars, class proportions kept
+```
+
+Bootstrap resample with `take`:
+
+```python
+idx = vt.Random(b).integers(0, len(y), len(y))
+yb, mb = y.take(idx), scores.take(idx)
+```
+
+**Parameter checks.** As in numpy, invalid parameters raise `ValueError`:
+`integers` with `low >= high`, `bernoulli` with `p` outside `[0, 1]`, `uniform`
+with `high < low`, `normal` with `std < 0`, `exponential`/`gamma` with a
+non-positive parameter, `permutation` of a negative int. A seed outside
+`[0, 2**32)` raises `OverflowError`; `stratified_split` with `test_fraction`
+outside `(0, 1)` raises `RuntimeError`.
+
+**Reproducibility.** A seed gives the same numbers on every platform. The
+draws use the library's own algorithms, not the C++ standard library's, whose
+algorithms differ between libc++ (macOS) and libstdc++ (Linux). Integers,
+permutations, shuffles, choices and splits match bit for bit. Floats (uniform,
+normal, exponential, gamma) match up to the last bit of the platform's `log` /
+`sqrt` / `pow`. A seed also gives the same numbers at **any thread count**: draws
+of up to `PARALLEL_THRESHOLD` (10000) elements come from one serial stream, and
+larger draws are cut into fixed blocks of 2048 elements, each filled from its
+own stream seeded from the seed, the count of such draws so far and the
+block's index, whichever thread fills it.

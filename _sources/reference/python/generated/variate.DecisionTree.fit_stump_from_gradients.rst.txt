@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.fit\_stump\_from\_gradients
+================================================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.fit_stump_from_gradients

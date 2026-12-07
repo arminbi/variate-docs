@@ -1,0 +1,6 @@
+﻿variate.DataFrame.clone
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.clone

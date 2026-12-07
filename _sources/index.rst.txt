@@ -1,0 +1,22 @@
+variate
+===========
+
+variate is a Python library for dynamically typed values and N-dimensional tensors with NumPy
+semantics, with tables, information-theoretic feature selection and gradient-boosted trees built
+on top. It runs on a compiled C++ core.
+
+New here? Install with ``pip install variate`` and follow the
+:doc:`Python quickstart </guide/python/quickstart>`, then the examples: moving data to and from
+NumPy, pandas, Polars and matplotlib, tables, information theory, models, and one end-to-end
+project.
+
+- :doc:`User guide </user_guide/index>` -- what the library is and how its parts fit together.
+- :doc:`Python API reference </reference/python/index>` -- every public class, method and
+  function of the ``variate`` Python module.
+
+.. toctree::
+   :maxdepth: 1
+   :hidden:
+
+   User guide </user_guide/index>
+   Python API </reference/python/index>

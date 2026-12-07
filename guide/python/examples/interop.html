@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Working with NumPy, pandas, Polars and friends &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/examples/interop';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Values and arrays" href="arrays_and_values.html" />
+    <link rel="prev" title="Quickstart" href="../quickstart.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../limitations.html">Limitations and Notes</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Working with NumPy, pandas, Polars and friends</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="working-with-numpy-pandas-polars-and-friends">
+<h1>Working with NumPy, pandas, Polars and friends<a class="headerlink" href="#working-with-numpy-pandas-polars-and-friends" title="Link to this heading">#</a></h1>
+<p>variate reads from and writes to the usual Python data tools. This page moves data both ways
+between variate and NumPy, pandas, Polars, Parquet and CSV files, matplotlib, scikit-learn and
+plain Python, and shows what survives each trip: the dtype, missing values and strings.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>numpy<span class="w"> </span>pandas<span class="w"> </span>polars<span class="w"> </span>pyarrow<span class="w"> </span>matplotlib<span class="w"> </span>scikit-learn
+</pre></div>
+</div>
+<section id="numpy-arrays-in-numpy-arrays-out">
+<h2>NumPy arrays in, NumPy arrays out<a class="headerlink" href="#numpy-arrays-in-numpy-arrays-out" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">vt.Var(array)</span></code> copies a NumPy array into a variate tensor, and <code class="docutils literal notranslate"><span class="pre">Var.to_numpy()</span></code> copies it back.
+A numeric array is stored in compact storage: one flat buffer of a single machine type, like a
+NumPy array (see <a class="reference internal" href="../api/core.html"><span class="std std-doc">Var</span></a>).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">variate</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">3.25</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">dtype</span><span class="p">(),</span> <span class="n">f</span><span class="o">.</span><span class="n">shape</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>     <span class="c1"># tensor double [3]</span>
+
+<span class="n">i</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">i</span><span class="o">.</span><span class="n">dtype</span><span class="p">(),</span> <span class="n">i</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>            <span class="c1"># int int32</span>
+
+<span class="n">b</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">dtype</span><span class="p">(),</span> <span class="n">b</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>                  <span class="c1"># bool [ True False  True]</span>
+
+<span class="n">m</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">6.0</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">shape</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span> <span class="n">m</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>         <span class="c1"># [2, 3] [3.0, 5.0, 7.0]</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">m</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()))</span>
+<span class="c1"># array([[0., 1., 2.],</span>
+<span class="c1">#        [3., 4., 5.]])</span>
+</pre></div>
+</div>
+<p>The dtype comes back as it went in: variate’s <code class="docutils literal notranslate"><span class="pre">int</span></code> is NumPy’s <code class="docutils literal notranslate"><span class="pre">int32</span></code>, <code class="docutils literal notranslate"><span class="pre">double</span></code> is <code class="docutils literal notranslate"><span class="pre">float64</span></code>.</p>
+</section>
+<section id="nan-and-none">
+<h2>NaN and None<a class="headerlink" href="#nan-and-none" title="Link to this heading">#</a></h2>
+<p>variate has two missing markers: null (Python <code class="docutils literal notranslate"><span class="pre">None</span></code>) and NaN. They are different values, but
+<code class="docutils literal notranslate"><span class="pre">skip_null=True</span></code> in a reduction skips both. NumPy has no null, so <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> writes NaN for it.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">x</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>                    <span class="c1"># nan</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">skip_null</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>      <span class="c1"># 4.5</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>               <span class="c1"># [1.5 nan 3. ]</span>
+
+<span class="n">y</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span><span class="o">.</span><span class="n">to_tensor</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>                <span class="c1"># [1, None, 3]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>               <span class="c1"># [ 1. nan  3.]</span>
+</pre></div>
+</div>
+<p>An integer tensor with a null comes back as <code class="docutils literal notranslate"><span class="pre">float64</span></code> with NaN, as pandas does with a classic
+integer column.</p>
+</section>
+<section id="strings">
+<h2>Strings<a class="headerlink" href="#strings" title="Link to this heading">#</a></h2>
+<p>A NumPy string array becomes a string tensor. It comes back as a <code class="docutils literal notranslate"><span class="pre">&lt;U</span></code> array, or as an <code class="docutils literal notranslate"><span class="pre">object</span></code>
+array when it holds <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">s</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s2">"red"</span><span class="p">,</span> <span class="s2">"green"</span><span class="p">,</span> <span class="s2">"blue"</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">dtype</span><span class="p">(),</span> <span class="n">s</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>          <span class="c1"># string &lt;U5</span>
+
+<span class="n">s2</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s2">"a"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">object</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">s2</span><span class="o">.</span><span class="n">dtype</span><span class="p">(),</span> <span class="nb">repr</span><span class="p">(</span><span class="n">s2</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()))</span>        <span class="c1"># string array(['a', None, 'c'], dtype=object)</span>
+</pre></div>
+</div>
+</section>
+<section id="numpy-functions-on-variate-results">
+<h2>NumPy functions on variate results<a class="headerlink" href="#numpy-functions-on-variate-results" title="Link to this heading">#</a></h2>
+<p>NumPy functions accept a <code class="docutils literal notranslate"><span class="pre">Var</span></code> (or a <code class="docutils literal notranslate"><span class="pre">Series</span></code>) directly: they run on its <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> array and
+return what NumPy returns, an <code class="docutils literal notranslate"><span class="pre">ndarray</span></code> or a NumPy scalar. <code class="docutils literal notranslate"><span class="pre">np.asarray(var)</span></code> gives that array.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">,</span> <span class="mf">9.0</span><span class="p">,</span> <span class="mf">16.0</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">t</span><span class="p">))</span>                  <span class="c1"># [1. 2. 3. 4.]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">percentile</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="mi">50</span><span class="p">))</span>        <span class="c1"># 6.5</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">t</span><span class="p">),</span> <span class="n">t</span><span class="o">.</span><span class="n">median</span><span class="p">())</span>    <span class="c1"># 6.5 6.5</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t</span><span class="p">))</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>   <span class="c1"># ndarray float64</span>
+</pre></div>
+</div>
+<p>Scalar results format and round like Python numbers: <code class="docutils literal notranslate"><span class="pre">f&quot;{t.mean():.2f}&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">round(t.mean(),</span> <span class="pre">1)</span></code>
+both work.</p>
+</section>
+<section id="pandas">
+<h2>pandas<a class="headerlink" href="#pandas" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">vt.DataFrame.from_pandas</span></code> and <code class="docutils literal notranslate"><span class="pre">DataFrame.to_pandas</span></code> convert a whole table;
+<code class="docutils literal notranslate"><span class="pre">vt.Series.from_pandas</span></code> and <code class="docutils literal notranslate"><span class="pre">Series.to_pandas</span></code> convert one column. The pandas index is dropped.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+
+<span class="n">pdf</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+    <span class="s2">"city"</span><span class="p">:</span>  <span class="p">[</span><span class="s2">"Paris"</span><span class="p">,</span> <span class="s2">"Lyon"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"Paris"</span><span class="p">],</span>
+    <span class="s2">"price"</span><span class="p">:</span> <span class="p">[</span><span class="mf">10.5</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="mf">7.25</span><span class="p">,</span> <span class="mf">12.0</span><span class="p">],</span>
+    <span class="s2">"qty"</span><span class="p">:</span>   <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
+    <span class="s2">"paid"</span><span class="p">:</span>  <span class="p">[</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">],</span>
+    <span class="s2">"n"</span><span class="p">:</span>     <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"Int64"</span><span class="p">),</span>
+<span class="p">})</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="o">.</span><span class="n">from_pandas</span><span class="p">(</span><span class="n">pdf</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+<span class="c1"># +---------+-------+-----+-------+------+</span>
+<span class="c1"># | city    | price | qty | paid  | n    |</span>
+<span class="c1"># +---------+-------+-----+-------+------+</span>
+<span class="c1"># | "Paris" | 10.5  | 3   | true  | 1    |</span>
+<span class="c1"># | "Lyon"  | nan   | 1   | false | null |</span>
+<span class="c1"># | null    | 7.25  | 4   | true  | 3    |</span>
+<span class="c1"># | "Paris" | 12    | 2   | true  | 4    |</span>
+<span class="c1"># +---------+-------+-----+-------+------+</span>
+<span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">df</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">dtype</span><span class="p">(),</span> <span class="n">df</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>
+<span class="c1"># city string ['Paris', 'Lyon', None, 'Paris']</span>
+<span class="c1"># price double [10.5, nan, 7.25, 12.0]</span>
+<span class="c1"># qty int64 [3, 1, 4, 2]</span>
+<span class="c1"># paid bool [True, False, True, True]</span>
+<span class="c1"># n int64 [1, None, 3, 4]</span>
+</pre></div>
+</div>
+<p>A float column keeps NaN. In any other column every missing marker (<code class="docutils literal notranslate"><span class="pre">None</span></code>, <code class="docutils literal notranslate"><span class="pre">pd.NA</span></code>, <code class="docutils literal notranslate"><span class="pre">NaN</span></code>)
+becomes null, so the nullable <code class="docutils literal notranslate"><span class="pre">Int64</span></code> column stays integer in variate.</p>
+<p>Going back, each column passes through <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">back</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">back</span><span class="o">.</span><span class="n">dtypes</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>
+<span class="c1"># {'city': &lt;StringDtype(na_value=nan)&gt;, 'price': dtype('float64'), 'qty': dtype('int64'),</span>
+<span class="c1">#  'paid': dtype('bool'), 'n': dtype('float64')}</span>
+<span class="nb">print</span><span class="p">({</span><span class="n">c</span><span class="p">:</span> <span class="n">pdf</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">back</span><span class="p">[</span><span class="n">c</span><span class="p">])</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">pdf</span><span class="o">.</span><span class="n">columns</span><span class="p">})</span>
+<span class="c1"># {'city': True, 'price': True, 'qty': True, 'paid': True, 'n': False}</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">back</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>          <span class="c1"># [1.0, nan, 3.0, 4.0]</span>
+</pre></div>
+</div>
+<p>Strings, floats, integers and booleans round-trip exactly. An integer column with nulls comes
+back as <code class="docutils literal notranslate"><span class="pre">float64</span></code> with NaN, since <code class="docutils literal notranslate"><span class="pre">to_pandas</span></code> does not build pandas’ nullable dtypes.</p>
+<p>One column at a time:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">city</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Series</span><span class="o">.</span><span class="n">from_pandas</span><span class="p">(</span><span class="n">pdf</span><span class="p">[</span><span class="s2">"city"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">city</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">city</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>              <span class="c1"># city ['Paris', 'Lyon', None, 'Paris']</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">city</span><span class="o">.</span><span class="n">value_counts</span><span class="p">(</span><span class="n">skip_null</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"Paris"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"Lyon"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>   <span class="c1"># True</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">city</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>              <span class="c1"># ['Paris', 'Lyon', nan, 'Paris']</span>
+</pre></div>
+</div>
+</section>
+<section id="polars">
+<h2>Polars<a class="headerlink" href="#polars" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">vt.DataFrame.from_polars</span></code> / <code class="docutils literal notranslate"><span class="pre">to_polars</span></code> and <code class="docutils literal notranslate"><span class="pre">vt.Series.from_polars</span></code> / <code class="docutils literal notranslate"><span class="pre">to_polars</span></code> work the
+same way.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+
+<span class="n">q</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+    <span class="s2">"city"</span><span class="p">:</span>  <span class="p">[</span><span class="s2">"Paris"</span><span class="p">,</span> <span class="s2">"Lyon"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"Paris"</span><span class="p">],</span>
+    <span class="s2">"price"</span><span class="p">:</span> <span class="p">[</span><span class="mf">10.5</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mf">7.25</span><span class="p">,</span> <span class="mf">12.0</span><span class="p">],</span>
+    <span class="s2">"qty"</span><span class="p">:</span>   <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span>
+<span class="p">})</span>
+<span class="n">dq</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="o">.</span><span class="n">from_polars</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">dq</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">dq</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">dtype</span><span class="p">(),</span> <span class="n">dq</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>
+<span class="c1"># city string ['Paris', 'Lyon', None, 'Paris']</span>
+<span class="c1"># price double [10.5, nan, 7.25, 12.0]</span>
+<span class="c1"># qty int64 [3, None, 4, 2]</span>
+
+<span class="n">qb</span> <span class="o">=</span> <span class="n">dq</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">qb</span><span class="o">.</span><span class="n">schema</span><span class="p">)</span>
+<span class="c1"># Schema({'city': String, 'price': Float64, 'qty': Float64})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">qb</span><span class="p">[</span><span class="s2">"price"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span> <span class="n">qb</span><span class="p">[</span><span class="s2">"price"</span><span class="p">]</span><span class="o">.</span><span class="n">null_count</span><span class="p">())</span>   <span class="c1"># [10.5, nan, 7.25, 12.0] 0</span>
+</pre></div>
+</div>
+<p>A Polars null in a float column arrives as NaN. A null in an integer or string column arrives as
+variate null. Going back, <code class="docutils literal notranslate"><span class="pre">to_polars</span></code> writes NaN, not a Polars null, so <code class="docutils literal notranslate"><span class="pre">qty</span></code> (integers with a
+null) returns as <code class="docutils literal notranslate"><span class="pre">Float64</span></code>.</p>
+</section>
+<section id="parquet-and-csv-files">
+<h2>Parquet and CSV files<a class="headerlink" href="#parquet-and-csv-files" title="Link to this heading">#</a></h2>
+<p>Write a file with pandas, read it with <code class="docutils literal notranslate"><span class="pre">vt.DataFrame.read_parquet</span></code> or <code class="docutils literal notranslate"><span class="pre">vt.DataFrame.read_csv</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pdf</span><span class="o">.</span><span class="n">to_parquet</span><span class="p">(</span><span class="s2">"shop.parquet"</span><span class="p">)</span>
+<span class="n">pdf</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">"shop.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">from_parquet</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="s2">"shop.parquet"</span><span class="p">)</span>
+<span class="n">from_csv</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"shop.csv"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">from_parquet</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">from_parquet</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">dtype</span><span class="p">(),</span> <span class="n">from_parquet</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>
+<span class="c1"># city string ['Paris', 'Lyon', None, 'Paris']</span>
+<span class="c1"># price double [10.5, None, 7.25, 12.0]</span>
+<span class="c1"># qty int8 [3, 1, 4, 2]</span>
+<span class="c1"># paid bool [True, False, True, True]</span>
+<span class="c1"># n int64 [1, None, 3, 4]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">from_csv</span><span class="p">[</span><span class="s2">"price"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span> <span class="n">from_csv</span><span class="p">[</span><span class="s2">"n"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span>
+<span class="c1"># [10.5, None, 7.25, 12.0] [1, None, 3, 4]</span>
+</pre></div>
+</div>
+<p>A missing value in a file (a Parquet null, an empty CSV cell) loads as null, also in a float
+column, where <code class="docutils literal notranslate"><span class="pre">from_pandas</span></code> kept NaN. Integer columns load in the smallest integer type that holds
+their values (<code class="docutils literal notranslate"><span class="pre">qty</span></code> is <code class="docutils literal notranslate"><span class="pre">int8</span></code> here). CSV column types are inferred from the text; here the CSV
+file loads the same values as the Parquet one.</p>
+<p>The other way, <code class="docutils literal notranslate"><span class="pre">DataFrame.save_parquet</span></code> and <code class="docutils literal notranslate"><span class="pre">DataFrame.save_csv</span></code> write files that Polars and
+pandas read (pyarrow and <code class="docutils literal notranslate"><span class="pre">pandas.read_parquet</span></code> read them too, except in a variate built from
+source against a second, system copy of Arrow: see <a class="reference internal" href="../limitations.html"><span class="std std-doc">limitations</span></a>):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">out</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">]],</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"k"</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">])</span>
+<span class="n">out</span><span class="o">.</span><span class="n">save_parquet</span><span class="p">(</span><span class="s2">"out.parquet"</span><span class="p">)</span>
+<span class="n">out</span><span class="o">.</span><span class="n">save_csv</span><span class="p">(</span><span class="s2">"out.csv"</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="s2">"out.parquet"</span><span class="p">))</span>
+<span class="c1"># ┌──────┬─────┬──────┐</span>
+<span class="c1"># │ x    ┆ k   ┆ s    │</span>
+<span class="c1"># │ ---  ┆ --- ┆ ---  │</span>
+<span class="c1"># │ f64  ┆ i64 ┆ str  │</span>
+<span class="c1"># ╞══════╪═════╪══════╡</span>
+<span class="c1"># │ 0.1  ┆ 1   ┆ a    │</span>
+<span class="c1"># │ 0.2  ┆ 2   ┆ null │</span>
+<span class="c1"># │ null ┆ 3   ┆ c    │</span>
+<span class="c1"># └──────┴─────┴──────┘</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="s2">"out.csv"</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>
+<span class="c1"># "x","k","s"</span>
+<span class="c1"># 0.1,1,"a"</span>
+<span class="c1"># 0.2,2,</span>
+<span class="c1"># ,3,"c"</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">"out.csv"</span><span class="p">))</span>
+<span class="c1">#      x  k    s</span>
+<span class="c1"># 0  0.1  1    a</span>
+<span class="c1"># 1  0.2  2  NaN</span>
+<span class="c1"># 2  NaN  3    c</span>
+</pre></div>
+</div>
+<p>variate’s nulls are written as Parquet nulls and as empty CSV cells.</p>
+<p><code class="docutils literal notranslate"><span class="pre">vt.load_parquet</span></code> and <code class="docutils literal notranslate"><span class="pre">vt.load_csv</span></code> read the same files into a <code class="docutils literal notranslate"><span class="pre">Var</span></code> map of column names and a
+2-D tensor instead of a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> (see <a class="reference internal" href="../api/io.html"><span class="std std-doc">I/O</span></a>).</p>
+</section>
+<section id="matplotlib">
+<h2>matplotlib<a class="headerlink" href="#matplotlib" title="Link to this heading">#</a></h2>
+<p>matplotlib takes NumPy arrays and lists, so convert with <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> or <code class="docutils literal notranslate"><span class="pre">to_list()</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span>
+<span class="n">matplotlib</span><span class="o">.</span><span class="n">use</span><span class="p">(</span><span class="s2">"Agg"</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">walk</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="mi">500</span><span class="p">))</span><span class="o">.</span><span class="n">cumsum</span><span class="p">()</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">()</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">walk</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">"step"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"position"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Random walk"</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"walk.png"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A bar chart of <code class="docutils literal notranslate"><span class="pre">Series.value_counts</span></code>, and a variate <code class="docutils literal notranslate"><span class="pre">Histogram</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">counts</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Series</span><span class="p">([</span><span class="s2">"b"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">,</span> <span class="s2">"b"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">])</span><span class="o">.</span><span class="n">value_counts</span><span class="p">()</span>
+<span class="n">labels</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="p">[</span><span class="n">counts</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">labels</span><span class="p">])</span>        <span class="c1"># ['a', 'b', 'c'] [2, 3, 1]</span>
+
+<span class="n">hist</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Histogram</span><span class="p">(</span><span class="n">types</span><span class="o">=</span><span class="s2">"continuous"</span><span class="p">,</span> <span class="n">scales</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">max_bin_count</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">heights</span> <span class="o">=</span> <span class="n">hist</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="mi">2000</span><span class="p">)),</span> <span class="n">return_numpy</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">bins</span> <span class="o">=</span> <span class="n">hist</span><span class="o">.</span><span class="n">bins</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>        <span class="c1"># one (low, high) pair per bin</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">bins</span><span class="p">),</span> <span class="n">bins</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">bins</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>        <span class="c1"># 17 -inf inf</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="p">(</span><span class="n">ax1</span><span class="p">,</span> <span class="n">ax2</span><span class="p">)</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">ax1</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="p">[</span><span class="n">counts</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">labels</span><span class="p">])</span>
+<span class="n">inner</span> <span class="o">=</span> <span class="n">bins</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>                 <span class="c1"># drop the two out-of-range bins</span>
+<span class="n">edges</span> <span class="o">=</span> <span class="p">[</span><span class="n">lo</span> <span class="k">for</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="ow">in</span> <span class="n">inner</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">inner</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]]</span>
+<span class="n">ax2</span><span class="o">.</span><span class="n">stairs</span><span class="p">(</span><span class="n">heights</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">edges</span><span class="p">,</span> <span class="n">fill</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"counts.png"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">fig</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="scikit-learn">
+<h2>scikit-learn<a class="headerlink" href="#scikit-learn" title="Link to this heading">#</a></h2>
+<p>scikit-learn takes NumPy arrays: build the feature matrix from the columns’ <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.linear_model</span><span class="w"> </span><span class="kn">import</span> <span class="n">LogisticRegression</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">mutual_info_score</span>
+
+<span class="n">n</span> <span class="o">=</span> <span class="mi">1000</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<span class="n">color</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="s2">"red"</span><span class="p">,</span> <span class="s2">"green"</span><span class="p">,</span> <span class="s2">"blue"</span><span class="p">])[</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">n</span><span class="p">)]</span>
+<span class="n">target</span> <span class="o">=</span> <span class="p">((</span><span class="n">a</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span> <span class="o">%</span> <span class="mi">4</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span>
+<span class="n">data</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">color</span><span class="p">,</span> <span class="n">target</span><span class="p">],</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"color"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">])</span>
+
+<span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">data</span><span class="p">[</span><span class="s2">"a"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">data</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"red"</span><span class="p">])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">LogisticRegression</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"y"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"y"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()),</span> <span class="mi">3</span><span class="p">))</span>   <span class="c1"># 0.744</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">sklearn.metrics.mutual_info_score</span></code> is the plug-in estimate on the exact categories, in nats.
+variate’s <code class="docutils literal notranslate"><span class="pre">MutualInformation</span></code> defaults to a bias-corrected estimator and reports only information
+beyond chance, in bits (see <a class="reference internal" href="../api/info_theory.html"><span class="std std-doc">Information theory</span></a>). To get the same number,
+choose the plug-in estimator, turn the chance adjustment off, give one bin per distinct value, and
+multiply by ln 2:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+
+<span class="n">plain</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">(</span><span class="n">estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">,</span> <span class="n">adjust_for_chance</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                             <span class="n">types</span><span class="o">=</span><span class="s2">"discrete"</span><span class="p">,</span> <span class="n">scales</span><span class="o">=</span><span class="s2">"singleton"</span><span class="p">,</span> <span class="n">max_bin_count</span><span class="o">=</span><span class="n">vt</span><span class="o">.</span><span class="n">UNCAPPED</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"a"</span><span class="p">,</span> <span class="s2">"color"</span><span class="p">]:</span>
+    <span class="n">bits</span> <span class="o">=</span> <span class="n">plain</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"y"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">value</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">col</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">bits</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="mi">6</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">mutual_info_score</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span> <span class="n">target</span><span class="p">),</span> <span class="mi">6</span><span class="p">))</span>
+<span class="c1"># a 0.354452 0.354452</span>
+<span class="c1"># color 0.000209 0.000209</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">MutualInformation</span><span class="p">()</span><span class="o">.</span><span class="n">measure</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"color"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"y"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>   <span class="c1"># 0.0</span>
+</pre></div>
+</div>
+<p>The last line is the default estimate: <code class="docutils literal notranslate"><span class="pre">color</span></code> is unrelated to <code class="docutils literal notranslate"><span class="pre">y</span></code>, and beyond chance it reads
+about 0.</p>
+</section>
+<section id="plain-python-and-json">
+<h2>Plain Python and JSON<a class="headerlink" href="#plain-python-and-json" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">to_list()</span></code> gives nested Python lists, <code class="docutils literal notranslate"><span class="pre">to_dict()</span></code> gives a dict for a map, and both feed
+<code class="docutils literal notranslate"><span class="pre">json.dumps</span></code> directly.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="n">v</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="kc">None</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">to_list</span><span class="p">()))</span>     <span class="c1"># [1, 2.5, 'a', None] [1, 2.5, "a", null]</span>
+
+<span class="n">cfg</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">({</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"shop"</span><span class="p">,</span> <span class="s2">"sizes"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]})</span>
+<span class="n">text</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>                           <span class="c1"># map {"name": "shop", "sizes": [1, 2, 3]}</span>
+<span class="n">again</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">again</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="o">==</span> <span class="n">cfg</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>         <span class="c1"># True</span>
+
+<span class="n">grid</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">Var</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">to_list</span><span class="p">()))</span>               <span class="c1"># [[0, 1, 2], [3, 4, 5]]</span>
+</pre></div>
+</div>
+<p>NaN has no JSON form: <code class="docutils literal notranslate"><span class="pre">json.dumps</span></code> writes it as <code class="docutils literal notranslate"><span class="pre">NaN</span></code>, which strict JSON readers reject. Use
+<code class="docutils literal notranslate"><span class="pre">None</span></code> for a missing value you want to send as JSON.</p>
+</section>
+<section id="what-converts-to-what">
+<h2>What converts to what<a class="headerlink" href="#what-converts-to-what" title="Link to this heading">#</a></h2>
+<p>Everything in this table was checked on this page or with the same build.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>From</p></th>
+<th class="head"><p>In variate</p></th>
+<th class="head"><p>Back</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>NumPy <code class="docutils literal notranslate"><span class="pre">float64</span></code> / <code class="docutils literal notranslate"><span class="pre">float32</span></code> / <code class="docutils literal notranslate"><span class="pre">int64</span></code> / <code class="docutils literal notranslate"><span class="pre">int32</span></code> / <code class="docutils literal notranslate"><span class="pre">bool</span></code> array</p></td>
+<td><p>tensor of <code class="docutils literal notranslate"><span class="pre">double</span></code> / <code class="docutils literal notranslate"><span class="pre">float</span></code> / <code class="docutils literal notranslate"><span class="pre">int64</span></code> / <code class="docutils literal notranslate"><span class="pre">int</span></code> / <code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
+<td><p>the same NumPy dtype (<code class="docutils literal notranslate"><span class="pre">to_numpy</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>NumPy <code class="docutils literal notranslate"><span class="pre">float64</span></code> array with NaN</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">double</span></code> tensor holding NaN</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">float64</span></code> with NaN</p></td>
+</tr>
+<tr class="row-even"><td><p>integer tensor holding null</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int64</span></code> tensor with null</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">float64</span></code> with NaN (<code class="docutils literal notranslate"><span class="pre">to_numpy</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>NumPy <code class="docutils literal notranslate"><span class="pre">&lt;U</span></code> string array</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code> tensor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&lt;U</span></code> array</p></td>
+</tr>
+<tr class="row-even"><td><p>NumPy <code class="docutils literal notranslate"><span class="pre">object</span></code> array of strings and <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code> tensor with null</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">object</span></code> array with <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>pandas <code class="docutils literal notranslate"><span class="pre">float64</span></code> column with NaN</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">double</span></code> column with NaN</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">float64</span></code> with NaN</p></td>
+</tr>
+<tr class="row-even"><td><p>pandas string column with <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">string</span></code> column with null</p></td>
+<td><p>pandas string column with NaN</p></td>
+</tr>
+<tr class="row-odd"><td><p>pandas <code class="docutils literal notranslate"><span class="pre">Int64</span></code> column with <code class="docutils literal notranslate"><span class="pre">pd.NA</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">int64</span></code> column with null</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">float64</span></code> with NaN</p></td>
+</tr>
+<tr class="row-even"><td><p>Polars <code class="docutils literal notranslate"><span class="pre">Float64</span></code> null</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">double</span></code> NaN</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Float64</span></code> NaN, not null</p></td>
+</tr>
+<tr class="row-odd"><td><p>Polars <code class="docutils literal notranslate"><span class="pre">Int64</span></code> / <code class="docutils literal notranslate"><span class="pre">String</span></code> null</p></td>
+<td><p>null</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Float64</span></code> NaN / <code class="docutils literal notranslate"><span class="pre">String</span></code> null</p></td>
+</tr>
+<tr class="row-even"><td><p>Parquet or CSV null / empty cell</p></td>
+<td><p>null (in every column type)</p></td>
+<td><p>Parquet null / empty CSV cell</p></td>
+</tr>
+<tr class="row-odd"><td><p>Python <code class="docutils literal notranslate"><span class="pre">list</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">vector</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">list</span></code> (<code class="docutils literal notranslate"><span class="pre">to_list</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>Python <code class="docutils literal notranslate"><span class="pre">dict</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">map</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dict</span></code> (<code class="docutils literal notranslate"><span class="pre">to_dict</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Python <code class="docutils literal notranslate"><span class="pre">set</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">unordered_set</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">set</span></code> (<code class="docutils literal notranslate"><span class="pre">to_set</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p>Python <code class="docutils literal notranslate"><span class="pre">tuple</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TypeError</span></code>: convert to a list first</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="next-steps">
+<h2>Next steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="arrays_and_values.html"><span class="std std-doc">Arrays and values</span></a></p></li>
+<li><p><a class="reference internal" href="tables.html"><span class="std std-doc">Tables</span></a></p></li>
+<li><p><a class="reference internal" href="information_theory.html"><span class="std std-doc">Information theory</span></a></p></li>
+<li><p><a class="reference internal" href="../api/io.html"><span class="std std-doc">I/O reference</span></a></p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../quickstart.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Quickstart</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="arrays_and_values.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Values and arrays</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#numpy-arrays-in-numpy-arrays-out">NumPy arrays in, NumPy arrays out</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#nan-and-none">NaN and None</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#strings">Strings</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#numpy-functions-on-variate-results">NumPy functions on variate results</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pandas">pandas</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#polars">Polars</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parquet-and-csv-files">Parquet and CSV files</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#matplotlib">matplotlib</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scikit-learn">scikit-learn</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plain-python-and-json">Plain Python and JSON</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-converts-to-what">What converts to what</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#next-steps">Next steps</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/python/examples/interop.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

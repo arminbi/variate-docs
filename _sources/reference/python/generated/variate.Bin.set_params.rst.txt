@@ -1,0 +1,6 @@
+﻿variate.Bin.set\_params
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.set_params

@@ -1,0 +1,215 @@
+# Entropy, mutual information and feature selection
+
+This page measures entropy and mutual information on small synthetic data whose true values are
+known, reads the diagnostics that come with each value, and selects features with a greedy
+mutual-information search. All values are in bits. The reference page is
+[Information theory](../api/info_theory.md).
+
+## Entropy of a discrete column
+
+`vt.Entropy().measure(column)` bins the column and estimates its entropy from the bin counts.
+Here `x` takes 8 equally likely values, so its true entropy is log2(8) = 3 bits, but we only
+have 30 rows.
+
+```python
+import variate as vt
+import numpy as np
+
+rng = np.random.default_rng(0)
+x = rng.integers(0, 8, size=30)          # 8 equally likely values: true H = 3 bits
+
+for estimator in ["plugin", "miller_madow", "chao_shen", "nsb", "jackknife"]:
+    h = vt.Entropy(estimator=estimator).measure(x).value
+    print(f"{estimator:13s} {h:.3f}")
+# plugin        2.782
+# miller_madow  2.950
+# chao_shen     2.929
+# nsb           2.933
+# jackknife     3.011
+```
+
+The plug-in estimate `-sum p log2 p` is biased low: with few rows per value, the rare values are
+missed or undercounted, so the sample looks less spread out than the source. The other four
+estimators correct that bias in different ways; `"miller_madow"` is the default. On a large
+sample they all agree:
+
+```python
+big = np.random.default_rng(1).integers(0, 8, size=100_000)
+print(round(vt.Entropy(estimator="plugin").measure(big).value, 3))   # 3.0
+```
+
+## Mutual information
+
+`vt.MutualInformation().measure(l, r)` estimates how many bits one column tells about the other.
+Below, `a` takes 4 equally likely values, `b` copies `a` in 80% of the rows and is a fresh
+random value otherwise, and `c` is independent of `a`. So P(b = a) = 0.85 and the true values are
+I(a; b) = 2 - H(0.85, 0.05, 0.05, 0.05) = 1.152 bits and I(a; c) = 0.
+
+```python
+rng = np.random.default_rng(1)
+n = 2000
+a = rng.integers(0, 4, size=n)
+b = np.where(rng.random(n) < 0.2, rng.integers(0, 4, size=n), a)
+c = rng.integers(0, 4, size=n)
+
+mi = vt.MutualInformation()
+print(round(mi.measure(a, b).value, 3))   # 1.112
+print(round(mi.measure(a, c).value, 3))   # 0.0
+print(round((a == b).mean(), 4))          # 0.8405 (this sample's share, below the 0.85 of the source)
+```
+
+### Chance adjustment
+
+On a sparse table, two independent columns still look related: with few rows per cell, the
+cells are uneven by chance, and the plain estimate reads that as information. By default
+`MutualInformation` reports only the information beyond chance (`adjust_for_chance=True`): it
+subtracts the information expected if the rows of the two columns were paired at random, so
+an independent pair reads about 0. Here `u` and `v` are independent, with 10 values each and
+only 100 rows (100 cells for 100 rows), so the true I(u; v) is 0. One draw is noisy, so we
+average over 40 draws.
+
+```python
+adjusted, plain = [], []
+for seed in range(40):
+    rng = np.random.default_rng(seed)
+    u = rng.integers(0, 10, size=100)
+    v = rng.integers(0, 10, size=100)      # independent of u: true I = 0
+    adjusted.append(vt.MutualInformation().measure(u, v).value)
+    plain.append(vt.MutualInformation(adjust_for_chance=False).measure(u, v).value)
+
+print(round(np.mean(adjusted), 3), round(np.mean(plain), 3))   # 0.065 0.386
+print(sum(value == 0 for value in adjusted))                    # 20 (of 40 draws read exactly 0)
+print(round(vt.MutualInformation(adjust_for_chance=False).measure(a, b).value, 3))   # 1.112
+```
+
+The plain estimate reads 0.39 bits of information that is not there. The adjusted one is
+clipped at 0, so half the draws read exactly 0 and the rest scatter a little above it. The
+adjustment barely moves a real signal on a dense table (`a`, `b` read 1.112 either way). It
+applies to the `"plugin"` and `"miller_madow"` estimators; the other three report the plain value.
+
+## Diagnostics on the result
+
+`measure` returns a `Measure`. Besides `value` it carries `n_rows` (the rows measured),
+`coverage`, `n_bins` (the bins, including an out-of-bound "Unknown" bin for values not seen when
+the bins were built; for an information, those of the side with fewer bins), `n_inbound_bins` (the bins without it) and `width_term` (for continuous data,
+below).
+
+```python
+m = vt.MutualInformation().measure(u, v)
+print(m.n_rows, round(m.coverage, 2), m.n_bins, m.n_inbound_bins)   # 100.0 0.54 11 10
+
+m = vt.MutualInformation().measure(a, b)
+print(m.n_rows, round(m.coverage, 2), m.n_bins, m.n_inbound_bins)   # 2000.0 1.0 5 4
+```
+
+`coverage` is the Good-Turing coverage `1 - f1 / N` of the table behind the value, where `f1`
+counts the cells that hold a single row: an estimate of how much of the distribution the sample
+has seen. Near 1 the table is well sampled. Well below 1 (0.54 for the `u`, `v` of the last
+draw above) most cells hold one or two rows, and no estimator can say much; chance adjustment then reads low rather than high. No
+estimator warns you about this: check `coverage` yourself.
+
+## Continuous data and binning
+
+A column is cut into bins before counting. With the default settings, a column with fewer than
+40 distinct values is treated as discrete (one bin per value); otherwise it is continuous and cut
+into equal-count bins, whose number grows with the rows (`vt.default_bin_count`). The
+[Bin](../api/histogram.md) page has the details.
+
+```python
+rng = np.random.default_rng(3)
+sigma = 2.0
+z = rng.normal(0, sigma, size=20_000)      # continuous
+d = rng.integers(0, 30, size=20_000)       # 30 distinct integers: discrete
+
+print(vt.Entropy().measure(d).n_inbound_bins)   # 30  (one bin per value)
+print(vt.Entropy().measure(z).n_inbound_bins)   # 53  (equal-count bins)
+print(vt.default_bin_count(20_000, 1))          # 53
+```
+
+For a continuous column the value is the differential entropy estimate `sum_i p_i log2(width_i / p_i)`:
+the entropy of the bin labels plus `width_term`, the part the bin widths add. For a normal
+distribution the true value is `0.5 * log2(2 * pi * e * sigma**2)`.
+
+```python
+m = vt.Entropy().measure(z)
+print(round(m.value, 3))                                         # 3.078
+print(round(0.5 * np.log2(2 * np.pi * np.e * sigma**2), 3))      # 3.047
+print(round(m.width_term, 3))                                    # -2.652
+print(round(vt.Entropy().measure(10 * z).value - m.value, 3))    # 3.322 (= log2(10))
+```
+
+As for any differential entropy, the value depends on the units: scaling the data by 10 adds
+log2(10) bits. Mutual information does not have this problem, since the widths cancel.
+
+You can also set the binning yourself with `types`, `scales` and `max_bin_count`, on `Entropy`,
+`MutualInformation` and the selectors. Asking for one bin per distinct value of a continuous
+column shows why coverage matters: every row is in a cell of its own.
+
+```python
+exact = vt.Entropy(types="discrete", scales="singleton", max_bin_count=vt.UNCAPPED)
+m = exact.measure(z)
+print(m.n_inbound_bins, m.coverage, round(m.value, 1))   # 20000 0.0 15.0
+```
+
+The value is just about log2(20000) = 14.3 bits plus the bias correction: it measures the
+sample size, not the distribution, and `coverage` 0 says so.
+
+## Joint and conditional entropy
+
+A [DataFrame](../api/dataframe.md) passed to `measure` stands for its columns jointly, and
+`given=` makes the entropy conditional. Here ten independent fair bits `x0` ... `x9` are drawn,
+and the target is `y = (x2 and x5) or x7`. So P(y = 1) = 5/8 and H(y) = 0.954 bits;
+H(y | x7) = 0.5 * H(1/4) = 0.406 bits (when `x7` is 0, `y = x2 and x5`); and `y` is a function of
+`x2`, `x5`, `x7`, so H(y | x2, x5, x7) = 0.
+
+```python
+rng = np.random.default_rng(0)
+n = 5000
+X = rng.integers(0, 2, size=(10, n))
+y = (X[2] & X[5]) | X[7]
+
+df = vt.DataFrame({**{f"x{j}": X[j] for j in range(10)}, "y": y})
+e = vt.Entropy(estimator="plugin")
+
+print(round(e.measure(df["y"].values).value, 3))                                    # 0.956
+print(round(e.measure(df.select(["x2", "x5"])).value, 3))                           # 2.0 (joint, two fair bits)
+print(round(e.measure(df["y"].values, given=df["x7"].values).value, 3))             # 0.395
+print(round(e.measure(df["y"].values, given=df.select(["x2", "x5", "x7"])).value, 3))   # 0.0
+```
+
+`MutualInformation().measure(l, r, given=...)` gives the conditional mutual information the
+same way.
+
+## Feature selection
+
+`MaxMutualInformationSelector` picks features greedily by the chain rule: each round adds the
+column with the largest gain I(column; y | columns picked so far). It stops on its own once no
+candidate adds information, so you do not need to give it a number of features (`k=`). On the
+frame above it should find `x2`, `x5` and `x7`, and nothing else.
+
+```python
+sel = vt.MaxMutualInformationSelector()
+picked = sel.select(df, y_columns=["y"])
+print(picked.to_list())    # ['x7', 'x2', 'x5']
+
+for s in sel.scores.to_list():
+    print(s["index"], round(s["gain"], 3), round(s["cumulative_gain"], 3), s["p_value"])
+# 7 0.561 0.561 0.05
+# 2 0.15 0.71 0.05
+# 5 0.246 0.956 0.05
+```
+
+`x7` comes first since it alone explains the most, and the cumulative gain ends at
+H(y) = 0.956 bits (this sample's value): the three picks explain `y` fully. Each pick also passes
+a permutation test: the round is redone 19 times on copies with the candidates' values shuffled
+(within the groups of the picks so far, by one shuffle of the rows for all candidates), and `p_value` 0.05 means no shuffled copy reached the
+pick's gain; `false_pick_rate` (default 0.05) sets this level. While it runs, `select` prints a
+progress bar to stderr; `vt.set_show_progress(False)` turns the bars off.
+
+## Next steps
+
+- [Information theory reference](../api/info_theory.md): estimators, chance adjustment,
+  `EntropyChain`, count tables, KL divergence and the other selectors.
+- [Bin and Histogram](../api/histogram.md): how columns are binned.
+- [Tables](tables.md): building and querying the `DataFrame`s used here.
+- [Models](models.md): gradient-boosted trees on the selected features.

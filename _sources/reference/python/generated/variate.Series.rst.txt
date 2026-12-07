@@ -1,0 +1,90 @@
+﻿variate.Series
+==============
+
+.. currentmodule:: variate
+
+.. autoclass:: Series
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Series.__init__
+      ~Series.abs
+      ~Series.apply
+      ~Series.argsort
+      ~Series.cast
+      ~Series.clip
+      ~Series.clone
+      ~Series.correlation
+      ~Series.count
+      ~Series.covariance
+      ~Series.cummax
+      ~Series.cummin
+      ~Series.cumprod
+      ~Series.cumsum
+      ~Series.cut
+      ~Series.diff
+      ~Series.drop_nulls
+      ~Series.dtypes
+      ~Series.empty
+      ~Series.exp
+      ~Series.factorize
+      ~Series.fillna
+      ~Series.filter
+      ~Series.from_pandas
+      ~Series.from_polars
+      ~Series.head
+      ~Series.is_null
+      ~Series.is_sorted
+      ~Series.kurtosis
+      ~Series.log
+      ~Series.map_elements
+      ~Series.max
+      ~Series.mean
+      ~Series.median
+      ~Series.min
+      ~Series.mode
+      ~Series.null_count
+      ~Series.nunique
+      ~Series.power
+      ~Series.prod
+      ~Series.quantile
+      ~Series.rank
+      ~Series.rename
+      ~Series.reverse
+      ~Series.round
+      ~Series.skewness
+      ~Series.slice
+      ~Series.sort
+      ~Series.sqrt
+      ~Series.std
+      ~Series.sum
+      ~Series.tail
+      ~Series.take
+      ~Series.to_frame
+      ~Series.to_list
+      ~Series.to_numpy
+      ~Series.to_pandas
+      ~Series.to_polars
+      ~Series.unique
+      ~Series.value_counts
+      ~Series.variance
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Series.name
+      ~Series.shape
+      ~Series.values
+   
+   

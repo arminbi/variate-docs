@@ -1,0 +1,6 @@
+﻿variate.Calibrator.predict\_proba
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: Calibrator.predict_proba

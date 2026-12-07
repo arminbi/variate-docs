@@ -1,0 +1,6 @@
+﻿variate.Var.sqrt
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.sqrt

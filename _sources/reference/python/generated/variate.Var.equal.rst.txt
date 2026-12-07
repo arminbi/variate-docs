@@ -1,0 +1,6 @@
+﻿variate.Var.equal
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.equal

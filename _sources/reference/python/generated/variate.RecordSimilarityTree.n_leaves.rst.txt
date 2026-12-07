@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.n\_leaves
+======================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: RecordSimilarityTree.n_leaves

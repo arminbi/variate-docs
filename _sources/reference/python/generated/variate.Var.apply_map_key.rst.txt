@@ -1,0 +1,6 @@
+﻿variate.Var.apply\_map\_key
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.apply_map_key

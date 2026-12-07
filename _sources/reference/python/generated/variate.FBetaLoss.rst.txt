@@ -1,0 +1,32 @@
+﻿variate.FBetaLoss
+=================
+
+.. currentmodule:: variate
+
+.. autoclass:: FBetaLoss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~FBetaLoss.__init__
+      ~FBetaLoss.gradients
+      ~FBetaLoss.loss
+      ~FBetaLoss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~FBetaLoss.name
+      ~FBetaLoss.params
+   
+   

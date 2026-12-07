@@ -1,0 +1,6 @@
+﻿variate.DataFrame.head
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.head

@@ -1,0 +1,6 @@
+﻿variate.tally\_cells
+====================
+
+.. currentmodule:: variate
+
+.. autofunction:: tally_cells

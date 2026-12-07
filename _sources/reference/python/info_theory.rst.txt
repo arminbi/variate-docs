@@ -1,0 +1,130 @@
+Information theory
+==================
+
+.. currentmodule:: variate
+
+Entropy, mutual information and KL divergence over binned data, and the feature
+selectors built on them. The methods are explained in the user guide
+(:doc:`/guide/python/api/info_theory`); entity-key search in the paper
+``docs/papers/entity_key_selection.tex``.
+
+Entropy and mutual information
+------------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Measure
+   Measure.value
+   Measure.n_rows
+   Measure.coverage
+   Measure.n_bins
+   Measure.n_inbound_bins
+   Measure.width_term
+   Entropy
+   Entropy.measure
+   Entropy.normalize
+   Entropy.set_bins
+   MutualInformation
+   MutualInformation.measure
+   MutualInformation.normalize
+   interaction_information
+   default_bin_count
+
+Entropy chain
+-------------
+
+.. autosummary::
+   :toctree: generated/
+
+   EntropyChain
+   EntropyChain.digitize
+   EntropyChain.digitize_many
+   EntropyChain.digitize_merged
+   EntropyChain.tally
+   EntropyChain.add_data
+   EntropyChain.add_given
+   EntropyChain.add_target
+   EntropyChain.add_merged
+   EntropyChain.peek_data
+   EntropyChain.peek_many
+   EntropyChain.peek_given
+   EntropyChain.peek_target
+   EntropyChain.steps
+   EntropyChain.degrees_of_freedom
+   EntropyChainVariable
+   EntropyChainVariable.n_bins
+   EntropyChainVariable.n_inbound_bins
+   EntropyChainVariable.bin
+   EntropyChainVariable.ids
+   EntropyChainVariable.n_groups
+   EntropyChainVariable.entropy
+   EntropyChainVariable.coverage
+
+Merging bins against a target
+-----------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   principal_order
+   principal_scores
+   supervised_grouping
+
+Two samples: KL divergence and cross-entropy
+--------------------------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   KLDivergence
+   KLDivergence.measure
+   CrossEntropy
+   CrossEntropy.measure
+   pooled_digits
+
+Feature selection
+-----------------
+
+.. autosummary::
+   :toctree: generated/
+
+   MinEntropySelector
+   MinEntropySelector.select
+   MinEntropySelector.scores
+   MaxMutualInformationSelector
+   MaxMutualInformationSelector.select
+   MaxMutualInformationSelector.scores
+   GroupEntropyGapSelector
+   GroupEntropyGapSelector.select
+   GroupEntropyGapSelector.scores
+
+The selectors draw a progress bar on stderr while they run; ``set_show_progress(False)`` turns
+the bars off for the whole process.
+
+.. autosummary::
+   :toctree: generated/
+
+   set_show_progress
+   is_progress_shown
+
+Entity keys
+-----------
+
+The key search is ``MaxMutualInformationSelector``'s history mode (pass ``history_end``);
+``select_key`` searches for the key and ``score`` scores a given one; ``scores`` is listed
+above. ``EntityKeySelector`` was removed: its key search moved there and its aggregate methods
+to ``EntityAggregateRanker``.
+
+.. autosummary::
+   :toctree: generated/
+
+   MaxMutualInformationSelector.select_key
+   MaxMutualInformationSelector.score
+   MaxMutualInformationSelector.entity_id_candidates
+   EntityKeyColumns
+   EntityKeyColumns.columns
+   EntityAggregateRanker
+   EntityAggregateRanker.rank_aggregates
+   EntityAggregateRanker.select_with_aggregates
+   EntityAggregateRanker.scores

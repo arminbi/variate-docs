@@ -1,0 +1,6 @@
+﻿variate.EntropyChain.digitize\_many
+===================================
+
+.. currentmodule:: variate
+
+.. automethod:: EntropyChain.digitize_many

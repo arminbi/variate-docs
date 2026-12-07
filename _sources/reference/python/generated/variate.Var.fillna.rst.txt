@@ -1,0 +1,6 @@
+﻿variate.Var.fillna
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.fillna

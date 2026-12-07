@@ -1,0 +1,6 @@
+﻿variate.EntityAggregateRanker.select\_with\_aggregates
+======================================================
+
+.. currentmodule:: variate
+
+.. automethod:: EntityAggregateRanker.select_with_aggregates

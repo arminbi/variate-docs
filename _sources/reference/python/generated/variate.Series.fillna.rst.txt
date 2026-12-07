@@ -1,0 +1,6 @@
+﻿variate.Series.fillna
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.fillna

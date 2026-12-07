@@ -1,0 +1,6 @@
+﻿variate.Series.to\_list
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.to_list

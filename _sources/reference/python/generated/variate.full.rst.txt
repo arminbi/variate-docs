@@ -1,0 +1,6 @@
+﻿variate.full
+============
+
+.. currentmodule:: variate
+
+.. autofunction:: full

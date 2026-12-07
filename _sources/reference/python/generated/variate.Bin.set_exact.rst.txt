@@ -1,0 +1,6 @@
+﻿variate.Bin.set\_exact
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.set_exact

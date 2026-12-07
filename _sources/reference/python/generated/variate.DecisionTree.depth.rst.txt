@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.depth
+==========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: DecisionTree.depth

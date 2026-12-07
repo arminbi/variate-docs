@@ -1,0 +1,6 @@
+﻿variate.Bin.build
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.build

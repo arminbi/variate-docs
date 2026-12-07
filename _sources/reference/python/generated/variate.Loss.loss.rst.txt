@@ -1,0 +1,6 @@
+﻿variate.Loss.loss
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Loss.loss

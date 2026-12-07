@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.best\_iteration
+============================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: GradientBoostedTrees.best_iteration

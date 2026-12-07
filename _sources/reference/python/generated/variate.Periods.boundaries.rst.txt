@@ -1,0 +1,6 @@
+﻿variate.Periods.boundaries
+==========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Periods.boundaries

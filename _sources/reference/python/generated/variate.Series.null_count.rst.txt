@@ -1,0 +1,6 @@
+﻿variate.Series.null\_count
+==========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.null_count

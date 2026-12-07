@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.node
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: RecordSimilarityTree.node

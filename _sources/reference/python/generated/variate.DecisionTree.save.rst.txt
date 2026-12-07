@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.save
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.save

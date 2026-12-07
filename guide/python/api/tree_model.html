@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Gradient-Boosted Decision Trees &#8212; variate</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/api/tree_model';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Python API reference" href="../../../reference/python/index.html" />
+    <link rel="prev" title="Shape Operations &amp; Sorting" href="shape.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../limitations.html">Limitations and Notes</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Gradient-Boosted Decision Trees</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Gradient-Boosted Decision Trees</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="gradient-boosted-decision-trees">
+<h1>Gradient-Boosted Decision Trees<a class="headerlink" href="#gradient-boosted-decision-trees" title="Link to this heading">#</a></h1>
+<blockquote>
+<div><p>Part of the <a class="reference internal" href="../modules.html"><span class="std std-doc">Python module map</span></a>. See also <a class="reference internal" href="dataframe.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">dataframe.md</span></code></span></a>.</p>
+</div></blockquote>
+<p><code class="docutils literal notranslate"><span class="pre">DecisionTree</span></code> and <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code> also accept a raw <code class="docutils literal notranslate"><span class="pre">Var</span></code>/tensor <strong>instead</strong> of a
+<code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>, the same “either form” convention as the <a class="reference internal" href="info_theory.html"><span class="std std-doc">info-theory
+selectors</span></a>: pass <code class="docutils literal notranslate"><span class="pre">feature_axes</span></code> (the axis/axes of <code class="docutils literal notranslate"><span class="pre">X</span></code> to treat
+as individual features) instead of column names, and it does not require
+Arrow.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">variate</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">vt</span>
+
+<span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="s2">"squared"</span><span class="p">,</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+                              <span class="n">max_depth</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">learning_rate</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="n">pred</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>             <span class="c1"># raw margins, a Var</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">objective</span></code> selects what the model optimizes and, together with it, what <code class="docutils literal notranslate"><span class="pre">predict_proba</span></code>
+computes. It is a keyword (that objective with default parameters), a loss object, or an objective
+object:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">objective</span></code></p></th>
+<th class="head"><p>Task</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">predict_proba</span></code></p></th>
+<th class="head"><p>Notes</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;squared&quot;</span></code> (alias <code class="docutils literal notranslate"><span class="pre">&quot;l2&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;regression&quot;</span></code>)</p></td>
+<td><p>Regression</p></td>
+<td><p>not applicable — use <code class="docutils literal notranslate"><span class="pre">predict_raw</span></code></p></td>
+<td><p>default</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;logistic&quot;</span></code> (alias <code class="docutils literal notranslate"><span class="pre">&quot;binary&quot;</span></code>)</p></td>
+<td><p>Binary classification</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sigmoid(margin)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code> (soft labels allowed)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;softmax&quot;</span></code> (alias <code class="docutils literal notranslate"><span class="pre">&quot;multiclass&quot;</span></code>)</p></td>
+<td><p>Multiclass classification</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">softmax(margins)</span></code>, shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">n_classes)</span></code></p></td>
+<td><p>requires <code class="docutils literal notranslate"><span class="pre">n_classes</span> <span class="pre">&gt;=</span> <span class="pre">2</span></code>; <code class="docutils literal notranslate"><span class="pre">y</span></code> = integer class labels</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;precision_constrained&quot;</span></code></p></td>
+<td><p>Binary classification with a minimum precision</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sigmoid(margin)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> in <code class="docutils literal notranslate"><span class="pre">{0,</span> <span class="pre">1}</span></code>; learns a threshold <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> – see below</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;recall_constrained&quot;</span></code></p></td>
+<td><p>Binary classification with a minimum recall</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sigmoid(margin)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> in <code class="docutils literal notranslate"><span class="pre">{0,</span> <span class="pre">1}</span></code>; learns a threshold <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> – see below</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;fbeta&quot;</span></code></p></td>
+<td><p>Binary classification maximizing F-beta</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sigmoid(margin)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> in <code class="docutils literal notranslate"><span class="pre">{0,</span> <span class="pre">1}</span></code>; learns a threshold <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> – see below</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;tailored_logistic&quot;</span></code></p></td>
+<td><p>Binary classification with an emphasis on part of the score range</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sigmoid(margin)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code>; the keyword’s defaults are the logistic loss exactly – set the emphasis on a <code class="docutils literal notranslate"><span class="pre">TailoredLogisticLoss</span></code> (below)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;p_classification&quot;</span></code></p></td>
+<td><p>Binary classification, top-of-ranking push</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sigmoid((1</span> <span class="pre">+</span> <span class="pre">nu)</span> <span class="pre">*</span> <span class="pre">margin)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y</span></code> in <code class="docutils literal notranslate"><span class="pre">{0,</span> <span class="pre">1}</span></code>; parameters on a <code class="docutils literal notranslate"><span class="pre">PClassificationLoss</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Non-default parameters go on the loss or objective object, which the model copies:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">vt</span><span class="o">.</span><span class="n">LogisticLoss</span><span class="p">(</span><span class="n">pos_weight</span><span class="o">=</span><span class="mf">3.0</span><span class="p">),</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">SquaredLoss</span><span class="p">()</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">LogisticLoss</span><span class="p">(</span><span class="n">hessian_floor</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">pos_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>   <span class="c1"># reported losses use the same pos_weight weighting</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">SoftmaxLoss</span><span class="p">(</span><span class="n">hessian_floor</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">TailoredLogisticLoss</span><span class="p">(</span><span class="n">a</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">kernel_weight</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">kernel_center</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">kernel_width</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+                        <span class="n">gate</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">gate_sharpness</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">hessian_floor</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">pos_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+                                                       <span class="c1"># logistic with emphasis psi(margin) -- see below</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">PClassificationLoss</span><span class="p">(</span><span class="n">nu</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s2">"top"</span><span class="p">,</span> <span class="n">hessian_floor</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>   <span class="c1"># exponential push; proba = sigmoid((1+nu) F)</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">PrecisionConstrainedObjective</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>                  <span class="c1"># see below</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">RecallConstrainedObjective</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>                     <span class="c1"># see below</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">FBetaObjective</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>                                 <span class="c1"># see below</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">PrecisionConstrainedLoss</span><span class="p">(</span><span class="n">pr_min</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>          <span class="c1"># an objective's loss alone: its default schedule when boosted</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">RecallConstrainedLoss</span><span class="p">(</span><span class="o">...</span><span class="p">),</span> <span class="n">vt</span><span class="o">.</span><span class="n">FBetaLoss</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>      <span class="c1"># (same loss arguments as the objective)</span>
+</pre></div>
+</div>
+<p>A loss also evaluates on its own: <code class="docutils literal notranslate"><span class="pre">loss.loss(y,</span> <span class="pre">margins)</span></code> is the mean loss (the labels checked as
+<code class="docutils literal notranslate"><span class="pre">fit</span></code> checks them; <code class="docutils literal notranslate"><span class="pre">gbm.train_loss_history</span></code> reports the same value) and <code class="docutils literal notranslate"><span class="pre">loss.predict_proba(margins)</span></code>
+the link (sigmoid, row softmax, …; <code class="docutils literal notranslate"><span class="pre">SquaredLoss</span></code> raises). No <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> is subtracted there:
+a loss has none. <code class="docutils literal notranslate"><span class="pre">loss.params</span></code> is its constructor keywords as a dict, and
+<code class="docutils literal notranslate"><span class="pre">loss.gradients(y,</span> <span class="pre">margins)</span></code> returns <code class="docutils literal notranslate"><span class="pre">(grad,</span> <span class="pre">hess)</span></code> lists, as <code class="docutils literal notranslate"><span class="pre">DecisionTree.fit_from_gradients</span></code>
+takes them. <code class="docutils literal notranslate"><span class="pre">gbm.objective.loss</span></code> is the loss a model boosts (e.g. a <code class="docutils literal notranslate"><span class="pre">PrecisionConstrainedLoss</span></code> for
+<code class="docutils literal notranslate"><span class="pre">PrecisionConstrainedObjective</span></code>), and <code class="docutils literal notranslate"><span class="pre">gbm.objective.margin_shift</span></code> what predictions subtract (the learned <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> of the
+precision / recall objectives).</p>
+<p><code class="docutils literal notranslate"><span class="pre">gbm.objective</span></code> is a live view of the model’s own objective (a <code class="docutils literal notranslate"><span class="pre">StandardObjective</span></code> for a plain
+loss; <code class="docutils literal notranslate"><span class="pre">vt.StandardObjective(loss)</span></code> builds one): <code class="docutils literal notranslate"><span class="pre">gbm.objective.name</span></code>, and for the
+constrained objectives their learned state and per-round histories (below), and <code class="docutils literal notranslate"><span class="pre">params</span></code>, their
+loss arguments as a dict (a copy). <code class="docutils literal notranslate"><span class="pre">gbm.decision_th</span></code> stays on the model (0.0 for a plain loss).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="s2">"softmax"</span><span class="p">,</span> <span class="n">n_classes</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="n">proba</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>          <span class="c1"># Var, shape (n_rows, 3), rows sum to 1</span>
+</pre></div>
+</div>
+<section id="precision-constrained-boosting">
+<h2>Precision-constrained boosting<a class="headerlink" href="#precision-constrained-boosting" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">objective=&quot;precision_constrained&quot;</span></code> minimizes cross-entropy subject to
+<code class="docutils literal notranslate"><span class="pre">precision(margin</span> <span class="pre">&gt;</span> <span class="pre">decision_th)</span> <span class="pre">&gt;=</span> <span class="pre">pr_min</span></code>, learning <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> together with the trees
+through an augmented Lagrangian with an extragradient step. The first
+<code class="docutils literal notranslate"><span class="pre">warmup_iterations</span></code> rounds are plain cross-entropy; after that each round’s tree is shifted
+to zero mean, so <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> carries the global bias. Every <code class="docutils literal notranslate"><span class="pre">dual_step_every</span></code> rounds a lookahead
+tree (shrinkage <code class="docutils literal notranslate"><span class="pre">lr_half</span></code>, never kept in the model) is grown first, and that round’s tree,
+<code class="docutils literal notranslate"><span class="pre">decision_th</span></code> and dual steps use the gradients at the lookahead point, so those rounds
+grow two trees.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">objective</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">PrecisionConstrainedObjective</span><span class="p">(</span>
+    <span class="n">pr_min</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">penalty_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">pos_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>                     <span class="c1"># the loss</span>
+    <span class="n">warmup_iterations</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">dual_step_every</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">temperature_start</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span>     <span class="c1"># the schedule</span>
+    <span class="n">temperature_end</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">lr_decision_th</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">lr_lagrange_multiplier</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">lr_half</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+<span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">objective</span><span class="p">,</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">test_X</span><span class="o">=</span><span class="n">df_test</span><span class="p">,</span> <span class="n">test_y</span><span class="o">=</span><span class="n">y_test</span><span class="p">)</span>
+<span class="n">positive</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span> <span class="o">&gt;</span> <span class="n">gbm</span><span class="o">.</span><span class="n">decision_th</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">df_test</span><span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="p">()]</span>
+<span class="n">obj</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">objective</span>            <span class="c1"># the model's PrecisionConstrainedObjective</span>
+<span class="n">obj</span><span class="o">.</span><span class="n">lagrange_multiplier</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">decision_th_history</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">lagrange_multiplier_history</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">constraint_history</span>
+<span class="n">obj</span><span class="o">.</span><span class="n">exact_constraint_history</span>   <span class="c1"># constraint_history with the hard threshold instead of the sigmoid</span>
+<span class="n">obj</span><span class="o">.</span><span class="n">objective_history</span>          <span class="c1"># J / N per round = objective_ce_history + objective_lagrange_history</span>
+                               <span class="c1">#                 + objective_penalty_history (is_verbose=True prints them)</span>
+<span class="n">obj</span><span class="o">.</span><span class="n">schedule</span>                   <span class="c1"># the schedule knobs, as a dict (warmup_iterations, ...,</span>
+                               <span class="c1"># hessian; FBetaObjective adds target_schedule, lr_fbeta_target)</span>
+<span class="n">obj</span><span class="o">.</span><span class="n">schedule</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"lr_decision_th"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">}</span>   <span class="c1"># set (full or partial dict; unknown key -&gt; KeyError,</span>
+                               <span class="c1"># out-of-range value -&gt; RuntimeError).</span>
+                               <span class="c1"># The getter returns a copy: obj.schedule["k"] = v changes nothing.</span>
+</pre></div>
+</div>
+<p>For this objective, <code class="docutils literal notranslate"><span class="pre">test_precision_history</span></code>/<code class="docutils literal notranslate"><span class="pre">test_recall_history</span></code> use <code class="docutils literal notranslate"><span class="pre">margin</span> <span class="pre">&gt;</span> <span class="pre">decision_th</span></code>.</p>
+<p>The constraint is divided by the positive count instead of the row count, so it is of order 1
+and the Lagrange multiplier moves at the default step sizes. In the constrained rounds the CE is
+taken on <code class="docutils literal notranslate"><span class="pre">margin</span> <span class="pre">-</span> <span class="pre">decision_th</span></code>, so CE itself pins the threshold and it cannot creep up to
+predicting nothing; reported losses and <code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> use <code class="docutils literal notranslate"><span class="pre">margin</span> <span class="pre">-</span> <span class="pre">decision_th</span></code>.
+<code class="docutils literal notranslate"><span class="pre">surrogate=&quot;softplus_fp&quot;</span></code> replaces the negatives’ sigmoid in the constraint with a convex upper
+bound, so negatives far above the threshold still get a gradient. <code class="docutils literal notranslate"><span class="pre">use_proxy_lagrangian=True</span></code> (default) takes
+the dual steps, and the penalty’s on/off gate and strength, on the exact (hard-threshold)
+constraint, so the smoothed constraint’s bias cannot keep the multiplier growing once the real
+constraint holds. The exact constraint is small near the target, so the multiplier step
+<code class="docutils literal notranslate"><span class="pre">lr_lagrange_multiplier</span></code> defaults to 1.
+The temperature defaults to a fixed 2: the constraint only reaches rows within about
+1/temperature of the threshold, and a sharper (or annealed) temperature let precision slip.</p>
+<p><code class="docutils literal notranslate"><span class="pre">hessian</span></code> picks how the constrained rounds’ trees use the quadratic penalty’s Hessian. That
+Hessian couples every pair of rows (it is rank 1, and only active while the constraint is
+violated), and a tree moves whole leaves together:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;diag&quot;</span></code> (default): only its diagonal, folded into each row’s Hessian.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;rank1_leaf&quot;</span></code>: same splits, but leaf values solved exactly against the coupled Hessian.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;rank1_split&quot;</span></code>: exact leaf values and splits scored by the coupled objective; needs
+<code class="docutils literal notranslate"><span class="pre">histogram_mode=&quot;global&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">split_criterion=&quot;gradient_gain&quot;</span></code>.</p></li>
+</ul>
+<p>On the fraud benchmark none of the three was clearly better; see the C++ docs for the math.
+The schedule parameters are shared with <code class="docutils literal notranslate"><span class="pre">FBetaObjective</span></code>, below. The constructors’ defaults are
+the C++ defaults, so <code class="docutils literal notranslate"><span class="pre">objective=&quot;precision_constrained&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">PrecisionConstrainedObjective()</span></code>
+are the same objective (likewise for recall and F-beta). Out-of-range values raise
+<code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> at construction (or when assigning <code class="docutils literal notranslate"><span class="pre">schedule</span></code>): probabilities (<code class="docutils literal notranslate"><span class="pre">pr_min</span></code>, <code class="docutils literal notranslate"><span class="pre">re_min</span></code>)
+in [0, 1], <code class="docutils literal notranslate"><span class="pre">pos_weight</span></code> and the temperatures &gt; 0, step sizes and weights &gt;= 0.</p>
+</section>
+<section id="recall-constrained-boosting">
+<h2>Recall-constrained boosting<a class="headerlink" href="#recall-constrained-boosting" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">objective=&quot;recall_constrained&quot;</span></code> minimizes cross-entropy subject to
+<code class="docutils literal notranslate"><span class="pre">recall(margin</span> <span class="pre">&gt;</span> <span class="pre">decision_th)</span> <span class="pre">&gt;=</span> <span class="pre">re_min</span></code>. It is the precision-constrained objective above with a
+different constraint, <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">re_min</span> <span class="pre">-</span> <span class="pre">TP</span> <span class="pre">/</span> <span class="pre">P</span></code> (smoothed with the sigmoid), and takes the same
+schedule keywords, defaults, <code class="docutils literal notranslate"><span class="pre">hessian</span></code> modes and histories. Only positives carry a constraint
+gradient. It lifts them over the threshold and pulls <code class="docutils literal notranslate"><span class="pre">decision_th</span></code> down. The CE on
+<code class="docutils literal notranslate"><span class="pre">margin</span> <span class="pre">-</span> <span class="pre">decision_th</span></code> pulls the threshold back to the calibrated point, so it cannot sink to
+predicting everything positive. There is no <code class="docutils literal notranslate"><span class="pre">surrogate</span></code> option: the sigmoid is always used.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">objective</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">RecallConstrainedObjective</span><span class="p">(</span><span class="n">re_min</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">warmup_iterations</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+<span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">objective</span><span class="p">,</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">decision_th</span>                          <span class="c1"># rows with margin &gt; decision_th are predicted positive</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">objective</span><span class="o">.</span><span class="n">exact_constraint_history</span>   <span class="c1"># re_min - training recall per round (&lt;= 0 = met)</span>
+</pre></div>
+</div>
+</section>
+<section id="f-beta-boosting">
+<h2>F-beta boosting<a class="headerlink" href="#f-beta-boosting" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">objective=&quot;fbeta&quot;</span></code> maximizes the soft F-beta of <code class="docutils literal notranslate"><span class="pre">margin</span> <span class="pre">&gt;</span> <span class="pre">decision_th</span></code> (binary only), written as
+a min-max over the trees, <code class="docutils literal notranslate"><span class="pre">decision_th</span></code>, an F-beta target <code class="docutils literal notranslate"><span class="pre">t</span></code> and a Lagrange multiplier. After
+<code class="docutils literal notranslate"><span class="pre">warmup_iterations</span></code> rounds of plain cross-entropy, each round adds <code class="docutils literal notranslate"><span class="pre">-N</span> <span class="pre">*</span> <span class="pre">F_beta</span></code> to
+<code class="docutils literal notranslate"><span class="pre">ce_weight</span> <span class="pre">*</span> <span class="pre">cross-entropy</span></code>. With <code class="docutils literal notranslate"><span class="pre">target_schedule=&quot;closed_form&quot;</span></code> (default) <code class="docutils literal notranslate"><span class="pre">t</span></code> and the multiplier
+take their closed form each round (gradient ascent on soft F-beta); <code class="docutils literal notranslate"><span class="pre">&quot;iterative&quot;</span></code> steps them like
+<code class="docutils literal notranslate"><span class="pre">PrecisionConstrainedObjective</span></code> (<code class="docutils literal notranslate"><span class="pre">lr_fbeta_target</span></code>, <code class="docutils literal notranslate"><span class="pre">lr_lagrange_multiplier</span></code>, <code class="docutils literal notranslate"><span class="pre">penalty_weight</span></code>,
+<code class="docutils literal notranslate"><span class="pre">dual_step_every</span></code>, <code class="docutils literal notranslate"><span class="pre">lr_half</span></code>). The schedule keywords shared with <code class="docutils literal notranslate"><span class="pre">PrecisionConstrainedObjective</span></code>
+(<code class="docutils literal notranslate"><span class="pre">warmup_iterations</span></code>, <code class="docutils literal notranslate"><span class="pre">temperature_start</span></code>/<code class="docutils literal notranslate"><span class="pre">_end</span></code>, <code class="docutils literal notranslate"><span class="pre">lr_decision_th</span></code>, <code class="docutils literal notranslate"><span class="pre">center_trees</span></code>, …) have the same defaults. <code class="docutils literal notranslate"><span class="pre">hessian</span></code> picks the F-beta term’s curvature
+(<code class="docutils literal notranslate"><span class="pre">&quot;positive_part&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ce_only&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;full&quot;</span></code>). See the C++ docs for the math.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">objective</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">FBetaObjective</span><span class="p">(</span><span class="n">beta</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ce_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">warmup_iterations</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">temperature_start</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span>
+                              <span class="n">temperature_end</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">lr_decision_th</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="n">objective</span><span class="p">,</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="n">obj</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">objective</span>            <span class="c1"># the model's FBetaObjective</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">decision_th</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">fbeta_target</span>
+<span class="n">obj</span><span class="o">.</span><span class="n">fbeta_history</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">exact_fbeta_history</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">fbeta_target_history</span>
+<span class="n">obj</span><span class="o">.</span><span class="n">decision_th_history</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">lagrange_multiplier_history</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">exact_constraint_history</span>   <span class="c1"># shared</span>
+<span class="n">obj</span><span class="o">.</span><span class="n">objective_history</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="n">objective_target_history</span>   <span class="c1"># J / N; its -fbeta_target part</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">TailoredLogisticLoss</span></code> multiplies the logistic gradient and Hessian of each row by an emphasis
+<code class="docutils literal notranslate"><span class="pre">psi(z)</span></code> of its current margin <code class="docutils literal notranslate"><span class="pre">z</span></code> (rescaled so the total Hessian is the logistic one):
+<code class="docutils literal notranslate"><span class="pre">psi</span> <span class="pre">=</span> <span class="pre">p^a</span> <span class="pre">(1-p)^b</span> <span class="pre">*</span> <span class="pre">sigmoid(gate_sharpness</span> <span class="pre">(z</span> <span class="pre">-</span> <span class="pre">logit(gate)))</span> <span class="pre">+</span> <span class="pre">kernel_weight</span> <span class="pre">*</span> <span class="pre">exp(-(z</span> <span class="pre">-</span> <span class="pre">logit(kernel_center))^2</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">kernel_width^2))</span></code>
+(the gate factor is 1 when <code class="docutils literal notranslate"><span class="pre">gate_sharpness</span></code> is 0). The defaults are the logistic loss exactly. It
+stays proper – the emphasis only changes where a finite model spends its trees. A kernel just above
+the margin where precision reaches the target (<code class="docutils literal notranslate"><span class="pre">kernel_weight=10,</span> <span class="pre">kernel_width=0.5</span></code>) improved test AP
+and the high-precision part of the PR curve on the isFraud benchmark, and is <code class="docutils literal notranslate"><span class="pre">CascadeBoostedTrees</span></code>’
+default head.</p>
+</section>
+<section id="cascade-boosting-cascadeboostedtrees">
+<h2>Cascade boosting: <code class="docutils literal notranslate"><span class="pre">CascadeBoostedTrees</span></code><a class="headerlink" href="#cascade-boosting-cascadeboostedtrees" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">CascadeBoostedTrees</span><span class="p">(</span><span class="n">gate_by</span><span class="o">=</span><span class="s2">"recall"</span><span class="p">,</span> <span class="n">gate_values</span><span class="o">=</span><span class="p">[</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">],</span> <span class="n">total_iterations</span><span class="o">=</span><span class="mi">400</span><span class="p">,</span>
+                               <span class="n">max_depth</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">min_data_in_leaf</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">max_bin_count</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">valid_X</span><span class="p">,</span> <span class="n">valid_y</span><span class="p">)</span>          <span class="c1"># DataFrames; the validation set is required</span>
+<span class="n">margin</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>          <span class="c1"># predict_proba = sigmoid(margin)</span>
+<span class="n">depth</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">depth</span><span class="p">(</span><span class="n">X_test</span><span class="p">)</span>                 <span class="c1"># stages that scored each row (1 .. n_stages)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">n_stages</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">gates</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">stage_iterations</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">decision_ths</span>
+<span class="n">s</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">stage</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>                          <span class="c1"># stage 0's ensemble: a read-only GradientBoostedTrees view</span>
+<span class="n">s</span><span class="o">.</span><span class="n">predict_leaf</span><span class="p">(</span><span class="n">X_test</span><span class="p">),</span> <span class="n">s</span><span class="o">.</span><span class="n">trees_to_dataframe</span><span class="p">()</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">stage(k)</span></code> is a view, not a copy: it predicts, explains, saves and pickles (a pickled view loads as
+an independent model) like any ensemble, keeps the cascade alive and follows a refit, but <code class="docutils literal notranslate"><span class="pre">fit</span></code> on
+it – or assigning its objective’s <code class="docutils literal notranslate"><span class="pre">schedule</span></code> – raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>.</p>
+<p>Binary only. Stage 1 is a logistic GBDT on every row. Each <strong>gate</strong> is a cutoff on the current
+margin, chosen on the <em>validation</em> rows that reached the previous stage; rows above it reach the
+next stage, so the heads are nested. Each later stage is boosted on its head’s training rows only,
+starting from their current margins, and adds <code class="docutils literal notranslate"><span class="pre">stage</span> <span class="pre">margin</span> <span class="pre">-</span> <span class="pre">decision_th</span></code> to the rows it scores;
+every other row keeps its margin. <code class="docutils literal notranslate"><span class="pre">len(gate_values)</span> <span class="pre">+</span> <span class="pre">1</span></code> stages; the defaults (<code class="docutils literal notranslate"><span class="pre">gate_values=[0.8]</span></code>,
+400 trees) are the studied two-stage model.</p>
+<p><code class="docutils literal notranslate"><span class="pre">gate_by</span></code> reads each gate value <code class="docutils literal notranslate"><span class="pre">v</span></code> (strictly decreasing, in (0, 1]) as a fraction of <em>all</em> validation
+rows: <code class="docutils literal notranslate"><span class="pre">&quot;recall&quot;</span></code> keeps a fraction <code class="docutils literal notranslate"><span class="pre">v</span></code> of the positives, <code class="docutils literal notranslate"><span class="pre">&quot;negative_pass_rate&quot;</span></code> at most a fraction <code class="docutils literal notranslate"><span class="pre">v</span></code> of
+the negatives, <code class="docutils literal notranslate"><span class="pre">&quot;top_fraction&quot;</span></code> at most a fraction <code class="docutils literal notranslate"><span class="pre">v</span></code> of the rows (labels unused; unaffected by a
+prevalence gap between validation and deployment).</p>
+<p><code class="docutils literal notranslate"><span class="pre">total_iterations</span></code> is split by <code class="docutils literal notranslate"><span class="pre">stage_fractions</span></code> (one positive weight per stage; <code class="docutils literal notranslate"><span class="pre">None</span></code> = equal
+shares). With <code class="docutils literal notranslate"><span class="pre">early_stopping_rounds</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> a stage that stops early passes its unused trees to the next;
+<code class="docutils literal notranslate"><span class="pre">early_stopping_min_delta</span></code> is the improvement that counts, as in <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">objective</span></code> is the head objective: <code class="docutils literal notranslate"><span class="pre">None</span></code> (default — per stage a <code class="docutils literal notranslate"><span class="pre">TailoredLogisticLoss</span></code> kernel that
+<code class="docutils literal notranslate"><span class="pre">fit</span></code> builds from the current margin: <code class="docutils literal notranslate"><span class="pre">kernel_center</span> <span class="pre">=</span> <span class="pre">sigmoid(t</span> <span class="pre">+</span> <span class="pre">head_kernel_shift)</span></code>, with <code class="docutils literal notranslate"><span class="pre">t</span></code> the
+validation cutoff at precision <code class="docutils literal notranslate"><span class="pre">head_target_precision</span></code>, <code class="docutils literal notranslate"><span class="pre">kernel_weight=head_kernel_weight</span></code>,
+<code class="docutils literal notranslate"><span class="pre">kernel_width=head_kernel_width</span></code>; defaults <code class="docutils literal notranslate"><span class="pre">0.9,</span> <span class="pre">0.5,</span> <span class="pre">10.0,</span> <span class="pre">0.5</span></code>), a keyword (<code class="docutils literal notranslate"><span class="pre">&quot;logistic&quot;</span></code>, …), a
+<code class="docutils literal notranslate"><span class="pre">Loss</span></code>, or an <code class="docutils literal notranslate"><span class="pre">Objective</span></code> (copied into every head; the <code class="docutils literal notranslate"><span class="pre">head_*</span></code> arguments then do nothing). The tree
+keyword arguments are <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees'</span></code> and apply to every stage. <code class="docutils literal notranslate"><span class="pre">fit</span></code> raises when a head’s
+train or validation rows hold a single class. <code class="docutils literal notranslate"><span class="pre">save</span></code> / <code class="docutils literal notranslate"><span class="pre">load</span></code> keep the stages and gates; a loaded
+model predicts only. The two-stage default beat equal-budget logistic GBDT test AP in all 12
+split/seed runs on the isFraud benchmark (+0.0118 mean). Replaces <code class="docutils literal notranslate"><span class="pre">TwoStageBoostedTrees</span></code> (BREAKING).</p>
+<p>Choosing a configuration (same 12 runs, 400 trees): keep the default for the high-precision end of
+the PR curve; nothing tested beats it on AP, and three stages overfit small windows. For the
+high-recall end pass <code class="docutils literal notranslate"><span class="pre">early_stopping_rounds=20</span></code>: against the default it trades -0.0035 AP for +0.0077
+partial AP over recall [0.5, 0.8] (significant in 11/12 runs, never worse), and it still beats
+logistic GBDT by +0.0083 AP.</p>
+</section>
+<section id="temporal-boosting-temporalboostedtrees">
+<h2>Temporal boosting: <code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code><a class="headerlink" href="#temporal-boosting-temporalboostedtrees" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">TemporalBoostedTrees</span><span class="p">(</span><span class="n">num_iterations</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>   <span class="c1"># logistic; 10 equal-count periods; q per tree</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>                       <span class="c1"># t: list / Var / Series / one-column DataFrame of times</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_new</span><span class="p">,</span> <span class="n">t_new</span><span class="p">)</span>                  <span class="c1"># later rows: the forecast</span>
+<span class="n">p_int</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X_new</span><span class="p">,</span> <span class="n">t_new</span><span class="p">,</span> <span class="n">integrate</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>   <span class="c1"># pulled toward 0.5 by the forecast variance</span>
+<span class="n">f</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">forecast</span><span class="p">(</span><span class="n">X_new</span><span class="p">,</span> <span class="n">t_new</span><span class="p">)</span>         <span class="c1"># margin, variance, horizon, expected_log_loss, regret, ...</span>
+<span class="n">model</span><span class="o">.</span><span class="n">drift_table</span><span class="p">()</span>                      <span class="c1"># per tree: q, statistic, p_value (test of q = 0)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">leaf_drift_table</span><span class="p">()</span>                 <span class="c1"># per leaf (iteration, node_index): q, mean_end, variance_end, hessian, path_min, path_max, drift_energy</span>
+<span class="n">model</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">X_batch</span><span class="p">,</span> <span class="n">y_batch</span><span class="p">,</span> <span class="n">t_batch</span><span class="p">)</span>  <span class="c1"># delayed labels, all later than model.data_end</span>
+<span class="n">model</span><span class="o">.</span><span class="n">model</span>                              <span class="c1"># the ensemble: a read-only GradientBoostedTrees view</span>
+<span class="n">model</span><span class="o">.</span><span class="n">tree_states</span>                        <span class="c1"># per tree: leaf_ids, q, mean_end, variance_end, path_mean, ...</span>
+<span class="n">model</span><span class="o">.</span><span class="n">params</span>                             <span class="c1"># constructor keywords: TemporalBoostedTrees(**model.params)</span>
+</pre></div>
+</div>
+<p>Every tree is grown as in <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code>; each leaf then carries one value per time period, a
+Gaussian random walk with drift variance <code class="docutils literal notranslate"><span class="pre">q</span></code> per time unit, solved exactly by Kalman smoothing
+(<code class="docutils literal notranslate"><span class="pre">q</span> <span class="pre">=</span> <span class="pre">0</span></code> is plain GBDT). Rows after the training data get the last filtered state with a variance that
+grows with the horizon – the model’s own estimate of how much its drift estimate loses accuracy;
+<code class="docutils literal notranslate"><span class="pre">forecast</span></code> turns it into an expected log-loss and regret that need no labels. Theory:
+<code class="docutils literal notranslate"><span class="pre">docs/papers/temporal_gbdt.tex</span></code>.</p>
+<p>Arguments beyond <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees'</span></code> tree keywords: <code class="docutils literal notranslate"><span class="pre">objective</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;logistic&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;squared&quot;</span></code>),
+<code class="docutils literal notranslate"><span class="pre">periods</span></code> (a dict of <code class="docutils literal notranslate"><span class="pre">segment_periods</span></code> options overriding the default of 10 equal-count periods –
+the per-tree drift variance decides whether values move; <code class="docutils literal notranslate"><span class="pre">mode=&quot;mdl&quot;</span></code> cuts by the label given the
+margin of a pooled pilot GBDT of <code class="docutils literal notranslate"><span class="pre">pilot_iterations</span></code> trees, 50 by default), <code class="docutils literal notranslate"><span class="pre">drift_variance</span></code> (a fixed <code class="docutils literal notranslate"><span class="pre">q</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code>
+to estimate it), <code class="docutils literal notranslate"><span class="pre">drift_scope</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;tree&quot;</span></code>, with the likelihood-ratio test, or <code class="docutils literal notranslate"><span class="pre">&quot;leaf&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">dro_step</span></code>
+(<code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">0</span></code>: period group-DRO reweighting; <code class="docutils literal notranslate"><span class="pre">model.period_weights</span></code>). <code class="docutils literal notranslate"><span class="pre">fit</span></code> also takes <code class="docutils literal notranslate"><span class="pre">valid_*</span></code> / <code class="docutils literal notranslate"><span class="pre">test_*</span></code>
+triples (X, y, time; scored as future rows) and <code class="docutils literal notranslate"><span class="pre">sample_weight</span></code>. DataFrame inputs only; no save/load.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">periods</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">segment_periods</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>                         <span class="c1"># MDL: max information net of a per-period cost</span>
+<span class="n">periods</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">segment_periods</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">score</span><span class="o">=</span><span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X</span><span class="p">),</span> <span class="n">variables</span><span class="o">=</span><span class="s2">"label_given_score"</span><span class="p">)</span>   <span class="c1"># max I(Y; T | score)</span>
+<span class="n">periods</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">segment_periods</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"equal_count"</span><span class="p">,</span> <span class="n">n_periods</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<span class="n">periods</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">segment_periods</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"boundaries"</span><span class="p">,</span> <span class="n">boundaries</span><span class="o">=</span><span class="p">[</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">])</span>
+<span class="n">periods</span><span class="o">.</span><span class="n">boundaries</span><span class="p">,</span> <span class="n">periods</span><span class="o">.</span><span class="n">counts</span><span class="p">,</span> <span class="n">periods</span><span class="o">.</span><span class="n">information</span><span class="p">,</span> <span class="n">periods</span><span class="o">.</span><span class="n">to_dataframe</span><span class="p">()</span>
+<span class="n">w</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">time_decay_weights</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">half_life</span><span class="o">=</span><span class="mf">30.0</span><span class="p">)</span>                  <span class="c1"># a sample_weight for any model</span>
+
+<span class="n">pairs</span><span class="p">,</span> <span class="n">kappa</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">temporal_backtest</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>   <span class="c1"># rolling origins with model's parameters</span>
+<span class="n">model</span><span class="o">.</span><span class="n">kappa</span> <span class="o">=</span> <span class="n">kappa</span>                                   <span class="c1"># calibrate the forecast variance</span>
+<span class="n">decay</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">PerformanceDecay</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">pairs</span><span class="p">,</span> <span class="s2">"ap"</span><span class="p">)</span>
+<span class="n">decay</span><span class="o">.</span><span class="n">predict</span><span class="p">([</span><span class="mf">30.0</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">])</span>                           <span class="c1"># horizon, drop, std, lower, upper</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">segment_periods</span></code> options: <code class="docutils literal notranslate"><span class="pre">mode</span></code>, <code class="docutils literal notranslate"><span class="pre">boundaries</span></code>, <code class="docutils literal notranslate"><span class="pre">n_periods</span></code>, <code class="docutils literal notranslate"><span class="pre">variables</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;label&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;features&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code> – each variable on its own marginal – or <code class="docutils literal notranslate"><span class="pre">&quot;label_given_score&quot;</span></code>, the label given the cells of <code class="docutils literal notranslate"><span class="pre">score</span></code>,
+which sees concept drift that leaves both marginals flat), <code class="docutils literal notranslate"><span class="pre">n_bins</span></code>, <code class="docutils literal notranslate"><span class="pre">n_blocks</span></code>, <code class="docutils literal notranslate"><span class="pre">max_periods</span></code>, <code class="docutils literal notranslate"><span class="pre">min_period_fraction</span></code>, <code class="docutils literal notranslate"><span class="pre">penalty_scale</span></code>.
+<code class="docutils literal notranslate"><span class="pre">temporal_backtest</span></code> (logistic only) refits at each origin (<code class="docutils literal notranslate"><span class="pre">origins</span></code>; default the 0.5-0.8 quantiles of
+time) and scores each later evaluation group (<code class="docutils literal notranslate"><span class="pre">evaluation</span></code>, default 10 equal-count groups); it does not
+change <code class="docutils literal notranslate"><span class="pre">model</span></code>. <code class="docutils literal notranslate"><span class="pre">PerformanceDecay</span></code> fits the drop in a metric against the horizon, with a variance that
+grows with it; <code class="docutils literal notranslate"><span class="pre">fit</span></code> silently leaves out rows not after their origin’s shortest horizon or with a
+non-finite metric, but raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> on a NaN (or missing) horizon.</p>
+</section>
+<section id="sample-weights">
+<h2>Sample weights<a class="headerlink" href="#sample-weights" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_df</span><span class="p">,</span> <span class="n">train_y</span><span class="p">,</span> <span class="n">valid_X</span><span class="o">=</span><span class="n">valid_df</span><span class="p">,</span> <span class="n">valid_y</span><span class="o">=</span><span class="n">valid_y</span><span class="p">,</span> <span class="n">sample_weight</span><span class="o">=</span><span class="n">w</span><span class="p">)</span>   <span class="c1"># w: one weight per row</span>
+<span class="n">cascade</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_df</span><span class="p">,</span> <span class="n">train_y</span><span class="p">,</span> <span class="n">valid_df</span><span class="p">,</span> <span class="n">valid_y</span><span class="p">,</span> <span class="n">sample_weight</span><span class="o">=</span><span class="n">w</span><span class="p">)</span>               <span class="c1"># every stage, its rows</span>
+<span class="n">temporal</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">X_batch</span><span class="p">,</span> <span class="n">y_batch</span><span class="p">,</span> <span class="n">t_batch</span><span class="p">,</span> <span class="n">sample_weight</span><span class="o">=</span><span class="n">w_batch</span><span class="p">)</span>              <span class="c1"># a delayed-label batch</span>
+</pre></div>
+</div>
+<p>Each row’s gradient and Hessian are multiplied by its weight (finite, &gt;= 0, not all zero), so an
+integer weight acts like repeating the row; <code class="docutils literal notranslate"><span class="pre">min_data_in_leaf</span></code> still counts rows and the loss
+histories stay unweighted. Training rows only, and plain losses only: a constrained objective
+(<code class="docutils literal notranslate"><span class="pre">precision_constrained</span></code>, <code class="docutils literal notranslate"><span class="pre">recall_constrained</span></code>, <code class="docutils literal notranslate"><span class="pre">fbeta</span></code>) raises.</p>
+</section>
+<section id="base-margins">
+<h2>Base margins<a class="headerlink" href="#base-margins" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_df</span><span class="p">,</span> <span class="n">train_y</span><span class="p">,</span> <span class="n">base_margin</span><span class="o">=</span><span class="n">m_train</span><span class="p">,</span>
+        <span class="n">valid_X</span><span class="o">=</span><span class="n">valid_df</span><span class="p">,</span> <span class="n">valid_y</span><span class="o">=</span><span class="n">valid_y</span><span class="p">,</span> <span class="n">valid_base_margin</span><span class="o">=</span><span class="n">m_valid</span><span class="p">)</span>   <span class="c1"># start from an offset</span>
+<span class="n">margin</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">test_df</span><span class="p">,</span> <span class="n">base_margin</span><span class="o">=</span><span class="n">m_test</span><span class="p">)</span>                   <span class="c1"># trees' sum + offset</span>
+</pre></div>
+</div>
+<p>Each set’s margins start from its own base margin instead of zeros (XGBoost’s <code class="docutils literal notranslate"><span class="pre">base_margin</span></code>):
+<code class="docutils literal notranslate"><span class="pre">{n}</span></code>, or <code class="docutils literal notranslate"><span class="pre">{n,</span> <span class="pre">n_classes}</span></code> for <code class="docutils literal notranslate"><span class="pre">softmax</span></code>. The trees then fit the residual of that offset, for example
+another model’s margin; <code class="docutils literal notranslate"><span class="pre">predict_raw(...,</span> <span class="pre">base_margin=...)</span></code> adds it back. <code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> takes no
+base margin: apply the loss’s link to <code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>’s result instead.</p>
+</section>
+<section id="early-stopping">
+<h2>Early stopping<a class="headerlink" href="#early-stopping" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="s2">"logistic"</span><span class="p">,</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
+                              <span class="n">early_stopping_rounds</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">early_stopping_min_delta</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_df</span><span class="p">,</span> <span class="n">train_y</span><span class="p">,</span> <span class="n">valid_X</span><span class="o">=</span><span class="n">valid_df</span><span class="p">,</span> <span class="n">valid_y</span><span class="o">=</span><span class="n">valid_y</span><span class="p">)</span>
+
+<span class="n">gbm</span><span class="o">.</span><span class="n">n_iterations</span>        <span class="c1"># rounds actually trained (&lt;= num_iterations + 1; +1 for the mean round)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">best_iteration</span>      <span class="c1"># round index (0 = the mean round) with the lowest validation loss</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">train_loss_history</span>  <span class="c1"># list[float], one entry per trained round</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">valid_loss_history</span>  <span class="c1"># list[float]</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">valid_X</span></code>/<code class="docutils literal notranslate"><span class="pre">valid_y</span></code> must both be given or both omitted, and <code class="docutils literal notranslate"><span class="pre">early_stopping_rounds</span> <span class="pre">&gt;</span> <span class="pre">0</span></code>
+without them raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> (as LightGBM) instead of silently training every round.
+Round 0 is always a
+per-class mean/stump round trained at full weight; it’s included in
+<code class="docutils literal notranslate"><span class="pre">n_iterations</span></code> and both loss histories. A round only counts as a new best if its
+validation loss beats the previous best by more than
+<code class="docutils literal notranslate"><span class="pre">early_stopping_min_delta</span></code> (0.0 = any improvement counts, the default); once
+<code class="docutils literal notranslate"><span class="pre">round</span> <span class="pre">-</span> <span class="pre">best_iteration</span> <span class="pre">&gt;=</span> <span class="pre">early_stopping_rounds</span></code>, training stops
+(<code class="docutils literal notranslate"><span class="pre">is_verbose=True</span></code> prints an <code class="docutils literal notranslate"><span class="pre">Early</span> <span class="pre">stopping,</span> <span class="pre">best</span> <span class="pre">iteration</span> <span class="pre">is:</span> <span class="pre">[N]</span> <span class="pre">...</span></code> line).</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">partial</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>   <span class="c1"># mean round + first 5 boosted rounds only</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>/<code class="docutils literal notranslate"><span class="pre">predict_proba</span></code>’s default (<code class="docutils literal notranslate"><span class="pre">max_iterations</span></code> omitted) depends on
+whether early stopping fired: every trained round if it didn’t, only rounds
+up to <code class="docutils literal notranslate"><span class="pre">best_iteration</span></code> if it did — mirroring LightGBM’s <code class="docutils literal notranslate"><span class="pre">predict()</span></code>
+defaulting to <code class="docutils literal notranslate"><span class="pre">best_iteration_</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">max_iterations</span></code> explicitly to override
+either default. Before <code class="docutils literal notranslate"><span class="pre">fit</span></code>, <code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>/<code class="docutils literal notranslate"><span class="pre">predict_proba</span></code>/<code class="docutils literal notranslate"><span class="pre">threshold_at</span></code> raise <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>
+(as <code class="docutils literal notranslate"><span class="pre">DecisionTree.predict</span></code>).</p>
+</section>
+<section id="test-set-tracking">
+<h2>Test-set tracking<a class="headerlink" href="#test-set-tracking" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">test_X</span></code>/<code class="docutils literal notranslate"><span class="pre">test_y</span></code> are independent of <code class="docutils literal notranslate"><span class="pre">valid_X</span></code>/<code class="docutils literal notranslate"><span class="pre">valid_y</span></code> (which only drive
+early stopping): given, they’re evaluated every round regardless of
+<code class="docutils literal notranslate"><span class="pre">early_stopping_rounds</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="s2">"logistic"</span><span class="p">,</span> <span class="n">num_iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">is_verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_df</span><span class="p">,</span> <span class="n">train_y</span><span class="p">,</span> <span class="n">test_X</span><span class="o">=</span><span class="n">test_df</span><span class="p">,</span> <span class="n">test_y</span><span class="o">=</span><span class="n">test_y</span><span class="p">)</span>
+
+<span class="n">gbm</span><span class="o">.</span><span class="n">test_loss_history</span>       <span class="c1"># list[float], one entry per trained round</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">test_precision_history</span>  <span class="c1"># list[float]; NaN where precision/recall don't apply (see below)</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">test_recall_history</span>     <span class="c1"># list[float]</span>
+</pre></div>
+</div>
+<p>Precision/recall come from the raw margin: binary (<code class="docutils literal notranslate"><span class="pre">objective=&quot;logistic&quot;</span></code>)
+thresholds <code class="docutils literal notranslate"><span class="pre">margin</span> <span class="pre">&gt;</span> <span class="pre">decision_th</span></code> (0 for a plain loss; precision 1 when nothing is predicted,
+NaN for a test set with no positives); multiclass (<code class="docutils literal notranslate"><span class="pre">objective=&quot;softmax&quot;</span></code>) takes <code class="docutils literal notranslate"><span class="pre">argmax</span></code>
+per row and macro-averages over classes. Regression (<code class="docutils literal notranslate"><span class="pre">objective=&quot;squared&quot;</span></code>)
+gets <code class="docutils literal notranslate"><span class="pre">NaN</span></code> for both — only <code class="docutils literal notranslate"><span class="pre">test_loss_history</span></code> applies there.
+<code class="docutils literal notranslate"><span class="pre">is_verbose=True</span></code> prints all of train/valid/test loss (plus test
+precision/recall, when applicable) to stderr each round.</p>
+</section>
+<section id="inspecting-every-tree-trees-to-dataframe">
+<h2>Inspecting every tree: <code class="docutils literal notranslate"><span class="pre">trees_to_dataframe</span></code><a class="headerlink" href="#inspecting-every-tree-trees-to-dataframe" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">nodes</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">trees_to_dataframe</span><span class="p">()</span>   <span class="c1"># DataFrame: one row per node, across every tree</span>
+</pre></div>
+</div>
+<p>Flattens every tree the ensemble has grown into one combined node table:
+<code class="docutils literal notranslate"><span class="pre">iteration</span></code> and <code class="docutils literal notranslate"><span class="pre">tree_index</span></code> (the round / per-round class the tree came
+from) followed by <code class="docutils literal notranslate"><span class="pre">DecisionTree.tree_to_dataframe()</span></code>’s own columns (see
+below) — <code class="docutils literal notranslate"><span class="pre">node_depth</span></code>, <code class="docutils literal notranslate"><span class="pre">node_index</span></code>, <code class="docutils literal notranslate"><span class="pre">parent_index</span></code>, <code class="docutils literal notranslate"><span class="pre">left_child</span></code>,
+<code class="docutils literal notranslate"><span class="pre">right_child</span></code>, <code class="docutils literal notranslate"><span class="pre">is_leaf</span></code>, <code class="docutils literal notranslate"><span class="pre">split_feature</span></code>, <code class="docutils literal notranslate"><span class="pre">split_feature_index</span></code>,
+<code class="docutils literal notranslate"><span class="pre">split_gain</span></code>, <code class="docutils literal notranslate"><span class="pre">value</span></code>, <code class="docutils literal notranslate"><span class="pre">count</span></code>, <code class="docutils literal notranslate"><span class="pre">condition</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">leaves</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_leaf</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>       <span class="c1"># Var {n_rows, n_rounds * n_classes}: each row's leaf node_index per tree</span>
+<span class="n">a</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">miss_attribution</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">threshold</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">repick_threshold</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>   <span class="c1"># binary only</span>
+<span class="n">a</span><span class="p">[</span><span class="s2">"baseline"</span><span class="p">]</span>                      <span class="c1"># counts_at(y, predict_raw(X), threshold), as a dict</span>
+<span class="n">a</span><span class="p">[</span><span class="s2">"trees"</span><span class="p">],</span> <span class="n">a</span><span class="p">[</span><span class="s2">"leaves"</span><span class="p">],</span> <span class="n">a</span><span class="p">[</span><span class="s2">"rows"</span><span class="p">]</span> <span class="c1"># DataFrames: per round, per occupied leaf, per misclassified row</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">predict_leaf</span></code> columns follow <code class="docutils literal notranslate"><span class="pre">trees_to_dataframe</span></code>’s <code class="docutils literal notranslate"><span class="pre">iteration</span></code> / <code class="docutils literal notranslate"><span class="pre">tree_index</span></code> order (the mean
+round first), so a row’s margin is the sum of its leaves’ <code class="docutils literal notranslate"><span class="pre">value</span></code>s, each scaled by its tree’s
+learning rate (1 for the mean round). <code class="docutils literal notranslate"><span class="pre">miss_attribution</span></code> locates which trees and leaves push the
+misses at one operating point (<code class="docutils literal notranslate"><span class="pre">margin</span> <span class="pre">&gt;</span> <span class="pre">threshold</span></code>): per tree and leaf the wrong-way push
+(<code class="docutils literal notranslate"><span class="pre">harm_fp</span></code>, <code class="docutils literal notranslate"><span class="pre">harm_fn</span></code>), the misses fixed and the hits broken by removing it, and the precision /
+recall change (<code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">0</span></code>: removing it helps); per miss its margin gap and the tree pushing hardest the
+wrong way. Removal is not a refit, so the numbers locate the misses rather than predict a retrained
+model.</p>
+</section>
+<section id="feature-importance">
+<h2>Feature importance<a class="headerlink" href="#feature-importance" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">gbm</span><span class="o">.</span><span class="n">feature_importance</span><span class="p">()</span>            <span class="c1"># DataFrame: feature, feature_index, split, gain</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">feature_importance</span><span class="p">(</span><span class="n">max_iterations</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">feature_importance</span><span class="p">()</span>           <span class="c1"># same, for a single DecisionTree</span>
+
+<span class="n">gbm</span><span class="o">.</span><span class="n">permutation_importance</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">scoring</span><span class="o">=</span><span class="s2">"roc_auc"</span><span class="p">,</span> <span class="n">n_repeats</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="c1"># DataFrame: feature, importance_mean, importance_std</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">feature_importance</span></code> is LightGBM-style:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">split</span></code> is the number of splits on a feature.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gain</span></code> is the sum of those splits’ gains, in the units of the
+<code class="docutils literal notranslate"><span class="pre">split_criterion</span></code>.</p></li>
+<li><p>Rows are sorted by <code class="docutils literal notranslate"><span class="pre">gain</span></code>, highest first. Features the model sampled but
+never split on appear with zeros.</p></li>
+<li><p>It works on a loaded model.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">permutation_importance</span></code> shuffles one column of <code class="docutils literal notranslate"><span class="pre">X</span></code> at a time and records how
+much the score drops:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">scoring=&quot;loss&quot;</span></code> uses the model’s own loss.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;roc_auc&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;average_precision&quot;</span></code> score <code class="docutils literal notranslate"><span class="pre">predict_proba</span></code>, so they work only
+with the logistic and softmax objectives.</p></li>
+<li><p>The result is reproducible for a given <code class="docutils literal notranslate"><span class="pre">seed</span></code>, and <code class="docutils literal notranslate"><span class="pre">X</span></code> is not modified.</p></li>
+</ul>
+<p>For any model, the free function takes the prediction and the (higher-is-better) score as callables:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">vt</span><span class="o">.</span><span class="n">permutation_importance</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">predict</span><span class="o">=</span><span class="n">model</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">,</span>
+                          <span class="n">score</span><span class="o">=</span><span class="k">lambda</span> <span class="n">t</span><span class="p">,</span> <span class="n">p</span><span class="p">:</span> <span class="o">-</span><span class="n">vt</span><span class="o">.</span><span class="n">LogisticLoss</span><span class="p">()</span><span class="o">.</span><span class="n">loss</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">p</span><span class="p">),</span> <span class="n">n_repeats</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">predict</span></code> gets a DataFrame (a copy it may keep) and <code class="docutils literal notranslate"><span class="pre">score</span></code> gets Vars; an exception either raises
+stops the loop and propagates unchanged. <code class="docutils literal notranslate"><span class="pre">gbm.permutation_importance(X,</span> <span class="pre">y,</span> <span class="pre">scoring=&quot;loss&quot;)</span></code> is the
+call above for a logistic model.</p>
+</section>
+<section id="classification-curves-and-scores">
+<h2>Classification curves and scores<a class="headerlink" href="#classification-curves-and-scores" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">vt</span><span class="o">.</span><span class="n">precision_recall_curve</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_score</span><span class="p">)</span>   <span class="c1"># DataFrame: [class,] threshold, precision, recall, tp, fp</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">roc_curve</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_score</span><span class="p">)</span>                <span class="c1"># DataFrame: [class,] threshold, fpr, tpr, tp, fp</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_score</span><span class="p">)</span>            <span class="c1"># float</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">average_precision_score</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_score</span><span class="p">)</span>  <span class="c1"># float</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">threshold_at</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_score</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">recall</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>  <span class="c1"># dict, see below</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">counts_at</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_score</span><span class="p">,</span> <span class="n">threshold</span><span class="p">)</span>                      <span class="c1"># same dict, at a given threshold</span>
+<span class="n">gbm</span><span class="o">.</span><span class="n">threshold_at</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">recall</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">feature_axes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">base_margin</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="n">vt</span><span class="o">.</span><span class="n">macro_precision_recall</span><span class="p">(</span><span class="n">y_true</span><span class="p">,</span> <span class="n">y_score</span><span class="p">)</span>   <span class="c1"># (precision, recall): macro-averaged multiclass argmax</span>
+</pre></div>
+</div>
+<p>These use sklearn’s unweighted semantics. The shape of <code class="docutils literal notranslate"><span class="pre">y_score</span></code> selects the
+mode:</p>
+<ul class="simple">
+<li><p><strong>1-D, binary.</strong> <code class="docutils literal notranslate"><span class="pre">y_true</span> <span class="pre">!=</span> <span class="pre">0</span></code> is the positive class.</p></li>
+<li><p><strong>2-D <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">K)</span></code>, multiclass one-vs-rest.</strong> <code class="docutils literal notranslate"><span class="pre">y_true</span></code> holds integer labels in
+<code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">K)</span></code>, and class <code class="docutils literal notranslate"><span class="pre">k</span></code> is scored by column <code class="docutils literal notranslate"><span class="pre">k</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">gbm.predict_proba(X)</span></code>. Curves stack the per-class results behind a leading
+<code class="docutils literal notranslate"><span class="pre">class</span></code> column, and the scalar scores are the macro mean over classes.</p></li>
+</ul>
+<p>Curve rows go from the highest threshold to the lowest. The first row has
+<code class="docutils literal notranslate"><span class="pre">threshold</span> <span class="pre">=</span> <span class="pre">inf</span></code>, where nothing is predicted positive, and precision is 1 there
+by convention. ROC keeps collinear points, which matches sklearn’s
+<code class="docutils literal notranslate"><span class="pre">drop_intermediate=False</span></code>. Inputs may be <code class="docutils literal notranslate"><span class="pre">Var</span></code>s, lists or numpy arrays. Pass
+<code class="docutils literal notranslate"><span class="pre">series.to_numpy()</span></code> rather than a <code class="docutils literal notranslate"><span class="pre">Series</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">threshold_at</span></code> picks an operating point on a binary curve (1-D <code class="docutils literal notranslate"><span class="pre">y_score</span></code>) and
+returns a dict with <code class="docutils literal notranslate"><span class="pre">threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">precision</span></code>, <code class="docutils literal notranslate"><span class="pre">recall</span></code>, <code class="docutils literal notranslate"><span class="pre">tp</span></code>, <code class="docutils literal notranslate"><span class="pre">fp</span></code>, <code class="docutils literal notranslate"><span class="pre">fn</span></code> and
+<code class="docutils literal notranslate"><span class="pre">meets_target</span></code>:</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">precision</span></code> only:</strong> the highest-recall point with precision at least the target.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">recall</span></code> only:</strong> the highest-precision point with recall at least the target.</p></li>
+<li><p><strong>Both:</strong> the highest-recall point meeting both. If none does, it returns the
+point closest to the two targets, with <code class="docutils literal notranslate"><span class="pre">meets_target=False</span></code>.</p></li>
+</ul>
+<p>Rows with <code class="docutils literal notranslate"><span class="pre">score</span> <span class="pre">&gt;</span> <span class="pre">threshold</span></code> are predicted positive, and <code class="docutils literal notranslate"><span class="pre">inf</span></code> means predict
+nothing. The threshold is the largest float just below the chosen point’s score, so <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> keeps
+that point’s rows, the same rule a model applies with <code class="docutils literal notranslate"><span class="pre">decision_th</span></code>. <code class="docutils literal notranslate"><span class="pre">gbm.threshold_at(X,</span> <span class="pre">y,</span> <span class="pre">...)</span></code> scores <code class="docutils literal notranslate"><span class="pre">X</span></code> with <code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>, so its
+threshold is a raw margin, comparable to <code class="docutils literal notranslate"><span class="pre">decision_th</span></code>. It works for binary
+models only. Give at least one target, otherwise it raises.</p>
+<p><code class="docutils literal notranslate"><span class="pre">counts_at(y_true,</span> <span class="pre">y_score,</span> <span class="pre">threshold)</span></code> returns the same dict for a threshold you
+choose, for example one picked by <code class="docutils literal notranslate"><span class="pre">threshold_at</span></code> on validation data and applied
+to test data. <code class="docutils literal notranslate"><span class="pre">meets_target</span></code> is always <code class="docutils literal notranslate"><span class="pre">True</span></code> there.</p>
+</section>
+<section id="drift-between-two-windows">
+<h2>Drift between two windows<a class="headerlink" href="#drift-between-two-windows" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">period</span><span class="p">,</span> <span class="n">features</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">drift_report</span><span class="p">(</span><span class="n">X_ref</span><span class="p">,</span> <span class="n">y_ref</span><span class="p">,</span> <span class="n">score_ref</span><span class="p">,</span> <span class="n">X_new</span><span class="p">,</span> <span class="n">y_new</span><span class="p">,</span> <span class="n">score_new</span><span class="p">,</span>
+                                   <span class="n">max_bin_count</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">n_permutations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">estimator</span><span class="o">=</span><span class="s2">"miller_madow"</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="c1"># period:   measure, value, null_mean, excess, p_value</span>
+<span class="c1"># features: feature, covariate, covariate_p, class_conditional, class_conditional_p,</span>
+<span class="c1">#           concept, concept_p, model_relative, model_relative_p</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">drift_report</span></code> measures drift between a reference window and a new window as mutual
+information with the window label <code class="docutils literal notranslate"><span class="pre">T</span></code>, in bits. Every feature, the binary label <code class="docutils literal notranslate"><span class="pre">Y</span></code> and the
+score <code class="docutils literal notranslate"><span class="pre">S</span></code> are binned on the pooled rows of both windows. <code class="docutils literal notranslate"><span class="pre">NaN</span></code> and <code class="docutils literal notranslate"><span class="pre">None</span></code> each get a missing bin of their own.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">period</span></code></strong> has one row per measure:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">I(S;T)</span></code>: the score’s distribution moved.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">I(Y;T)</span></code>: the positive rate moved (prior shift).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">I(Y;T|S)</span></code>: the score’s calibration drifted.</p></li>
+</ul>
+</li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">features</span></code></strong> has one row per feature:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">covariate</span></code> = <code class="docutils literal notranslate"><span class="pre">I(X;T)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">class_conditional</span></code> = <code class="docutils literal notranslate"><span class="pre">I(X;T|Y)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">concept</span></code> = <code class="docutils literal notranslate"><span class="pre">I(Y;T|X)</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">model_relative</span></code> = <code class="docutils literal notranslate"><span class="pre">I(Y;T|S,X)</span> <span class="pre">-</span> <span class="pre">I(Y;T|S)</span></code>. It is positive when the calibration drift is
+concentrated in the feature’s bins, and negative when a change in the feature’s mix explains
+it.</p></li>
+</ul>
+</li>
+</ul>
+<p>Values are the excess over the mean of <code class="docutils literal notranslate"><span class="pre">n_permutations</span></code> shuffles of <code class="docutils literal notranslate"><span class="pre">T</span></code>. Each <code class="docutils literal notranslate"><span class="pre">*_p</span></code> column holds
+the permutation p-value: <code class="docutils literal notranslate"><span class="pre">NaN</span></code> when <code class="docutils literal notranslate"><span class="pre">n_permutations=0</span></code>, in which case the excess is the value
+itself. <code class="docutils literal notranslate"><span class="pre">estimator</span></code> is one of the entropy estimators (<code class="docutils literal notranslate"><span class="pre">&quot;plugin&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;miller_madow&quot;</span></code>, …).</p>
+<ul class="simple">
+<li><p><strong>Labels and scores are optional.</strong> Pass <code class="docutils literal notranslate"><span class="pre">None</span></code> as both windows’ labels to get only the
+label-free measures. Pass <code class="docutils literal notranslate"><span class="pre">None</span></code> for both scores to skip the <code class="docutils literal notranslate"><span class="pre">S</span></code>-based ones.</p></li>
+<li><p><strong>The score must come from a model fitted on neither window.</strong> Otherwise in-sample
+overfitting shows up as calibration drift.</p></li>
+<li><p><strong>Use equal window sizes</strong> to compare values between runs.</p></li>
+<li><p><strong>Match the priors to see drift beyond them.</strong> A change in the positive rate also moves
+<code class="docutils literal notranslate"><span class="pre">concept</span></code> and <code class="docutils literal notranslate"><span class="pre">I(Y;T|S)</span></code>. Subsample one window’s positives to the other’s rate first.</p></li>
+</ul>
+<p>It raises when:</p>
+<ul class="simple">
+<li><p>a window is empty</p></li>
+<li><p>lengths differ</p></li>
+<li><p>the column sets differ</p></li>
+<li><p>labels or scores are given for only one window</p></li>
+<li><p>a label is NaN</p></li>
+</ul>
+<section id="probability-calibration">
+<h3>Probability calibration<a class="headerlink" href="#probability-calibration" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">platt</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">PlattCalibrator</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">margin_cal</span><span class="p">,</span> <span class="n">y_cal</span><span class="p">)</span>     <span class="c1"># held-out margins, labels 0/1</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">platt</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X</span><span class="p">))</span>
+
+<span class="n">shift</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">PriorShiftCalibrator</span><span class="p">(</span><span class="n">vt</span><span class="o">.</span><span class="n">BetaCalibrator</span><span class="p">())</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">margin_cal</span><span class="p">,</span> <span class="n">y_cal</span><span class="p">)</span>
+<span class="n">shift</span><span class="o">.</span><span class="n">set_prior</span><span class="p">(</span><span class="n">shift</span><span class="o">.</span><span class="n">estimate_prior</span><span class="p">(</span><span class="n">margin_new</span><span class="p">))</span>       <span class="c1"># EM on unlabeled margins</span>
+<span class="n">p_new</span> <span class="o">=</span> <span class="n">shift</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">margin_new</span><span class="p">)</span>
+
+<span class="n">g</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">calibration_gate</span><span class="p">(</span><span class="n">margin_ref</span><span class="p">,</span> <span class="n">y_ref</span><span class="p">,</span> <span class="n">margin_new</span><span class="p">,</span> <span class="n">y_new</span><span class="p">,</span> <span class="n">max_bin_count</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span>
+<span class="n">g</span><span class="p">[</span><span class="s2">"remedy"</span><span class="p">]</span>   <span class="c1"># "none" | "prior_shift" | "affine" | "refit"</span>
+</pre></div>
+</div>
+<p>Calibrators map raw margins (<code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>) to calibrated probabilities. Each has
+<code class="docutils literal notranslate"><span class="pre">fit(margin,</span> <span class="pre">y,</span> <span class="pre">sample_weight=None)</span></code> and <code class="docutils literal notranslate"><span class="pre">predict_proba(margin)</span></code>.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">PlattCalibrator</span></code></strong>: <code class="docutils literal notranslate"><span class="pre">sigmoid(a</span> <span class="pre">+</span> <span class="pre">b</span> <span class="pre">*</span> <span class="pre">margin)</span></code>, fitted on Platt’s smoothed targets. Exposes <code class="docutils literal notranslate"><span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">b</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">BetaCalibrator</span></code></strong>: <code class="docutils literal notranslate"><span class="pre">logit</span> <span class="pre">p</span> <span class="pre">=</span> <span class="pre">a</span> <span class="pre">ln(s)</span> <span class="pre">-</span> <span class="pre">b</span> <span class="pre">ln(1</span> <span class="pre">-</span> <span class="pre">s)</span> <span class="pre">+</span> <span class="pre">c</span></code> with <code class="docutils literal notranslate"><span class="pre">s</span> <span class="pre">=</span> <span class="pre">sigmoid(margin)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">a,</span> <span class="pre">b</span> <span class="pre">&gt;=</span> <span class="pre">0</span></code>. It corrects the two tails separately. Exposes <code class="docutils literal notranslate"><span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">b</span></code>, <code class="docutils literal notranslate"><span class="pre">c</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">IsotonicCalibrator</span></code></strong>: a weighted non-decreasing fit, interpolated between its knots (<code class="docutils literal notranslate"><span class="pre">knots_x</span></code>, <code class="docutils literal notranslate"><span class="pre">knots_y</span></code>).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">PriorShiftCalibrator(base)</span></code></strong>: a copy of <code class="docutils literal notranslate"><span class="pre">base</span></code>, moved to a new class prior. <code class="docutils literal notranslate"><span class="pre">fit</span></code> sets
+<code class="docutils literal notranslate"><span class="pre">prior_ref</span></code> to the positive rate. <code class="docutils literal notranslate"><span class="pre">estimate_prior(margin)</span></code> finds an unlabeled window’s prior
+by EM, and <code class="docutils literal notranslate"><span class="pre">set_prior(prior)</span></code> applies it. <code class="docutils literal notranslate"><span class="pre">base</span></code> returns a copy of the base calibrator.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">copy.copy(cal)</span></code> (or <code class="docutils literal notranslate"><span class="pre">copy.deepcopy</span></code>) of any calibrator is an independent copy (C++ <code class="docutils literal notranslate"><span class="pre">clone</span></code>).</p>
+<p>Fit calibrators on margins the model was not fitted on, such as half of the validation set.
+<code class="docutils literal notranslate"><span class="pre">PlattCalibrator</span></code>, <code class="docutils literal notranslate"><span class="pre">BetaCalibrator</span></code> and <code class="docutils literal notranslate"><span class="pre">PriorShiftCalibrator</span></code> are smooth maps of the margin
+that, fitted on a model whose margin rises with the positive rate, keep the ranking, and so AP
+and ROC AUC, unchanged. <code class="docutils literal notranslate"><span class="pre">IsotonicCalibrator</span></code> is a step function: its flat steps tie margins
+that were apart, so AP and ROC AUC can move a little.</p>
+<p><code class="docutils literal notranslate"><span class="pre">calibration_gate</span></code> checks whether one calibration serves both windows. It returns a dict:</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">i_yts</span></code></strong>: the plug-in <code class="docutils literal notranslate"><span class="pre">I(Y;T|S)</span></code> on pooled quantile bins of the margin, in bits. It splits
+exactly as <code class="docutils literal notranslate"><span class="pre">delta_prior</span> <span class="pre">+</span> <span class="pre">delta_slope</span> <span class="pre">+</span> <span class="pre">delta_shape</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">p_none</span></code>, <code class="docutils literal notranslate"><span class="pre">p_prior_shift</span></code>, <code class="docutils literal notranslate"><span class="pre">p_affine</span></code></strong>: G-test p-values of “this fix is as good as
+refitting on the new window”.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">mde</span></code></strong>: the smallest post-shift residual the test can detect at <code class="docutils literal notranslate"><span class="pre">alpha</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">remedy</span></code></strong>: the first fix with <code class="docutils literal notranslate"><span class="pre">p</span> <span class="pre">&gt;=</span> <span class="pre">alpha</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;refit&quot;</span></code>.</p></li>
+</ul>
+<p>The gate needs labels for both windows. Run it on the last labeled pair. When it says
+<code class="docutils literal notranslate"><span class="pre">&quot;prior_shift&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">estimate_prior</span></code> handles the next, unlabeled window.</p>
+<p>Metrics, binary, with <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">!=</span> <span class="pre">0</span></code> positive:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">log_loss(y,</span> <span class="pre">p)</span></code>: nats.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">brier_score(y,</span> <span class="pre">p)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">calibration_curve(y,</span> <span class="pre">p,</span> <span class="pre">n_bins=10,</span> <span class="pre">binning=&quot;uniform&quot;)</span></code>: a DataFrame with columns <code class="docutils literal notranslate"><span class="pre">bin</span></code>,
+<code class="docutils literal notranslate"><span class="pre">count</span></code>, <code class="docutils literal notranslate"><span class="pre">mean_predicted</span></code> and <code class="docutils literal notranslate"><span class="pre">fraction_positive</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">expected_calibration_error(y,</span> <span class="pre">p,</span> <span class="pre">n_bins=10,</span> <span class="pre">binning=&quot;uniform&quot;)</span></code>.</p></li>
+</ul>
+<p>Use <code class="docutils literal notranslate"><span class="pre">binning=&quot;quantile&quot;</span></code> when positives are rare.</p>
+</section>
+</section>
+<section id="constructor-parameters">
+<h2>Constructor parameters<a class="headerlink" href="#constructor-parameters" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="p">(</span>
+    <span class="n">objective</span><span class="o">=</span><span class="s2">"squared"</span><span class="p">,</span>           <span class="c1"># a keyword ("squared" | "logistic" | "softmax" | "precision_constrained"</span>
+                                   <span class="c1"># | "recall_constrained" | "fbeta" | "tailored_logistic" | "p_classification"),</span>
+                                   <span class="c1"># a loss (vt.LogisticLoss(...), vt.TailoredLogisticLoss(...), ...) or</span>
+                                   <span class="c1"># an objective (vt.PrecisionConstrainedObjective(...),</span>
+                                   <span class="c1"># vt.RecallConstrainedObjective(...), vt.FBetaObjective(...))</span>
+    <span class="n">num_iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>            <span class="c1"># boosted rounds AFTER the initial mean round</span>
+    <span class="n">n_classes</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>                   <span class="c1"># &gt;1 required for objective="softmax"</span>
+    <span class="n">early_stopping_rounds</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>       <span class="c1"># 0 = disabled</span>
+    <span class="n">early_stopping_min_delta</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>  <span class="c1"># min validation-loss improvement to reset the stall counter</span>
+    <span class="n">max_depth</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">max_leaves</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">min_data_in_leaf</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+    <span class="n">min_split_gain</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">min_child_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">lambda_l2</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">feature_fraction</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">bagging_fraction</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>     <span class="c1"># per-round subsampling</span>
+    <span class="n">learning_rate</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">max_bin_count</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>             <span class="c1"># None = grows with the rows (see Bin) -- see Gotchas</span>
+    <span class="n">types</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                     <span class="c1"># "continuous" | "discrete"; None = inferred</span>
+    <span class="n">scales</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                    <span class="c1"># as in Bin; None = inferred ("quantile": tie-aware equal-count bins)</span>
+                                    <span class="c1"># the three bin parameters also take a list (one per column of X)</span>
+                                    <span class="c1"># or a dict keyed by column index, as Bin does</span>
+    <span class="n">n_table_variables</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>            <span class="c1"># with max_bin_count=None: the variables sharing each table (see</span>
+                                    <span class="c1"># vt.default_bin_count); 0 takes a pair</span>
+    <span class="n">histogram_mode</span><span class="o">=</span><span class="s2">"local"</span><span class="p">,</span>         <span class="c1"># "local" | "global" -- see below</span>
+    <span class="n">split_criterion</span><span class="o">=</span><span class="s2">"gradient_gain"</span><span class="p">,</span>  <span class="c1"># "gradient_gain" | "weighted_entropy" -- see below</span>
+    <span class="n">entropy_estimator</span><span class="o">=</span><span class="s2">"miller_madow"</span><span class="p">,</span>  <span class="c1"># weighted_entropy only: "miller_madow" | "plugin" | "jackknife" | "chao_shen" | "nsb"</span>
+    <span class="n">post_prune</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>               <span class="c1"># see Pruning below</span>
+    <span class="n">seed</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                      <span class="c1"># None = nondeterministic; int = reproducible subsampling</span>
+    <span class="n">is_verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>                  <span class="c1"># True prints per-round train/valid loss to stderr during fit()</span>
+<span class="p">)</span>
+
+<span class="n">vt</span><span class="o">.</span><span class="n">PrecisionConstrainedObjective</span><span class="p">(</span>
+    <span class="c1"># the loss</span>
+    <span class="n">pr_min</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">penalty_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">hessian_floor</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">pos_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">surrogate</span><span class="o">=</span><span class="s2">"sigmoid"</span><span class="p">,</span>            <span class="c1"># "sigmoid" | "softplus_fp"</span>
+    <span class="n">use_proxy_lagrangian</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="c1"># the schedule</span>
+    <span class="n">warmup_iterations</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">dual_step_every</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">lr_decision_th</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">lr_lagrange_multiplier</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">lr_half</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">temperature_start</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">temperature_end</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">center_trees</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">hessian</span><span class="o">=</span><span class="s2">"diag"</span><span class="p">,</span>                 <span class="c1"># "diag" | "rank1_leaf" | "rank1_split"</span>
+<span class="p">)</span>
+
+<span class="n">vt</span><span class="o">.</span><span class="n">RecallConstrainedObjective</span><span class="p">(</span>
+    <span class="c1"># the loss</span>
+    <span class="n">re_min</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">penalty_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">hessian_floor</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">pos_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">use_proxy_lagrangian</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="c1"># the schedule (exactly PrecisionConstrainedObjective's knobs and defaults)</span>
+    <span class="n">warmup_iterations</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">dual_step_every</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">lr_decision_th</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">lr_lagrange_multiplier</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">lr_half</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">temperature_start</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">temperature_end</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">center_trees</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">hessian</span><span class="o">=</span><span class="s2">"diag"</span><span class="p">,</span>                 <span class="c1"># "diag" | "rank1_leaf" | "rank1_split"</span>
+<span class="p">)</span>
+
+<span class="n">vt</span><span class="o">.</span><span class="n">FBetaObjective</span><span class="p">(</span>
+    <span class="c1"># the loss</span>
+    <span class="n">beta</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ce_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">penalty_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="n">hessian</span><span class="o">=</span><span class="s2">"positive_part"</span><span class="p">,</span>        <span class="c1"># "positive_part" | "ce_only" | "full"</span>
+    <span class="n">hessian_floor</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">pos_weight</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+    <span class="c1"># the schedule (common knobs as PrecisionConstrainedObjective's, same defaults)</span>
+    <span class="n">warmup_iterations</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">dual_step_every</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">lr_decision_th</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">lr_lagrange_multiplier</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">lr_half</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">temperature_start</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">temperature_end</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">center_trees</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">target_schedule</span><span class="o">=</span><span class="s2">"closed_form"</span><span class="p">,</span>  <span class="c1"># "closed_form" | "iterative"</span>
+    <span class="n">lr_fbeta_target</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="decisiontree-a-single-base-learner-tree">
+<h2><code class="docutils literal notranslate"><span class="pre">DecisionTree</span></code> — a single base-learner tree<a class="headerlink" href="#decisiontree-a-single-base-learner-tree" title="Link to this heading">#</a></h2>
+<p>The lower-level building block <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code> drives internally, if
+you want a single tree directly (e.g. to inspect one round in isolation):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">tree</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DecisionTree</span><span class="p">(</span><span class="n">objective</span><span class="o">=</span><span class="s2">"squared"</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>   <span class="c1"># or a Loss: objective=vt.LogisticLoss(pos_weight=2.0)</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>                      <span class="c1"># or tree.fit_stump(df, y) for a single-leaf tree</span>
+                                     <span class="c1"># ('softmax' raises: one tree per class is GradientBoostedTrees' job)</span>
+<span class="n">pred</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>              <span class="c1"># this tree's own contribution (already learning_rate-scaled)</span>
+
+<span class="n">tree</span><span class="o">.</span><span class="n">leaf_count</span>                      <span class="c1"># int</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">depth</span>                           <span class="c1"># int</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">tree_to_dataframe</span><span class="p">()</span>             <span class="c1"># DataFrame: one row per node, for inspection</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">cost_complexity_pruning_path</span><span class="p">()</span>  <span class="c1"># DataFrame: alpha/n_leaves/total_cost, see Pruning below</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">predict_leaf</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>                <span class="c1"># each row's leaf, as tree_to_dataframe's node_index</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">features</span><span class="p">,</span> <span class="n">tree</span><span class="o">.</span><span class="n">feature_indices</span>  <span class="c1"># the fitted features' names and input positions</span>
+
+<span class="n">g</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">LogisticLoss</span><span class="p">(</span><span class="n">pos_weight</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span><span class="o">.</span><span class="n">gradients</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">margins</span><span class="p">)</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">fit_from_gradients</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>    <span class="c1"># a custom loss: grow on given per-row grad / hess</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">fit_stump_from_gradients</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">g</span><span class="p">,</span> <span class="n">h</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Same constructor keyword arguments as <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code>, minus the
+ensemble-level ones (<code class="docutils literal notranslate"><span class="pre">num_iterations</span></code>, <code class="docutils literal notranslate"><span class="pre">n_classes</span></code>, <code class="docutils literal notranslate"><span class="pre">early_stopping_rounds</span></code>,
+<code class="docutils literal notranslate"><span class="pre">early_stopping_min_delta</span></code>, <code class="docutils literal notranslate"><span class="pre">is_verbose</span></code>).</p>
+</section>
+<section id="fitting-from-a-raw-var-instead-of-a-dataframe">
+<h2>Fitting from a raw <code class="docutils literal notranslate"><span class="pre">Var</span></code> instead of a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code><a class="headerlink" href="#fitting-from-a-raw-var-instead-of-a-dataframe" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">feature_axes</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>            <span class="c1"># X: Var, e.g. a (n_features, n_samples) tensor</span>
+<span class="n">pred</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">feature_axes</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+<span class="n">gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">feature_axes</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">margins</span> <span class="o">=</span> <span class="n">gbm</span><span class="o">.</span><span class="n">predict_raw</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">feature_axes</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">feature_axes</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">[]</span></code>; pass it whenever <code class="docutils literal notranslate"><span class="pre">X</span></code> is not a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>.
+For <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees.fit</span></code>, the same <code class="docutils literal notranslate"><span class="pre">feature_axes</span></code> applies to <code class="docutils literal notranslate"><span class="pre">X</span></code>,
+<code class="docutils literal notranslate"><span class="pre">valid_X</span></code>, and <code class="docutils literal notranslate"><span class="pre">test_X</span></code> when given — all three must share the same
+feature-axis layout. <code class="docutils literal notranslate"><span class="pre">predict</span></code>/<code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>/<code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> work against a
+tree/ensemble fitted from <strong>either</strong> a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> or a <code class="docutils literal notranslate"><span class="pre">Var</span></code> — the split
+data always carries a positional feature index internally — but the column
+order at predict time must match what <code class="docutils literal notranslate"><span class="pre">fit()</span></code> saw (<code class="docutils literal notranslate"><span class="pre">df.columns()</span></code> order for
+a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code>-fit model); there’s no name to catch a mismatch against a raw
+<code class="docutils literal notranslate"><span class="pre">Var</span></code> input, so getting the order wrong is silently wrong, not an error.
+<code class="docutils literal notranslate"><span class="pre">tree_to_dataframe()</span></code>’s <code class="docutils literal notranslate"><span class="pre">split_feature</span></code> column is <code class="docutils literal notranslate"><span class="pre">None</span></code> for splits found
+against a <code class="docutils literal notranslate"><span class="pre">Var</span></code> input (no column name to report); <code class="docutils literal notranslate"><span class="pre">split_feature_index</span></code> is
+always populated.</p>
+</section>
+<section id="seed-reproducible-subsampling">
+<h2><code class="docutils literal notranslate"><span class="pre">seed</span></code>: reproducible subsampling<a class="headerlink" href="#seed-reproducible-subsampling" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">seed</span></code> fixes the <code class="docutils literal notranslate"><span class="pre">feature_fraction</span></code>/<code class="docutils literal notranslate"><span class="pre">bagging_fraction</span></code> draws. Leave it <code class="docutils literal notranslate"><span class="pre">None</span></code>
+(the default) and every fit subsamples differently; pass an int and a fit is
+reproducible for a given <code class="docutils literal notranslate"><span class="pre">(df,</span> <span class="pre">params)</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">a</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DecisionTree</span><span class="p">(</span><span class="n">feature_fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">bagging_fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="n">b</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DecisionTree</span><span class="p">(</span><span class="n">feature_fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">bagging_fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+<span class="c1"># a and b select the same features, bag the same rows, and predict identically</span>
+</pre></div>
+</div>
+<p>The row and feature draws come from two independent streams derived from the
+one seed, so changing <code class="docutils literal notranslate"><span class="pre">feature_fraction</span></code> — or adding a column to <code class="docutils literal notranslate"><span class="pre">df</span></code> — never
+shifts which rows get bagged. On <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code> the seed applies to
+the ensemble: each tree is offset by its own round/class position, so the run
+is reproducible without every round reusing the same subsample.</p>
+</section>
+<section id="histogram-mode-local-adaptive-vs-global-fixed-bin-edges">
+<h2><code class="docutils literal notranslate"><span class="pre">histogram_mode</span></code>: local (adaptive) vs. global (fixed) bin edges<a class="headerlink" href="#histogram-mode-local-adaptive-vs-global-fixed-bin-edges" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;local&quot;</span></code> (default): every node rebuilds its candidate feature’s bins from
+scratch, fitted only to that node’s own row subset — adaptive, but a bin
+index means a different value range/set at every node.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;global&quot;</span></code>: each feature’s bins are built exactly once, from the tree’s
+full (bagged) row set, before growing starts; every node then just
+digitizes its own rows against that fixed structure. A bin index means the
+same value range/set everywhere in the tree. At <code class="docutils literal notranslate"><span class="pre">max_depth=1</span></code> the two modes
+agree exactly (the root’s row set is what <code class="docutils literal notranslate"><span class="pre">&quot;global&quot;</span></code> bins are built from);
+they can diverge on deeper splits, where <code class="docutils literal notranslate"><span class="pre">&quot;local&quot;</span></code> keeps re-adapting bin
+edges to each shrinking subset and <code class="docutils literal notranslate"><span class="pre">&quot;global&quot;</span></code> does not.</p></li>
+</ul>
+<p>In <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;global&quot;</span></code> goes further:
+the bins (and each row’s bin index per feature) are built once for the whole
+fit and reused by every round instead of being rebuilt per tree, which
+speeds up fitting on wide data. Without bagging the trees grown are identical;
+with <code class="docutils literal notranslate"><span class="pre">bagging_fraction</span> <span class="pre">&lt;</span> <span class="pre">1</span></code> the bins come from every row rather than each
+tree’s bag, so a tree can differ from a standalone tree fit on the same bag. The cost is
+transient memory of about <code class="docutils literal notranslate"><span class="pre">rows</span> <span class="pre">x</span> <span class="pre">features</span></code> bytes (one byte per cell when
+every feature has at most 255 bins) while <code class="docutils literal notranslate"><span class="pre">fit()</span></code> runs.</p>
+</section>
+<section id="split-criterion-gradient-driven-vs-label-entropy-splits">
+<h2><code class="docutils literal notranslate"><span class="pre">split_criterion</span></code>: gradient-driven vs. label-entropy splits<a class="headerlink" href="#split-criterion-gradient-driven-vs-label-entropy-splits" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;gradient_gain&quot;</span></code> (default): the standard XGBoost/LightGBM-style
+<code class="docutils literal notranslate"><span class="pre">G^2/(H+lambda)</span></code> regularized gain. The only mode usable for regression or
+a custom loss.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;weighted_entropy&quot;</span></code>: classic ID3/C4.5-style split search — maximizes
+information gain about the label at each candidate cut, ignoring
+grad/hess for split search entirely (leaf values are still Newton-based).
+Requires <code class="docutils literal notranslate"><span class="pre">y</span></code> to be 1-D in-range integer class labels (same rule as
+<code class="docutils literal notranslate"><span class="pre">objective=&quot;softmax&quot;</span></code>’s <code class="docutils literal notranslate"><span class="pre">y</span></code>). Its gain is exactly <code class="docutils literal notranslate"><span class="pre">0</span></code> once a node is
+label-pure, so growth naturally stops there.</p></li>
+</ul>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">tree</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DecisionTree</span><span class="p">(</span><span class="n">split_criterion</span><span class="o">=</span><span class="s2">"weighted_entropy"</span><span class="p">)</span>
+<span class="n">tree</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>   <span class="c1"># y must be integer class labels</span>
+
+<span class="c1"># Deep nodes are small samples where plug-in entropy overstates information gain, so</span>
+<span class="c1"># weighted_entropy defaults to the Miller-Madow correction. entropy_estimator="plugin"</span>
+<span class="c1"># reproduces trees grown before that default.</span>
+<span class="n">tree</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DecisionTree</span><span class="p">(</span><span class="n">split_criterion</span><span class="o">=</span><span class="s2">"weighted_entropy"</span><span class="p">,</span> <span class="n">entropy_estimator</span><span class="o">=</span><span class="s2">"plugin"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">fit()</span></code>’s <code class="docutils literal notranslate"><span class="pre">y</span></code> is passed through as the label source automatically for both
+<code class="docutils literal notranslate"><span class="pre">DecisionTree</span></code> and <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code> — no separate labels argument.
+<code class="docutils literal notranslate"><span class="pre">cost_complexity_pruning_path()</span></code> raises for a tree grown with
+<code class="docutils literal notranslate"><span class="pre">&quot;weighted_entropy&quot;</span></code> (see Pruning below): its gain does not telescope into the
+additive cost this pruning path needs.</p>
+</section>
+<section id="pruning-min-child-weight-post-prune-cost-complexity-pruning-path">
+<h2>Pruning: <code class="docutils literal notranslate"><span class="pre">min_child_weight</span></code>, <code class="docutils literal notranslate"><span class="pre">post_prune</span></code>, <code class="docutils literal notranslate"><span class="pre">cost_complexity_pruning_path</span></code><a class="headerlink" href="#pruning-min-child-weight-post-prune-cost-complexity-pruning-path" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">min_child_weight</span></code> is XGBoost’s complementary check to <code class="docutils literal notranslate"><span class="pre">min_data_in_leaf</span></code>:
+a split is only accepted if <strong>both</strong> children clear <code class="docutils literal notranslate"><span class="pre">min_data_in_leaf</span></code> (row
+count) <em>and</em> <code class="docutils literal notranslate"><span class="pre">min_child_weight</span></code> (sum of the Newton hessian). This matters
+most for <code class="docutils literal notranslate"><span class="pre">objective=&quot;logistic&quot;</span></code>, where a confidently-predicted row’s
+hessian shrinks toward 0 — a leaf can pass the row-count floor while
+carrying almost no statistical weight.</p>
+<p><code class="docutils literal notranslate"><span class="pre">min_child_weight</span></code> applies only to the gradient split criterion. With
+<code class="docutils literal notranslate"><span class="pre">split_criterion=&quot;weighted_entropy&quot;</span></code> the
+split search ignores hessians, so nodes are limited by <code class="docutils literal notranslate"><span class="pre">min_data_in_leaf</span></code>,
+<code class="docutils literal notranslate"><span class="pre">max_leaves</span></code> and <code class="docutils literal notranslate"><span class="pre">max_depth</span></code> only (identically in local and global
+histogram modes).</p>
+<p><code class="docutils literal notranslate"><span class="pre">min_split_gain</span></code> (the default) is a <strong>greedy</strong> gate: a node’s split is
+rejected on the spot if its gain doesn’t clear the threshold, so a locally
+weak split that would have enabled a strong split beneath it (e.g. an
+XOR-shaped feature interaction) is never found.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">tree</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DecisionTree</span><span class="p">(</span><span class="n">post_prune</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">post_prune=True</span></code> defers that gate instead of applying it greedily: growth
+ignores <code class="docutils literal notranslate"><span class="pre">min_split_gain</span></code> (still bounded by <code class="docutils literal notranslate"><span class="pre">max_depth</span></code>/<code class="docutils literal notranslate"><span class="pre">max_leaves</span></code>/
+<code class="docutils literal notranslate"><span class="pre">min_data_in_leaf</span></code>/<code class="docutils literal notranslate"><span class="pre">min_child_weight</span></code>), then a bottom-up pass collapses any
+split whose gain fell below <code class="docutils literal notranslate"><span class="pre">min_split_gain</span></code> once both its children are
+themselves leaves — so a chain of weak splits collapses, but a weak split
+that enabled a strong one beneath it survives. Mirrors XGBoost’s “prune
+after growth”. <code class="docutils literal notranslate"><span class="pre">max_leaves</span></code> is still a growth-time budget, so the final
+leaf count can end up <em>below</em> it once pruning removes leaves.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">path</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">cost_complexity_pruning_path</span><span class="p">()</span>
+<span class="c1"># columns: alpha, n_leaves, total_cost -- one row per weakest-link prune step</span>
+</pre></div>
+</div>
+<p>Reporting-only, sklearn-style weakest-link (Breiman) pruning path computed
+over a <strong>clone</strong> of the fitted tree — never modifies <code class="docutils literal notranslate"><span class="pre">tree</span></code>, and doesn’t
+select or apply an alpha itself; <code class="docutils literal notranslate"><span class="pre">alpha</span></code> is non-decreasing and the last row
+always has <code class="docutils literal notranslate"><span class="pre">n_leaves</span> <span class="pre">==</span> <span class="pre">1</span></code>. Unlike real CART, there’s no validation-driven
+alpha selection wired in — a single boosted-ensemble tree’s own training
+loss isn’t the right thing to minimize against held-out data the way
+<code class="docutils literal notranslate"><span class="pre">lambda_l2</span></code>/<code class="docutils literal notranslate"><span class="pre">min_split_gain</span></code>/<code class="docutils literal notranslate"><span class="pre">learning_rate</span></code> shrinkage already are.</p>
+<p>Raises if <code class="docutils literal notranslate"><span class="pre">tree</span></code> was grown with <code class="docutils literal notranslate"><span class="pre">split_criterion=&quot;weighted_entropy&quot;</span></code> — only <code class="docutils literal notranslate"><span class="pre">&quot;gradient_gain&quot;</span></code>’s split gain telescopes
+into the additive parent/children cost this path needs.</p>
+</section>
+<section id="save-load">
+<h2>Save/load<a class="headerlink" href="#save-load" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">tree</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"model.ivar"</span><span class="p">)</span>
+<span class="n">loaded</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DecisionTree</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"model.ivar"</span><span class="p">)</span>
+
+<span class="n">gbm</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"ensemble.ivar"</span><span class="p">)</span>
+<span class="n">loaded_gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"ensemble.ivar"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">pickle.dumps(model)</span></code> and <code class="docutils literal notranslate"><span class="pre">model.to_var()</span></code> / <code class="docutils literal notranslate"><span class="pre">Class.from_var(v)</span></code> hold the same content in
+memory (also for <code class="docutils literal notranslate"><span class="pre">PatternTree</span></code>, <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code> and <code class="docutils literal notranslate"><span class="pre">CascadeBoostedTrees</span></code>); an
+unpickled <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code> resumes with <code class="docutils literal notranslate"><span class="pre">use_warm_start=True</span></code> like a loaded one.</p>
+<p>Uses variate’s native binary format. Only what <code class="docutils literal notranslate"><span class="pre">predict</span></code>/<code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>/
+<code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> need is kept — not build-time-only state like
+<code class="docutils literal notranslate"><span class="pre">histogram_mode=&quot;global&quot;</span></code>’s per-tree bin cache or the row/feature-sampling
+RNG streams, so a loaded model is smaller than the live one was but predicts
+identically. Loading a file saved by the other class (or any other
+<code class="docutils literal notranslate"><span class="pre">.ivar</span></code> file) raises rather than failing silently.</p>
+<section id="resuming-training">
+<h3>Resuming training<a class="headerlink" href="#resuming-training" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">loaded_gbm</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">GradientBoostedTrees</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"ensemble.ivar"</span><span class="p">)</span>
+<span class="n">loaded_gbm</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_df</span><span class="p">,</span> <span class="n">train_y</span><span class="p">,</span> <span class="n">use_warm_start</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>   <span class="c1"># num_iterations MORE rounds, not total</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">use_warm_start=True</span></code> continues boosting an already-fitted ensemble instead of
+resetting it — no new mean/stump round, since the existing ensemble already
+has its baseline. <code class="docutils literal notranslate"><span class="pre">num_iterations</span></code> (from the constructor) is how many
+<em>additional</em> rounds get appended. If the ensemble has no trees yet (never
+fit), <code class="docutils literal notranslate"><span class="pre">use_warm_start=True</span></code> just behaves like a normal fresh <code class="docutils literal notranslate"><span class="pre">fit()</span></code>. Loss
+histories stay indexed by iteration: resuming with a validation/test set the
+first fit lacked fills the earlier, unevaluated iterations with NaN. There is no
+equivalent for a standalone <code class="docutils literal notranslate"><span class="pre">DecisionTree</span></code> — only <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees.fit</span></code>
+can resume.</p>
+</section>
+</section>
+<section id="gotchas-worth-knowing">
+<h2>Gotchas worth knowing<a class="headerlink" href="#gotchas-worth-knowing" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">max_bin_count</span></code> set close to your row count (asking for ~1 bin per
+sample) is a severe performance cliff in the underlying <code class="docutils literal notranslate"><span class="pre">Bin</span></code> histogram —
+leave it at the default unless you have a specific reason to raise it.
+See the C++ reference doc for measured numbers.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">predict_proba</span></code> raises for <code class="docutils literal notranslate"><span class="pre">objective=&quot;squared&quot;</span></code> — there’s no
+probabilistic interpretation for a regression loss; use <code class="docutils literal notranslate"><span class="pre">predict_raw</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code>/<code class="docutils literal notranslate"><span class="pre">DecisionTree</span></code> objects pickle, and <code class="docutils literal notranslate"><span class="pre">copy.copy</span></code> / <code class="docutils literal notranslate"><span class="pre">copy.deepcopy</span></code> give
+an independent model that predicts identically (see “Save and load” above).</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="shape.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Shape Operations &amp; Sorting</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../../../reference/python/index.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Python API reference</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#precision-constrained-boosting">Precision-constrained boosting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#recall-constrained-boosting">Recall-constrained boosting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#f-beta-boosting">F-beta boosting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cascade-boosting-cascadeboostedtrees">Cascade boosting: <code class="docutils literal notranslate"><span class="pre">CascadeBoostedTrees</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#temporal-boosting-temporalboostedtrees">Temporal boosting: <code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sample-weights">Sample weights</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#base-margins">Base margins</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#early-stopping">Early stopping</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#test-set-tracking">Test-set tracking</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inspecting-every-tree-trees-to-dataframe">Inspecting every tree: <code class="docutils literal notranslate"><span class="pre">trees_to_dataframe</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-importance">Feature importance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classification-curves-and-scores">Classification curves and scores</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#drift-between-two-windows">Drift between two windows</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#probability-calibration">Probability calibration</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#constructor-parameters">Constructor parameters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decisiontree-a-single-base-learner-tree"><code class="docutils literal notranslate"><span class="pre">DecisionTree</span></code> — a single base-learner tree</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fitting-from-a-raw-var-instead-of-a-dataframe">Fitting from a raw <code class="docutils literal notranslate"><span class="pre">Var</span></code> instead of a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#seed-reproducible-subsampling"><code class="docutils literal notranslate"><span class="pre">seed</span></code>: reproducible subsampling</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#histogram-mode-local-adaptive-vs-global-fixed-bin-edges"><code class="docutils literal notranslate"><span class="pre">histogram_mode</span></code>: local (adaptive) vs. global (fixed) bin edges</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#split-criterion-gradient-driven-vs-label-entropy-splits"><code class="docutils literal notranslate"><span class="pre">split_criterion</span></code>: gradient-driven vs. label-entropy splits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pruning-min-child-weight-post-prune-cost-complexity-pruning-path">Pruning: <code class="docutils literal notranslate"><span class="pre">min_child_weight</span></code>, <code class="docutils literal notranslate"><span class="pre">post_prune</span></code>, <code class="docutils literal notranslate"><span class="pre">cost_complexity_pruning_path</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#save-load">Save/load</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#resuming-training">Resuming training</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gotchas-worth-knowing">Gotchas worth knowing</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/python/api/tree_model.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

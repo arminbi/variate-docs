@@ -1,0 +1,6 @@
+﻿variate.Series.map\_elements
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.map_elements

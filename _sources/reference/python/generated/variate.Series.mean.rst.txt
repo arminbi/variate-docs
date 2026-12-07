@@ -1,0 +1,6 @@
+﻿variate.Series.mean
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.mean

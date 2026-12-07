@@ -1,0 +1,6 @@
+﻿variate.Var.values
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.values

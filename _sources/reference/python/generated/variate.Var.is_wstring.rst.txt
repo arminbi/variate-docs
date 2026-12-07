@@ -1,0 +1,6 @@
+﻿variate.Var.is\_wstring
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_wstring

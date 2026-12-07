@@ -1,0 +1,117 @@
+Histogram and Bin
+=================
+
+.. currentmodule:: variate
+
+Adaptive binning of mixed-type data (:class:`Bin`) and histograms over it
+(:class:`Histogram`). The module constant ``UNCAPPED`` is the ``max_bin_count`` that means
+"one bin per distinct value".
+
+.. autosummary::
+   :toctree: generated/
+
+   Bin
+   Histogram
+
+Building bins
+-------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Bin.build
+   Bin.ingest_data
+   Bin.ingest_data_chunk
+   Bin.add_data
+   Bin.tally_chunk
+   Bin.optimize
+   Bin.set_exact
+   Bin.params
+   Bin.set_params
+   Bin.unset
+   Bin.clone
+   Bin.from_var
+   Bin.append
+   Bin.extend
+   Bin.merge
+
+Digitizing
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   Bin.ravel
+   Bin.ravel_counts
+   Bin.unravel
+   Bin.locate
+   Bin.bin_at
+
+Inspecting bins
+---------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Bin.stage
+   Bin.stage_name
+   Bin.shape
+   Bin.n_bins
+   Bin.n_inbound_bins
+   Bin.to_var
+   Bin.get_end_points
+   Bin.get_scale
+   Bin.type
+   Bin.type_code
+   Bin.contains
+   Bin.len
+   Bin.centroid
+   Bin.is_unset
+   Bin.is_discrete
+   Bin.is_continuous
+   Bin.is_vector
+   Bin.is_multidimension
+   Bin.missing_leaves
+   Bin.fixed_leaves
+   Bin.leaf_log2_widths
+
+Leaf weights and flags
+----------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   Bin.weight
+   Bin.set_weight
+   Bin.increment_weight
+   Bin.index
+   Bin.is_outofbound
+   Bin.set_outofbound
+   Bin.reset_outofbound
+
+Histograms
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   Histogram.compute
+   Histogram.bins
+   Histogram.reset
+   Histogram.params
+   Histogram.set_params
+   Histogram.unset
+   Histogram.unset_data_bins
+   Histogram.unset_cond_bins
+   Histogram.get_bins
+   Histogram.get_conditional_bins
+   Histogram.data_flat_index
+   Histogram.conditional_flat_index
+   Histogram.locate
+   Histogram.set_data
+   Histogram.condition_on
+   Histogram.set_condition
+   Histogram.set_condition_groups
+   Histogram.is_conditional
+   Histogram.compute_grouped_counts
+   tally_cells

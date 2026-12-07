@@ -1,0 +1,6 @@
+﻿variate.Var.all
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.all

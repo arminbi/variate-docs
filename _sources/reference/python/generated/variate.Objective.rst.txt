@@ -1,0 +1,31 @@
+﻿variate.Objective
+=================
+
+.. currentmodule:: variate
+
+.. autoclass:: Objective
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Objective.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Objective.decision_th
+      ~Objective.loss
+      ~Objective.margin_shift
+      ~Objective.name
+   
+   
