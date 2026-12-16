@@ -1,0 +1,6 @@
+﻿variate.Series.to\_polars
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.to_polars

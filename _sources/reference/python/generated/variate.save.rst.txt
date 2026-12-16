@@ -1,0 +1,6 @@
+﻿variate.save
+============
+
+.. currentmodule:: variate
+
+.. autofunction:: save

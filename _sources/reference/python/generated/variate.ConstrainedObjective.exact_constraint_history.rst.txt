@@ -1,0 +1,6 @@
+﻿variate.ConstrainedObjective.exact\_constraint\_history
+=======================================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: ConstrainedObjective.exact_constraint_history

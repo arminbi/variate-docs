@@ -1,0 +1,6 @@
+﻿variate.Var.is\_string\_type
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_string_type

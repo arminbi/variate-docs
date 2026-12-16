@@ -1,0 +1,6 @@
+﻿variate.Series.take
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.take

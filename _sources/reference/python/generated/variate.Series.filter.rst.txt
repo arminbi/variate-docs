@@ -1,0 +1,6 @@
+﻿variate.Series.filter
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.filter

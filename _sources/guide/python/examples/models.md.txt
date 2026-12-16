@@ -1,0 +1,256 @@
+# Gradient-boosted trees
+
+This page trains variate's gradient-boosted decision trees on a small synthetic
+binary classification problem. It covers fitting, scoring, early stopping, an
+operating point at a recall floor, feature importance, calibration and saving.
+The full reference is [Gradient-Boosted Decision Trees](../api/tree_model.md).
+
+## A synthetic dataset
+
+Six standard-normal features `x0 .. x5` and a binary label drawn as
+`y ~ Bernoulli(sigmoid(-2 + 1.5 x0 - 1.0 x1 + 0.8 x0 x2 + sin(2 x3)))`.
+`x4` and `x5` are pure noise, so a good model should ignore them.
+A second label, `grade`, has three classes; it is used only in the multiclass section.
+
+```python
+import variate as vt
+import numpy as np
+
+rng = np.random.default_rng(0)
+n = 8000
+X = rng.normal(size=(n, 6))
+logit = -2.0 + 1.5 * X[:, 0] - 1.0 * X[:, 1] + 0.8 * X[:, 0] * X[:, 2] + np.sin(2 * X[:, 3])
+y = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(np.int64)
+grade = np.digitize(X[:, 0] + X[:, 1] + 0.5 * rng.normal(size=n), [-1.0, 1.0])   # classes 0, 1, 2
+
+data = vt.DataFrame({**{f"x{j}": X[:, j] for j in range(6)}, "y": y, "grade": grade})
+print(data.shape, round(y.mean(), 3))   # (8000, 8) 0.228
+```
+
+## Train, validation and test splits
+
+`DataFrame.stratified_split` sends the same share of each label value to the
+second frame, so the positive rate stays the same in every split. Here 25% of
+the rows go to test, and 20% of the rest to a validation set.
+
+```python
+rest, test = data.stratified_split("y", 0.25, seed=0)
+train, valid = rest.stratified_split("y", 0.2, seed=1)
+
+def features_and_label(df):
+    return df.drop(["y", "grade"]), df["y"].to_numpy()
+
+X_train, y_train = features_and_label(train)
+X_valid, y_valid = features_and_label(valid)
+X_test, y_test = features_and_label(test)
+print(X_train.shape, X_valid.shape, X_test.shape)   # (4799, 6) (1200, 6) (2001, 6)
+```
+
+## Fit the default classifier
+
+`objective="logistic"` makes a binary classifier (the default objective,
+`"squared"`, is regression). `predict_proba` returns the positive-class
+probability per row as a `Var`; the metric functions accept it directly.
+
+```python
+gbm = vt.GradientBoostedTrees(objective="logistic", seed=0)   # 100 rounds, depth 5
+gbm.fit(X_train, y_train)
+
+p_test = gbm.predict_proba(X_test)
+print(p_test.shape)                                  # [2001]
+print(round(vt.roc_auc_score(y_test, p_test), 3))      # 0.863
+print(round(vt.average_precision_score(y_test, p_test), 3))   # 0.688
+```
+
+`seed` fixes the row and feature subsampling draws (`bagging_fraction`,
+`feature_fraction`). Both are off by default, so it matters once you turn them on.
+
+## Early stopping on a validation set
+
+Pass `valid_X` / `valid_y` and `early_stopping_rounds`: training stops once the
+validation loss has not improved for that many rounds, and predictions then use
+the rounds up to `best_iteration`.
+
+```python
+es = vt.GradientBoostedTrees(objective="logistic", num_iterations=500,
+                             early_stopping_rounds=20, seed=0)
+es.fit(X_train, y_train, valid_X=X_valid, valid_y=y_valid)
+print(es.n_iterations, es.best_iteration)                         # 68 47
+print(round(vt.roc_auc_score(y_test, es.predict_proba(X_test)), 3))   # 0.863
+```
+
+`n_iterations` counts round 0, a constant "mean" round, so it is the number of
+boosted rounds plus one. `es.valid_loss_history` holds the per-round validation loss.
+
+## Precision at a recall floor
+
+A common requirement is "catch at least 80% of the positives, with as few false
+alarms as possible". The plain way: score the validation set, pick the threshold
+there with `threshold_at`, and apply it to the test set with `counts_at`.
+`gbm.threshold_at` works on raw margins (`predict_raw`), so the threshold is a margin.
+
+```python
+pick = gbm.threshold_at(X_valid, y_valid, recall=0.8)
+at_test = vt.counts_at(y_test, gbm.predict_raw(X_test), pick["threshold"])
+print({k: round(at_test[k], 3) for k in ("precision", "recall")})
+# {'precision': 0.467, 'recall': 0.823}
+```
+
+variate can also put the recall floor into training: `RecallConstrainedObjective`
+minimizes cross-entropy subject to `recall >= re_min` on the training rows, and
+learns its threshold `decision_th` along with the trees
+(`PrecisionConstrainedObjective` and `FBetaObjective` work the same way).
+
+```python
+rc = vt.GradientBoostedTrees(objective=vt.RecallConstrainedObjective(re_min=0.8), seed=0)
+rc.fit(X_train, y_train)
+
+train_point = vt.counts_at(y_train, rc.predict_raw(X_train), rc.decision_th)
+test_point = vt.counts_at(y_test, rc.predict_raw(X_test), rc.decision_th)
+print({k: round(train_point[k], 3) for k in ("precision", "recall")})   # train
+# {'precision': 0.592, 'recall': 0.809}
+print({k: round(test_point[k], 3) for k in ("precision", "recall")})    # test
+# {'precision': 0.543, 'recall': 0.722}
+
+# The default model at exactly the same test recall:
+same_recall = gbm.threshold_at(X_test, y_test, recall=test_point["recall"])
+print({k: round(same_recall[k], 3) for k in ("precision", "recall")})
+# {'precision': 0.575, 'recall': 0.722}
+```
+
+Notice two things. The constraint holds on the training rows but test recall
+falls short of 0.8, because the threshold was learned on the rows the trees were
+fitted to. And at the same test recall, the default model is at least as
+precise here. On this data, the validation-threshold route is the better choice;
+the constrained objectives are worth trying when the floor matters during
+training itself (see [the reference](../api/tree_model.md#recall-constrained-boosting)).
+
+## Feature importance
+
+`feature_importance` counts the splits on each feature and sums their gains
+(LightGBM's `split` and `gain`). `permutation_importance` shuffles one column
+at a time on held-out data and records the drop in a score.
+
+```python
+print(gbm.feature_importance())
+# +---------+---------------+-------+---------+
+# | feature | feature_index | split | gain    |
+# +---------+---------------+-------+---------+
+# | "x0"    | 0             | 251   | 2455.31 |
+# | "x1"    | 1             | 243   | 1182.96 |
+# | "x2"    | 2             | 255   | 848.524 |
+# | "x3"    | 3             | 275   | 754.368 |
+# | "x5"    | 5             | 147   | 182.578 |
+# | "x4"    | 4             | 128   | 143.997 |
+# +---------+---------------+-------+---------+
+
+perm = gbm.permutation_importance(X_test, y_test, scoring="roc_auc", n_repeats=3, seed=0)
+print(perm)
+# +---------+-----------------+----------------+
+# | feature | importance_mean | importance_std |
+# +---------+-----------------+----------------+
+# | "x0"    | 0.229294        | 0.00661815     |
+# | "x1"    | 0.0901624       | 0.00659578     |
+# | "x2"    | 0.044281        | 0.00249765     |
+# | "x3"    | 0.0442276       | 0.00532316     |
+# | "x4"    | 3.16512e-05     | 0.000418058    |
+# | "x5"    | 2.36203e-05     | 0.00161583     |
+# +---------+-----------------+----------------+
+```
+
+The noise features `x4` and `x5` still get splits (and some gain), but shuffling
+them does not lower the test AUC: their permutation importance is about zero.
+
+## Calibration
+
+A calibrated model's probability 0.3 means about 30% of such rows are positive.
+Upweighting the positives (`pos_weight=4`) is a common trick for rare classes,
+and it inflates the probabilities. A calibrator fitted on held-out margins maps
+them back. `expected_calibration_error` is the count-weighted mean gap between
+predicted probability and observed positive rate over probability bins.
+
+```python
+weighted = vt.GradientBoostedTrees(objective=vt.LogisticLoss(pos_weight=4.0), seed=0)
+weighted.fit(X_train, y_train)
+p_weighted = weighted.predict_proba(X_test)
+print(round(vt.expected_calibration_error(y_test, p_weighted), 3))   # 0.171
+print(vt.calibration_curve(y_test, p_weighted, n_bins=5))
+# +-----+-------+----------------+-------------------+
+# | bin | count | mean_predicted | fraction_positive |
+# +-----+-------+----------------+-------------------+
+# | 0   | 722   | 0.0849417      | 0.0387812         |
+# | 1   | 373   | 0.292817       | 0.0911528         |
+# | 2   | 327   | 0.499274       | 0.211009          |
+# | 3   | 295   | 0.709518       | 0.420339          |
+# | 4   | 284   | 0.898886       | 0.711268          |
+# +-----+-------+----------------+-------------------+
+
+platt = vt.PlattCalibrator().fit(weighted.predict_raw(X_valid), y_valid)
+p_platt = platt.predict_proba(weighted.predict_raw(X_test))
+print(round(vt.expected_calibration_error(y_test, p_platt), 3))      # 0.018
+print(round(vt.average_precision_score(y_test, p_weighted), 3),
+      round(vt.average_precision_score(y_test, p_platt), 3))     # 0.687 0.687
+```
+
+The calibration curve shows the inflation: rows predicted near 0.9 are positive
+only about 70% of the time. Platt scaling is monotone, so it fixes the
+probabilities without changing the ranking (the average precision is the same).
+`BetaCalibrator`, `IsotonicCalibrator` and `PriorShiftCalibrator` (for a changed
+positive rate) have the same `fit` / `predict_proba` interface; see
+[Probability calibration](../api/tree_model.md#probability-calibration).
+
+## Multiclass
+
+`objective="softmax"` with `n_classes` fits one tree per class per round.
+`predict_proba` then returns one column per class, and the metric functions
+take that 2-D score and macro-average over classes.
+
+```python
+k_train, k_test = train["grade"].to_numpy(), test["grade"].to_numpy()
+mc = vt.GradientBoostedTrees(objective="softmax", n_classes=3, seed=0)
+mc.fit(X_train, k_train)
+
+P = mc.predict_proba(X_test)
+print(P.shape)                                     # [2001, 3]
+print(round(vt.roc_auc_score(k_test, P), 3))      # 0.947 (one-vs-rest, macro)
+print(round(float((P.to_numpy().argmax(axis=1) == k_test).mean()), 3))   # 0.822 (accuracy)
+```
+
+## Save and load
+
+`save` writes variate's native binary format; `load` gives back a model that
+predicts identically. Models also pickle.
+
+```python
+es.save("model.ivar")
+loaded = vt.GradientBoostedTrees.load("model.ivar")
+print(np.array_equal(loaded.predict_raw(X_test).to_numpy(), es.predict_raw(X_test).to_numpy()))   # True
+```
+
+A loaded model can also keep training: `loaded.fit(X_train, y_train, valid_X=X_valid, valid_y=y_valid, use_warm_start=True)`
+appends up to `num_iterations` more rounds. The validation set is needed because the saved model
+keeps its `early_stopping_rounds`; without one, `fit` raises RuntimeError.
+
+## Optional: the same split with LightGBM
+
+If LightGBM is installed, a quick quality check on the same rows (AUC only).
+`DataFrame.to_pandas` hands the features over.
+
+```python
+import lightgbm as lgb
+
+lgbm = lgb.LGBMClassifier(n_estimators=100, random_state=0, verbose=-1)
+lgbm.fit(X_train.to_pandas(), y_train)
+print(round(vt.roc_auc_score(y_test, lgbm.predict_proba(X_test.to_pandas())[:, 1]), 3))   # 0.852
+```
+
+Both libraries use 100 rounds here with their own default tree settings, so this
+is a sanity check rather than a tuned comparison.
+
+## Next steps
+
+- [Gradient-Boosted Decision Trees reference](../api/tree_model.md): every parameter,
+  cascade and temporal models, drift reports.
+- [Information theory examples](information_theory.md): feature selection before modeling.
+- [Tables](tables.md): building and reshaping the `DataFrame`s models take.
+- [End-to-end example](end_to_end.md).

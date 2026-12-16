@@ -1,0 +1,6 @@
+﻿variate.Histogram.data\_flat\_index
+===================================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.data_flat_index

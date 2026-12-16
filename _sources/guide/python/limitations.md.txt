@@ -1,0 +1,318 @@
+# Limitations and Notes
+
+> Part of the [Python module map](modules.md).
+
+## Operators return `Var`, not `bool`
+
+Comparison operators (`==`, `<`, etc.) always return a `Var`, enabling element-wise
+operations on collections. For scalar results, wrap in `bool()` or call `.value()`.
+
+```python
+result = Var(5) == Var(5)   # Var(True)
+if result:                  # OK — a scalar result works in `if`
+    print("equal")
+
+result = Var([1, 2]) == Var([1, 2])   # element-wise: Var([True, True])
+if result:                  # raises RuntimeError: ambiguous (as in numpy)
+    ...
+if result.all():            # OK — reduce with .all() / .any() first
+    ...
+```
+
+## `__hash__` uses the C++ hash
+
+`Var` is hashable and can be used as a Python `dict` key or `set` member. It
+delegates to `variate::var::hash`, the same functor the C++ map and uset
+types use.
+
+```python
+d = {Var("k"): 1}
+d[Var("k")]        # 1
+len({Var(1), Var(1), Var(2)})   # 2
+len({Var(1), Var(1.0)})         # 1 -- equal numbers hash alike across dtypes
+```
+
+Like the C++ container, this will hash a mutable collection. Mutating a `Var`
+after using it as a key leaves it unreachable, exactly as it would in C++.
+
+Python `dict` and `set` compare keys with `__eq__`, which is IEEE and element-wise.
+So two distinct NaN `Var`s are separate keys (the C++ map/uset merges them), and
+equal multi-element collections used as keys raise the ambiguity error above.
+
+## Python `int` maps to `int64`
+
+Python integers are stored as 64-bit integers; one outside the int64 range raises
+`OverflowError`. If you need a smaller type, use numpy:
+
+```python
+Var(np.int8(42)).is_int8()   # True
+```
+
+## `wstring` is minimally supported
+
+Python cannot make a wide string: a `str` becomes a UTF-8 `string`. A `wstring` made on
+the C++ side can be held and tested (`is_wstring()`, `is_string_type()`), but converting
+it back to a Python `str` (`value()`, `to_list()`) raises `RuntimeError`: the C++
+wstring-to-string conversion is disabled.
+
+## Intervals are not directly constructible from Python
+
+The `interval` type (pair of `var`) is used internally. To work with interval data,
+use a two-element vector instead.
+
+## Views and aliasing
+
+In C++, `t[0]` is a view: it reads and writes the parent's memory. A Python `Var` never
+holds a view: the C++ view lives in its parent's cache, which may evict it, and a
+vector's or map's item has no view at all. So indexing returns a **copy**, and a
+container copy (vector, tensor, map, set) **remembers where it came from**: changing it
+writes it back into the parent as `parent[key] = copy`, up the whole chain.
+
+```python
+t = Var(np.zeros((2, 3)))
+t[0][1] = 5            # written back: t[0, 1] is 5
+r = t[1]; r += 1       # written back: row 1 is all 1
+v = Var([[1], [2]])
+v[0].append(9)         # written back: v is [[1, 9], [2]]
+for row in v:
+    row.append(0)      # each row written back
+rng.shuffle(t[0])      # written back
+```
+
+What differs from a numpy view:
+
+- **The copy does not see later changes of the parent.** After `r = t[0]; t[0, 1] = 9`,
+  `r` still holds the old row.
+- **A stale copy refuses to write back.** Changing `r` after that part of the parent
+  changed raises `RuntimeError` rather than undo the newer change: read it again. A copy
+  of one item (`t[0]`, `m["k"]`) goes stale only when that item, or the whole parent,
+  changes, so `a, b = t[0], t[1]` can both be changed. A copy of a slice or of
+  coordinates goes stale after any change of the parent.
+- **A fixed-size selection keeps its size.** A vector's item or a map's value can change
+  size (`v[0].append(x)`); a tensor row, a slice or coordinates cannot (RuntimeError).
+- **Each write-back copies the selection back**, so a loop of `t[i][j] = x` costs a row per
+  write; `t[i, j] = x` writes one element.
+- **A boolean mask selects a plain copy**, as in numpy, and so do `.copy()` and
+  `Var(other)`: use them to detach. A scalar read (`t[0, 1]`) is a plain value.
+- **The copy keeps its parent alive**, as a numpy view keeps its base.
+- A parent changed through a second `Var` that shares its storage (`Var.from_pyvar`, or
+  an item assigned with `v[0] = w`) does not make its copies stale.
+
+`Bin` sub-bins (`b[i]`, `Histogram.get_bins()`) are still detached copies: changing one
+does not change its parent.
+
+## Thread safety
+
+The C++ library guards each `var`'s cache of child views (`child_views`) with a mutex,
+allocated the first time the `var` hands out a view. Operations
+on separate `Var` objects from different threads are safe; concurrent mutations of
+the **same** `Var` require external synchronisation. A copy read from a container
+writes back into its parent when changed, so changing it counts as changing the parent.
+
+A `Random` generator is not thread-safe: do not share one between threads.
+
+## Python callbacks: `apply` / `map` / `loc` are bound, the `parallel*` forms are not
+
+`apply`, `map`, `apply_map_key`, `map_map_key`, `loc` and `loc_assign` accept a plain
+Python callable — see [`api/core.md`](api/core.md#callbacks). They are an escape
+hatch, not a fast path: every element crosses the C++/Python boundary twice, so a
+callback costs on the order of a thousand times a native elementwise op. Reach for
+the native method whenever one exists.
+
+`parallelApply`, `parallelMap` and `parallelReduce` are **deliberately not bound**.
+The GIL has to be held for each callback, so the C++ worker threads would run the
+Python function one at a time anyway — the parallel forms can only be slower than
+the serial ones while promising the opposite. Binding them under their C++ names
+would be an API promise the runtime cannot keep.
+
+Note that `apply` itself is internally parallel on large vectors (from 1 600 elements
+with the default tuning constants), so
+the callback may be invoked from OpenMP worker threads. The binding handles that:
+the GIL is released around the C++ call and re-acquired per element, and a raising
+callback is latched and re-raised on the calling thread rather than converted to a
+C++ exception — which would flatten it into a `RuntimeError`, losing the type and
+traceback. So a Python exception propagates normally:
+
+```python
+Var([1.0, 0.0]).apply(lambda x: 1.0 / x)     # ZeroDivisionError, as expected
+```
+
+Because `map` and `loc_assign` mutate in place, a callback that raises part-way
+leaves the elements already visited with their new values. Use `apply` when you
+need all-or-nothing.
+
+## `sort(key=...)` is not exposed
+
+The C++ `sort`/`argsort`/`partition` overloads that take a key function are still
+unbound. `sort` calls the key twice per comparison, so a Python key on 100 000
+elements would be several million callbacks — slower than sorting in Python. Sort
+by a computed key with `apply` + `argsort` instead:
+
+```python
+keys = v.apply(lambda x: -x)      # n callbacks, not n log n
+order = keys.argsort()
+```
+
+## Pickling: data and the saveable models only
+
+`Var`, `Series`, `DataFrame`, `DataFrame.groupby`'s `DataFrameGroupBy` (its frame and key
+names) and the models with a lossless C++ `to_var()` (`DecisionTree`, `PatternTree`,
+`RecordSimilarityTree`, `GradientBoostedTrees`, `CascadeBoostedTrees`) pickle.
+Everything else raises `TypeError` on `pickle.dumps`:
+
+- `TemporalBoostedTrees`: like C++, it has no save / load.
+- `Bin` and `Histogram`: `Bin.to_var()` keeps only the bin structure (no weights, stage or
+  parameters), so a pickle would silently lose state.
+- Estimators, selectors, calibrators, losses and objectives: configuration objects; build a
+  new one with the same arguments.
+
+An unpickled `CascadeBoostedTrees` predicts, as a loaded one does, but is not fitted further.
+`CascadeBoostedTrees`, `PatternTree` and `RecordSimilarityTree` pickle only once fitted (an
+unfitted one raises `RuntimeError`, as `save` does).
+
+## Behavior that differs from C++
+
+The same operation, with a Python-side rule. Each is deliberate.
+
+| Operation | C++ | Python |
+|---|---|---|
+| `m[k]` on a map without `k` | inserts `k` with value none | raises `KeyError`, the map unchanged (as `dict`) |
+| `m[["a", "b"]]` | the single vector key `["a", "b"]` | reads two keys (a list); `m[["a", "b"]] = x` still writes the vector key |
+| integer `//` by 0 | 0 | `ZeroDivisionError`, as Python ints (`%` by 0 stays 0) |
+| `reshape`, `reverse`, `fillna` on a non-const `var` | change it in place | return a copy unless `modify_in_place=True` (`shuffle` changes it in place by default) |
+| an index out of range | `StringException` | `IndexOutOfRangeError`, both an `IndexError` and a `RuntimeError` (for `Var`, `Bin` and `DataFrame.row`) |
+| `t[-1, -1]` (a tuple of ints) | no negative coordinates | `OverflowError`; a tuple that holds a slice counts negative ints from the end (`t[-1, 0:2]`), as do `Series[i]`, `take`, `DataFrame[i]` and `DataFrame.row(i)` |
+| `Var(1) + 2**63` | — | a Python int past int64 is a `size_t` operand (`Var(2**63)` raises `OverflowError`) |
+| `hash(Var)` | `var::hash` | `var::hash` too, which equals Python's hash only for small ints: `Var(1)` finds the key `1` in a `dict`, `Var("k")` does not find `"k"` |
+| reductions of a `Series`, `Series.value_counts`, `Histogram.compute`, the `Bin` accessors, `shape` | `var` | Python scalars, dicts, lists, ndarrays and tuples |
+| `DataFrame(dict)` | a map's keys are sorted | the dict's order is kept (a map `Var` is sorted, as in C++); `DataFrame([series, ...])` copies each column (`DataFrame.from_series` shares them) |
+| `save(df)` / `load`, `serialize(df)` / `deserialize` | no DataFrame save | a DataFrame or Series is written as a tagged map (`"__variate_table__"`) that `load` / `deserialize` turn back into one (so a map of yours holding that key comes back as a frame) |
+| `gbm.objective` | `const` | writable: setting its schedule changes the next `fit` |
+| `searchsorted(a, values)` | one value | a list of values gives a list (one search each); `side` is any case |
+
+## C++-only API
+
+These C++ functions and classes are deliberately left unbound: they work on C++-internal types,
+serve C++ callers only, or Python already has a better route. The right column says what to use
+instead.
+
+**Core (`var`, factories, utilities)**
+
+| C++ | In Python |
+|---|---|
+| `var::to_vector()`, `to_tensorview()`, `to_interval()` | `to_list()` / `to_tensor()`; views and intervals are internal (see above) |
+| `make_tensor_like`, `make_vector_like`, `make_vector_tensor`, `make_uset_sized` | `full` / `zeros` / `ones`, `make_vector(size=)`, `make_uset` |
+| `var::shape(depth)` | `ndims(depth=)`; `shape` is a NumPy-style property, so it takes no depth |
+| `upper_regularized_gamma` | `scipy.special.gammaincc` |
+| `broadcast_shape`, `broadcast_coords` | `numpy.broadcast_shapes` |
+| `var::type_name(code)` (static) | the instance `.type` |
+| zero-copy compact buffers (`compact_numeric_data`, `visit_compact_*`) | `to_numpy()` (a copy) |
+| `DefaultRNG::generator()`, `seed(std::seed_seq&)` | `Random(seed)` |
+| `searchsorted(..., side="")` (any equal element) | `searchsorted(side="left" / "right")` |
+| `optimize_dtype_inplace(stride)` | `optimize_dtype(modify_in_place=True)` (stride 1) |
+| `var::stratified_split(frac[, seed])` | `Random.stratified_split`, `DataFrame.stratified_split` |
+| `normalize_axis(es)`, `cross_axis_complement`, `Range`, `MultiIndexConverter`, `BinarySearch`, `DefaultDict`, `promoted_dtype`, `weak_*` statics | internal helpers; Python slices, negative axes and `collections.defaultdict` cover them |
+
+**Data**
+
+| C++ | In Python |
+|---|---|
+| `Expr` / `col()` / `lit` / `when` / `with_columns(Expr)` | column methods and `with_column(Series)`; `Series.cut` for `Expr::cut`. The builders are rvalue-chained and take C++ callbacks |
+| `GroupBy::apply(agg)` | the built-in aggregations; a Python aggregate would cross the boundary per group (as `parallelApply`, above) |
+| `load_csv_columns`, `load_parquet_columns`, `save_csv_columns`, `save_parquet_columns` | `DataFrame.read_csv` / `read_parquet` / `save_csv` / `save_parquet` |
+| `io_data`, `io_columns`, `io_column` | index the map `Var` that `load` returns |
+
+**Binning and estimation**
+
+| C++ | In Python |
+|---|---|
+| `Bin::ravel_packed`, `ravel_indices`, `tally_index`, the id-based `optimize(leaf_index, y_index, ...)` and `supervised_groups` | `ravel`, `tally_chunk`, `optimize(data=, y=)`: `PackedIndex` is a C++-only storage type, and the Python forms copy ids as lists (see [`api/histogram.md`](api/histogram.md)) |
+| `count_slots`, `occupied_counts`, `tally_cells` over a `PackedIndex` | `Histogram.compute`, `tally_cells(groups, ...)` |
+| `Bin::Locator` / `make_locator()` | `Bin.locate`, `ravel` (a per-value locator would be slower from Python) |
+| `compact_feature_columns` | a compact-storage performance helper |
+| `BinParams::exact()`, `is_exact()`, `feature(j)`, `is_per_feature()` | `Bin.set_exact()` and the `types` / `scales` / `max_bin_count` keywords |
+| `HuffmanCoding` | not used by the library itself |
+| `is_additive`, `has_exact_chance_expectation` | estimator properties described in [`api/info_theory.md`](api/info_theory.md) |
+
+**Models**
+
+| C++ | In Python |
+|---|---|
+| `GradientBoostedTrees::get_trees()` (the `DecisionTree`s) | `trees_to_dataframe()`, `predict_leaf()`, `stage(k)` / `model` views |
+| separate `CascadeBoostingParams::stage1` / `head` settings | one shared set of tree keywords for every stage |
+| the constrained losses' static math (`constraint`, `exact_constraint`, `soft_fbeta`, `exact_fbeta`, `solve_decision_th`, `closed_form_saddle`, `TailoredLogisticLoss::emphasis`) | the objectives' histories (`constraint_history`, `fbeta_history`, ...) |
+| `BoostingObjective::to_var` / `from_var` / `make` / `for_loss` | the `Objective` classes and `objective=` keywords |
+| `tree_params_to_var` / `tree_params_from_var`, `FeatureImportance` | the constructor keywords; `TemporalBoostedTrees.params`; `feature_importance()` |
+| `Periods::period_of(t)`, `time_values` | `Periods.assign` |
+| `smooth_leaf`, `filter_step`, `LeafSmoothing`, `TemporalObjective` (the Kalman building blocks) | `TemporalBoostedTrees`, `tree_states`, `drift_table` / `leaf_drift_table` |
+
+## C++ → Python names
+
+The same feature under a different name or form. Names are the C++ ones in snake_case
+(`applyMapKey` → `apply_map_key`, `mapMapKey` → `map_map_key`).
+
+| C++ | Python |
+|---|---|
+| free `sort`, `argsort`, `find`, `covariance`, `correlation`, `cov`, `corrcoef` | `Var` / `Series` / `DataFrame` methods of the same name |
+| `var::groupby(keys, use_exact)` | the `GroupBy(keys, values, use_exact=, bin=)` class |
+| `Series::cast<T>()` | `Series.cast(dtype, ignore_error=False)` |
+| `operator()` (append), `operator++` / `operator--` | `append` / `add`, `inc` / `dec` |
+| `DataFrame::column()`, `Series::values()` (references) | return a copy; `get_column` shares storage |
+| `DataFrame::GroupBy` (groups fixed at construction) | `DataFrameGroupBy` regroups on every aggregation, so it sees later edits |
+| `var::keys()` / `values()` (default depth all) | default depth 1 |
+| `PatternTree::patterns()`, `RecordSimilarityTree::keys()` / `key_of()` (return `var`) | native lists and dicts |
+| `RecordSimilarityTree::node(id)` (`Node`: column indices, `parent == SIZE_MAX` at the root) | a dict: column names, `parent` None at the root |
+| `RecordSimilarityTree()` (default constructor) | `RecordSimilarityTree(history_end, ...)`; `load` builds the rest |
+| `DataFrame::PrintConfig`, `print_max_rows` / `cols` / `cell` | `PrintConfig`, `print_limits()` / `set_print_limits()` |
+| `objective_as<T>()` | `gbm.objective`, typed by its class |
+| `TemporalBoostedTrees::set_kappa`, `Periods::size()` | the `kappa` setter, `len(periods)` |
+
+## Prebuilt wheels: Linux x86_64 and Apple-silicon macOS
+
+Wheels are built for CPython 3.11–3.15 on Linux x86_64 (manylinux) and macOS arm64 (macOS
+13.3 or later). No source distribution is published, so anywhere else — Intel Macs, Linux aarch64,
+musl-based Linux, other Python versions — `pip` finds no matching distribution; variate
+then builds only from a checkout of the repository ([overview](overview.md#prerequisites)).
+There is no Windows build.
+
+## Build path
+
+By default, the compiled module is placed in `lib/`. Remember to add it to
+`PYTHONPATH` or use an in-place build.
+
+```bash
+PYTHONPATH=lib python my_script.py
+```
+
+## One Arrow per process (from-source builds)
+
+This does not concern an installed wheel: its Arrow is linked in statically with every symbol
+hidden, so it never meets the Arrow of a pyarrow in the same process, of any version.
+
+A variate built from source links Arrow as a shared library, and must then use the
+Arrow/Parquet libraries that `import pyarrow` loads. With a second,
+system copy of Arrow in the same process (e.g. Homebrew's `apache-arrow`), the two copies
+register Arrow's filesystems twice, and pyarrow's own path-based file access fails, including
+`pyarrow.parquet.read_table(path)` and `pandas.read_parquet(path)`:
+
+```text
+ArrowKeyError: Attempted to register factory for scheme 'file' but that scheme is already registered.
+```
+
+A source build that compiles everything in `setup.py` links pyarrow's Arrow: it takes
+pyarrow's whenever pyarrow is installed, and pkg-config's only without it. For the fast path (a library from `make lib-prod`), the library must use the
+same pyarrow as the Python you will run. `make` takes it from the project environment,
+`c++/.venv`, when that has pyarrow (it prints `Arrow: pyarrow of …`); for another Python,
+name it:
+
+```bash
+cd c++
+make lib-prod                                   # Arrow from c++/.venv's pyarrow
+.venv/bin/python setup.py build_ext --inplace   # the same Python
+make lib-prod ARROW_PYTHON="$(which python)"    # or: another Python's pyarrow
+```
+
+`setup.py` stops if the library was built on another environment's pyarrow (it names the
+`make` command to run), and warns when the library links the system Arrow while this Python
+has pyarrow. variate's own readers and writers (`vt.DataFrame.read_parquet`,
+`save_parquet`, ...) work either way, as does Polars (its own reader).

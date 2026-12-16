@@ -1,0 +1,6 @@
+﻿variate.Periods.times
+=====================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Periods.times

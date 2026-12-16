@@ -1,0 +1,6 @@
+﻿variate.Loss.params
+===================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Loss.params

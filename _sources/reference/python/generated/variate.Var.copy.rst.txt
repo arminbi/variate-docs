@@ -1,0 +1,6 @@
+﻿variate.Var.copy
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.copy

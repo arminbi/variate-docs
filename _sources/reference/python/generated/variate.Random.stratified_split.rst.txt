@@ -1,0 +1,6 @@
+﻿variate.Random.stratified\_split
+================================
+
+.. currentmodule:: variate
+
+.. automethod:: Random.stratified_split

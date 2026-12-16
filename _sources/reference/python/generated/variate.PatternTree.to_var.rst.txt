@@ -1,0 +1,6 @@
+﻿variate.PatternTree.to\_var
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: PatternTree.to_var

@@ -1,0 +1,67 @@
+﻿variate.DataFrameGroupBy
+========================
+
+.. currentmodule:: variate
+
+.. autoclass:: DataFrameGroupBy
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~DataFrameGroupBy.__init__
+      ~DataFrameGroupBy.agg
+      ~DataFrameGroupBy.all
+      ~DataFrameGroupBy.any
+      ~DataFrameGroupBy.bfill
+      ~DataFrameGroupBy.count
+      ~DataFrameGroupBy.cumcount
+      ~DataFrameGroupBy.cummax
+      ~DataFrameGroupBy.cummin
+      ~DataFrameGroupBy.cumprod
+      ~DataFrameGroupBy.cumsum
+      ~DataFrameGroupBy.diff
+      ~DataFrameGroupBy.ffill
+      ~DataFrameGroupBy.filter
+      ~DataFrameGroupBy.first
+      ~DataFrameGroupBy.get_group
+      ~DataFrameGroupBy.head
+      ~DataFrameGroupBy.idxmax
+      ~DataFrameGroupBy.idxmin
+      ~DataFrameGroupBy.last
+      ~DataFrameGroupBy.max
+      ~DataFrameGroupBy.mean
+      ~DataFrameGroupBy.median
+      ~DataFrameGroupBy.min
+      ~DataFrameGroupBy.mode
+      ~DataFrameGroupBy.ngroup
+      ~DataFrameGroupBy.ngroups
+      ~DataFrameGroupBy.nth
+      ~DataFrameGroupBy.nunique
+      ~DataFrameGroupBy.pct_change
+      ~DataFrameGroupBy.prod
+      ~DataFrameGroupBy.quantile
+      ~DataFrameGroupBy.rank
+      ~DataFrameGroupBy.shift
+      ~DataFrameGroupBy.std
+      ~DataFrameGroupBy.sum
+      ~DataFrameGroupBy.tail
+      ~DataFrameGroupBy.transform
+      ~DataFrameGroupBy.value_counts
+      ~DataFrameGroupBy.var
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~DataFrameGroupBy.keys
+   
+   

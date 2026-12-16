@@ -1,0 +1,6 @@
+﻿variate.DataFrame.read\_parquet
+===============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.read_parquet

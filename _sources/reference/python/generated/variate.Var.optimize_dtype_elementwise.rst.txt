@@ -1,0 +1,6 @@
+﻿variate.Var.optimize\_dtype\_elementwise
+========================================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.optimize_dtype_elementwise

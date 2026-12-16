@@ -1,0 +1,6 @@
+﻿variate.save\_parquet
+=====================
+
+.. currentmodule:: variate
+
+.. autofunction:: save_parquet

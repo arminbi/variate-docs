@@ -1,0 +1,6 @@
+﻿variate.Var.dtypes
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.dtypes

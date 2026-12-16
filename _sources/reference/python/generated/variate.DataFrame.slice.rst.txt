@@ -1,0 +1,6 @@
+﻿variate.DataFrame.slice
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.slice

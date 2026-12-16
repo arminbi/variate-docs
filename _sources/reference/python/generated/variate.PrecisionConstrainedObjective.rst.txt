@@ -1,0 +1,42 @@
+﻿variate.PrecisionConstrainedObjective
+=====================================
+
+.. currentmodule:: variate
+
+.. autoclass:: PrecisionConstrainedObjective
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~PrecisionConstrainedObjective.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~PrecisionConstrainedObjective.constraint_history
+      ~PrecisionConstrainedObjective.decision_th
+      ~PrecisionConstrainedObjective.decision_th_history
+      ~PrecisionConstrainedObjective.exact_constraint_history
+      ~PrecisionConstrainedObjective.lagrange_multiplier
+      ~PrecisionConstrainedObjective.lagrange_multiplier_history
+      ~PrecisionConstrainedObjective.loss
+      ~PrecisionConstrainedObjective.margin_shift
+      ~PrecisionConstrainedObjective.name
+      ~PrecisionConstrainedObjective.objective_ce_history
+      ~PrecisionConstrainedObjective.objective_history
+      ~PrecisionConstrainedObjective.objective_lagrange_history
+      ~PrecisionConstrainedObjective.objective_penalty_history
+      ~PrecisionConstrainedObjective.params
+      ~PrecisionConstrainedObjective.schedule
+   
+   

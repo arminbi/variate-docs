@@ -1,0 +1,29 @@
+﻿variate.MutualInformation
+=========================
+
+.. currentmodule:: variate
+
+.. autoclass:: MutualInformation
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~MutualInformation.__init__
+      ~MutualInformation.measure
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~MutualInformation.normalize
+   
+   

@@ -1,0 +1,6 @@
+﻿variate.where
+=============
+
+.. currentmodule:: variate
+
+.. autofunction:: where

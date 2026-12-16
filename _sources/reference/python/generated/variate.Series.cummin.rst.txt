@@ -1,0 +1,6 @@
+﻿variate.Series.cummin
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.cummin

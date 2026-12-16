@@ -1,0 +1,6 @@
+﻿variate.Series.tail
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.tail

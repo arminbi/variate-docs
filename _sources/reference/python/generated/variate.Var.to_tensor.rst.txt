@@ -1,0 +1,6 @@
+﻿variate.Var.to\_tensor
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.to_tensor

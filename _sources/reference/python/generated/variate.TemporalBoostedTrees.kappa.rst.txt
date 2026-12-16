@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.kappa
+==================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: TemporalBoostedTrees.kappa

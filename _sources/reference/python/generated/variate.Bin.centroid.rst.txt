@@ -1,0 +1,6 @@
+﻿variate.Bin.centroid
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.centroid

@@ -1,0 +1,6 @@
+﻿variate.Series.mode
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.mode

@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.objective
+======================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: GradientBoostedTrees.objective

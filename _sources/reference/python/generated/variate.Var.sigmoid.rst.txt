@@ -1,0 +1,6 @@
+﻿variate.Var.sigmoid
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.sigmoid

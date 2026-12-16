@@ -1,0 +1,34 @@
+﻿variate.Random
+==============
+
+.. currentmodule:: variate
+
+.. autoclass:: Random
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Random.__init__
+      ~Random.bernoulli
+      ~Random.choice
+      ~Random.exponential
+      ~Random.gamma
+      ~Random.integers
+      ~Random.normal
+      ~Random.permutation
+      ~Random.random
+      ~Random.seed
+      ~Random.shuffle
+      ~Random.stratified_split
+      ~Random.uniform
+   
+   
+
+   
+   
+   

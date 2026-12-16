@@ -1,0 +1,6 @@
+﻿variate.Bin.reset\_outofbound
+=============================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.reset_outofbound

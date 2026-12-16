@@ -1,0 +1,6 @@
+﻿variate.Series.rank
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.rank

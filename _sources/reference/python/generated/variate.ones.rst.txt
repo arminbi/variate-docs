@@ -1,0 +1,6 @@
+﻿variate.ones
+============
+
+.. currentmodule:: variate
+
+.. autofunction:: ones

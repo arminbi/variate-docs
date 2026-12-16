@@ -1,0 +1,32 @@
+Input and output
+================
+
+.. currentmodule:: variate
+
+Reading and writing files: CSV and Parquet tables (through Apache Arrow) and
+variate's native binary format for any ``Var``. To read or write a whole
+table as a ``DataFrame``, see :meth:`DataFrame.read_csv`,
+:meth:`DataFrame.read_parquet`, :meth:`DataFrame.save_csv` and
+:meth:`DataFrame.save_parquet`.
+
+CSV and Parquet
+---------------
+
+.. autosummary::
+   :toctree: generated/
+
+   load_csv
+   load_parquet
+   save_csv
+   save_parquet
+
+Native binary format
+--------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   save
+   load
+   serialize
+   deserialize

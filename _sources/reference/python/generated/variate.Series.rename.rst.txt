@@ -1,0 +1,6 @@
+﻿variate.Series.rename
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.rename

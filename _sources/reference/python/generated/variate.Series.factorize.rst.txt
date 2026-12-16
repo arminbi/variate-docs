@@ -1,0 +1,6 @@
+﻿variate.Series.factorize
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.factorize

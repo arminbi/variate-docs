@@ -1,0 +1,6 @@
+﻿variate.Var.ceil
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.ceil

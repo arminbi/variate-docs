@@ -1,0 +1,6 @@
+﻿variate.Series.cummax
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.cummax

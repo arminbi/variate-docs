@@ -1,0 +1,86 @@
+# Shape Operations & Sorting
+
+> Part of the [Python module map](../modules.md). See also [`aggregation.md`](aggregation.md).
+
+## Reshape
+
+```python
+t = Var(np.arange(12.0))       # shape [12]
+t2 = t.reshape([3, 4])          # new Var, shape [3, 4]
+t.reshape([2, 6], modify_in_place=True) # modifies t in-place
+t.reshape([-1, 4])              # one dimension may be -1 (inferred), as in numpy
+```
+
+## Transpose
+
+```python
+arr = np.array([[1, 2, 3], [4, 5, 6]])
+t = Var(arr)
+
+t.transpose()             # reverse all axes → shape [3, 2]
+t.T                       # shorthand for transpose()
+t.transpose([1, 0])       # explicit axis order
+```
+
+## Reverse
+
+```python
+v = Var([1, 2, 3, 4, 5])
+v.reverse()                     # returns reversed copy (axis=None: every axis)
+v.reverse(axis=0)               # along one axis
+v.reverse(axis=0, modify_in_place=True) # reverses in-place
+
+t = Var(np.arange(6.0).reshape(2, 3))
+t.reverse(axis=1)               # reverse along columns
+```
+
+## Take (gather)
+
+`take(indices, axis=0)` is `numpy.take`: the positions in `indices` (a list,
+`Var` or ndarray of ints, a negative one counting from the end; order kept, repeats allowed) along
+`axis`, as a new `Var`. A vector takes along axis 0 only; out-of-range
+indices raise IndexError.
+
+```python
+t = Var(np.arange(6.0).reshape(2, 3))
+t.take([2, 0], axis=1)      # [[2, 0], [5, 3]]
+y.take(vt.Random(b).integers(0, len(y), len(y)))   # bootstrap resample
+```
+
+## Sorting
+
+```python
+v = Var([3, 1, 4, 1, 5, 9, 2, 6])
+
+# return sorted copy
+v.sort()                          # ascending (default)
+v.sort(is_ascending=False)           # descending
+v.sort(axis=1)                    # along axis 1 (tensors)
+
+# sort in-place
+v.sort_inplace()
+v.sort_inplace(is_ascending=False)
+v.sort_inplace(axis=0)
+
+# argsort — returns indices that would sort v
+idx = v.argsort()
+idx.to_list()                     # e.g. [1, 3, 6, 0, 2, 4, 7, 5]
+v.argsort(is_ascending=False)
+v.argsort(axis=1)
+
+# check if sorted
+Var([1, 2, 3, 4]).is_sorted()     # True
+Var([1, 3, 2, 4]).is_sorted()     # False
+Var([4, 3, 2, 1]).is_sorted()     # True  (ascending or descending)
+Var([1, 3, 2, 4]).is_sorted(axis=0)  # for tensors
+
+# shuffle (in-place by default)
+v.shuffle()
+v.shuffle(axis=0)
+shuffled_copy = v.shuffle(modify_in_place=False)
+```
+
+Ascending order puts missing values last (NaN, then `None`); `is_ascending=False` reverses the
+whole order, missing values first. The sort is stable. With `axis=None` a tensor is sorted as one
+flat sequence and keeps its shape (numpy sorts along the last axis), and `argsort()` gives flat
+indices.

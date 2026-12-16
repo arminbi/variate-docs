@@ -1,0 +1,23 @@
+﻿variate.CrossEntropy
+====================
+
+.. currentmodule:: variate
+
+.. autoclass:: CrossEntropy
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~CrossEntropy.__init__
+      ~CrossEntropy.measure
+   
+   
+
+   
+   
+   

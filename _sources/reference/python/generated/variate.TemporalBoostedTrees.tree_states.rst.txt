@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.tree\_states
+=========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: TemporalBoostedTrees.tree_states

@@ -1,0 +1,6 @@
+﻿variate.Var.abs
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.abs

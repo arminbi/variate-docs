@@ -1,0 +1,6 @@
+﻿variate.DataFrame.from\_series
+==============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.from_series

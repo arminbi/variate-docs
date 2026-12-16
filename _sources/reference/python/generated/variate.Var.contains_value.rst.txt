@@ -1,0 +1,6 @@
+﻿variate.Var.contains\_value
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.contains_value

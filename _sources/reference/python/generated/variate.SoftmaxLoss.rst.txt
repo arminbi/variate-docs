@@ -1,0 +1,32 @@
+﻿variate.SoftmaxLoss
+===================
+
+.. currentmodule:: variate
+
+.. autoclass:: SoftmaxLoss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~SoftmaxLoss.__init__
+      ~SoftmaxLoss.gradients
+      ~SoftmaxLoss.loss
+      ~SoftmaxLoss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~SoftmaxLoss.name
+      ~SoftmaxLoss.params
+   
+   

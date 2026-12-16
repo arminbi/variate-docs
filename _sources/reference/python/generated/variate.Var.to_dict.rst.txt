@@ -1,0 +1,6 @@
+﻿variate.Var.to\_dict
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.to_dict

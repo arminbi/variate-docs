@@ -1,0 +1,6 @@
+﻿variate.Histogram.compute
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.compute

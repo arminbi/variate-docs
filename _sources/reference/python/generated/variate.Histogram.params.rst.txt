@@ -1,0 +1,6 @@
+﻿variate.Histogram.params
+========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Histogram.params

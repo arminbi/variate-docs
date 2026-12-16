@@ -1,0 +1,6 @@
+﻿variate.DataFrame.has\_column
+=============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.has_column

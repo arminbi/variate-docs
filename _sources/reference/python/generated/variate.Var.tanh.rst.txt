@@ -1,0 +1,6 @@
+﻿variate.Var.tanh
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.tanh

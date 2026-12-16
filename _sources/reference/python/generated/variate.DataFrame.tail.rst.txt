@@ -1,0 +1,6 @@
+﻿variate.DataFrame.tail
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.tail

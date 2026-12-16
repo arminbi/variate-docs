@@ -1,0 +1,6 @@
+﻿variate.Var.nunique
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.nunique

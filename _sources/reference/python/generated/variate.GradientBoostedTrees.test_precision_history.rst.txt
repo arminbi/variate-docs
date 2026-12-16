@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.test\_precision\_history
+=====================================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: GradientBoostedTrees.test_precision_history

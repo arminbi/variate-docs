@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.save
+================================
+
+.. currentmodule:: variate
+
+.. automethod:: CascadeBoostedTrees.save

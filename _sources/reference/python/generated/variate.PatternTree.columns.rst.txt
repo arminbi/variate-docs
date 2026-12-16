@@ -1,0 +1,6 @@
+﻿variate.PatternTree.columns
+===========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PatternTree.columns

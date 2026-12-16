@@ -1,0 +1,6 @@
+﻿variate.Calibrator.fit
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Calibrator.fit

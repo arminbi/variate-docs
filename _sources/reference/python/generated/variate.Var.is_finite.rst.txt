@@ -1,0 +1,6 @@
+﻿variate.Var.is\_finite
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_finite

@@ -1,0 +1,6 @@
+﻿variate.Var.correlation
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.correlation

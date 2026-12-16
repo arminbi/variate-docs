@@ -1,0 +1,6 @@
+﻿variate.Bin.ingest\_data
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.ingest_data

@@ -1,0 +1,6 @@
+﻿variate.Var.promote
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.promote

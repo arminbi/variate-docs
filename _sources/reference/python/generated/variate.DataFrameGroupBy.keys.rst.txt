@@ -1,0 +1,6 @@
+﻿variate.DataFrameGroupBy.keys
+=============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: DataFrameGroupBy.keys

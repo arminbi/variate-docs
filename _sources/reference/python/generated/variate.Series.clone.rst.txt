@@ -1,0 +1,6 @@
+﻿variate.Series.clone
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.clone

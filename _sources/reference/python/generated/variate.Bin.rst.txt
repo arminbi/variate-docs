@@ -1,0 +1,75 @@
+﻿variate.Bin
+===========
+
+.. currentmodule:: variate
+
+.. autoclass:: Bin
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Bin.__init__
+      ~Bin.add_data
+      ~Bin.append
+      ~Bin.bin_at
+      ~Bin.build
+      ~Bin.centroid
+      ~Bin.clone
+      ~Bin.contains
+      ~Bin.extend
+      ~Bin.fixed_leaves
+      ~Bin.from_var
+      ~Bin.get_end_points
+      ~Bin.get_scale
+      ~Bin.increment_weight
+      ~Bin.index
+      ~Bin.ingest_data
+      ~Bin.ingest_data_chunk
+      ~Bin.is_continuous
+      ~Bin.is_discrete
+      ~Bin.is_multidimension
+      ~Bin.is_outofbound
+      ~Bin.is_unset
+      ~Bin.is_vector
+      ~Bin.leaf_log2_widths
+      ~Bin.len
+      ~Bin.locate
+      ~Bin.merge
+      ~Bin.missing_leaves
+      ~Bin.optimize
+      ~Bin.ravel
+      ~Bin.ravel_counts
+      ~Bin.reset_outofbound
+      ~Bin.set_exact
+      ~Bin.set_outofbound
+      ~Bin.set_params
+      ~Bin.set_weight
+      ~Bin.stage_name
+      ~Bin.tally_chunk
+      ~Bin.to_var
+      ~Bin.type
+      ~Bin.type_code
+      ~Bin.unravel
+      ~Bin.unset
+      ~Bin.weight
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Bin.n_bins
+      ~Bin.n_inbound_bins
+      ~Bin.params
+      ~Bin.shape
+      ~Bin.stage
+   
+   

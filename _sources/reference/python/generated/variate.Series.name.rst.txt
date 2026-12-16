@@ -1,0 +1,6 @@
+﻿variate.Series.name
+===================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Series.name

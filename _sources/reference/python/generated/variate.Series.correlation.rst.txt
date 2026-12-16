@@ -1,0 +1,6 @@
+﻿variate.Series.correlation
+==========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.correlation

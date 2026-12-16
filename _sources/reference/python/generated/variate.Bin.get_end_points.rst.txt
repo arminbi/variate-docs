@@ -1,0 +1,6 @@
+﻿variate.Bin.get\_end\_points
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.get_end_points

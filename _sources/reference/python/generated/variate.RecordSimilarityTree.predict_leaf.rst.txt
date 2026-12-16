@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.predict\_leaf
+==========================================
+
+.. currentmodule:: variate
+
+.. automethod:: RecordSimilarityTree.predict_leaf

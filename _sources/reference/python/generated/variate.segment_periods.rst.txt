@@ -1,0 +1,6 @@
+﻿variate.segment\_periods
+========================
+
+.. currentmodule:: variate
+
+.. autofunction:: segment_periods

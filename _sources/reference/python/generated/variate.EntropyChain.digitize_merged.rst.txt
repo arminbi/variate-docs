@@ -1,0 +1,6 @@
+﻿variate.EntropyChain.digitize\_merged
+=====================================
+
+.. currentmodule:: variate
+
+.. automethod:: EntropyChain.digitize_merged

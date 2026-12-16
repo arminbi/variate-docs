@@ -1,0 +1,6 @@
+﻿variate.Loss.predict\_proba
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: Loss.predict_proba

@@ -1,0 +1,6 @@
+﻿variate.Var.cummax
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.cummax

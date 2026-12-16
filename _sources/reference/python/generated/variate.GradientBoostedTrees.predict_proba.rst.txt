@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.predict\_proba
+===========================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.predict_proba

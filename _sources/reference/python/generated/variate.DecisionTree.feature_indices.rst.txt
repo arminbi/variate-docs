@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.feature\_indices
+=====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: DecisionTree.feature_indices

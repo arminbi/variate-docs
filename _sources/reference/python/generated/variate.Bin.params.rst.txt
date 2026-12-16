@@ -1,0 +1,6 @@
+﻿variate.Bin.params
+==================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Bin.params

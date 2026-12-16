@@ -1,0 +1,6 @@
+﻿variate.Var.optimize\_dtype\_single\_element
+============================================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.optimize_dtype_single_element

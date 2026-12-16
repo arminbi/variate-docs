@@ -1,0 +1,44 @@
+﻿variate.DecisionTree
+====================
+
+.. currentmodule:: variate
+
+.. autoclass:: DecisionTree
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~DecisionTree.__init__
+      ~DecisionTree.cost_complexity_pruning_path
+      ~DecisionTree.feature_importance
+      ~DecisionTree.fit
+      ~DecisionTree.fit_from_gradients
+      ~DecisionTree.fit_stump
+      ~DecisionTree.fit_stump_from_gradients
+      ~DecisionTree.from_var
+      ~DecisionTree.load
+      ~DecisionTree.predict
+      ~DecisionTree.predict_leaf
+      ~DecisionTree.save
+      ~DecisionTree.to_var
+      ~DecisionTree.tree_to_dataframe
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~DecisionTree.depth
+      ~DecisionTree.feature_indices
+      ~DecisionTree.features
+      ~DecisionTree.leaf_count
+   
+   

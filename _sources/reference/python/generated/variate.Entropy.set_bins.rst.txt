@@ -1,0 +1,6 @@
+﻿variate.Entropy.set\_bins
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Entropy.set_bins

@@ -1,0 +1,6 @@
+﻿variate.MaxMutualInformationSelector.select
+===========================================
+
+.. currentmodule:: variate
+
+.. automethod:: MaxMutualInformationSelector.select

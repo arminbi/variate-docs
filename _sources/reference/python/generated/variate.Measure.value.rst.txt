@@ -1,0 +1,6 @@
+﻿variate.Measure.value
+=====================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Measure.value

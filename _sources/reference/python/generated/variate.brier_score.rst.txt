@@ -1,0 +1,6 @@
+﻿variate.brier\_score
+====================
+
+.. currentmodule:: variate
+
+.. autofunction:: brier_score

@@ -1,0 +1,6 @@
+﻿variate.principal\_order
+========================
+
+.. currentmodule:: variate
+
+.. autofunction:: principal_order

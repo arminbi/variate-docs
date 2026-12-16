@@ -1,0 +1,6 @@
+﻿variate.PlattCalibrator.a
+=========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PlattCalibrator.a

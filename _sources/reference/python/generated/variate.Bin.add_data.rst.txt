@@ -1,0 +1,6 @@
+﻿variate.Bin.add\_data
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.add_data

@@ -1,0 +1,6 @@
+﻿variate.Var.loc\_assign
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.loc_assign

@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.leaf\_drift\_table
+===============================================
+
+.. currentmodule:: variate
+
+.. automethod:: TemporalBoostedTrees.leaf_drift_table

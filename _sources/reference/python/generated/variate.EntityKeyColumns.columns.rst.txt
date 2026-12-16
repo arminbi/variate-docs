@@ -1,0 +1,6 @@
+﻿variate.EntityKeyColumns.columns
+================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: EntityKeyColumns.columns

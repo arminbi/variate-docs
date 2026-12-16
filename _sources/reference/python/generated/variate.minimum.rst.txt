@@ -1,0 +1,6 @@
+﻿variate.minimum
+===============
+
+.. currentmodule:: variate
+
+.. autofunction:: minimum

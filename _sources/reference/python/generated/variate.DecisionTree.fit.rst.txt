@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.fit
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.fit

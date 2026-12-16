@@ -1,0 +1,6 @@
+﻿variate.Series.log
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.log

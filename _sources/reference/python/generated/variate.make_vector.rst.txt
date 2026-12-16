@@ -1,0 +1,6 @@
+﻿variate.make\_vector
+====================
+
+.. currentmodule:: variate
+
+.. autofunction:: make_vector

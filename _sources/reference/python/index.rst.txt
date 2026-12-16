@@ -1,0 +1,20 @@
+Python API reference
+====================
+
+The ``variate`` module. Each page lists a class's methods, or a group of functions, by topic;
+each has its own page with its signature, parameters, return values and examples.
+
+.. toctree::
+   :maxdepth: 2
+
+   var
+   series
+   dataframe
+   groupby
+   random
+   io
+   histogram
+   info_theory
+   models
+   temporal
+   metrics

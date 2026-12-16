@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.is\_fitted
+=======================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: RecordSimilarityTree.is_fitted

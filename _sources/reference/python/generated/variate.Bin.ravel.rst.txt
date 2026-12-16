@@ -1,0 +1,6 @@
+﻿variate.Bin.ravel
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.ravel

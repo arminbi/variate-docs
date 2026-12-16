@@ -1,0 +1,6 @@
+﻿variate.temporal\_backtest
+==========================
+
+.. currentmodule:: variate
+
+.. autofunction:: temporal_backtest

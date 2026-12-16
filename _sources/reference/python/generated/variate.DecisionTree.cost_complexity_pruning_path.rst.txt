@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.cost\_complexity\_pruning\_path
+====================================================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.cost_complexity_pruning_path

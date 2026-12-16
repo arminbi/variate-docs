@@ -1,0 +1,6 @@
+﻿variate.Var.atan
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.atan

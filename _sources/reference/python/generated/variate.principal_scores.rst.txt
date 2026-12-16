@@ -1,0 +1,6 @@
+﻿variate.principal\_scores
+=========================
+
+.. currentmodule:: variate
+
+.. autofunction:: principal_scores

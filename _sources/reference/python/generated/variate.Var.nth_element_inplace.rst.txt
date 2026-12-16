@@ -1,0 +1,6 @@
+﻿variate.Var.nth\_element\_inplace
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.nth_element_inplace

@@ -1,0 +1,32 @@
+﻿variate.PClassificationLoss
+===========================
+
+.. currentmodule:: variate
+
+.. autoclass:: PClassificationLoss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~PClassificationLoss.__init__
+      ~PClassificationLoss.gradients
+      ~PClassificationLoss.loss
+      ~PClassificationLoss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~PClassificationLoss.name
+      ~PClassificationLoss.params
+   
+   

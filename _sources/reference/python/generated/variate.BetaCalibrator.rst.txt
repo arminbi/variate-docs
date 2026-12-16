@@ -1,0 +1,33 @@
+﻿variate.BetaCalibrator
+======================
+
+.. currentmodule:: variate
+
+.. autoclass:: BetaCalibrator
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~BetaCalibrator.__init__
+      ~BetaCalibrator.fit
+      ~BetaCalibrator.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~BetaCalibrator.a
+      ~BetaCalibrator.b
+      ~BetaCalibrator.c
+      ~BetaCalibrator.name
+   
+   

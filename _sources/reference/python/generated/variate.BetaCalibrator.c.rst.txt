@@ -1,0 +1,6 @@
+﻿variate.BetaCalibrator.c
+========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: BetaCalibrator.c

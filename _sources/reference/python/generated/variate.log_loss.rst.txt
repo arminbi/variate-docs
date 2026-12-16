@@ -1,0 +1,6 @@
+﻿variate.log\_loss
+=================
+
+.. currentmodule:: variate
+
+.. autofunction:: log_loss

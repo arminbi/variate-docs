@@ -1,0 +1,46 @@
+﻿variate.Histogram
+=================
+
+.. currentmodule:: variate
+
+.. autoclass:: Histogram
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Histogram.__init__
+      ~Histogram.compute
+      ~Histogram.compute_grouped_counts
+      ~Histogram.condition_on
+      ~Histogram.conditional_flat_index
+      ~Histogram.data_flat_index
+      ~Histogram.get_bins
+      ~Histogram.get_conditional_bins
+      ~Histogram.is_conditional
+      ~Histogram.locate
+      ~Histogram.reset
+      ~Histogram.set_condition
+      ~Histogram.set_condition_groups
+      ~Histogram.set_data
+      ~Histogram.set_params
+      ~Histogram.unset
+      ~Histogram.unset_cond_bins
+      ~Histogram.unset_data_bins
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Histogram.bins
+      ~Histogram.params
+   
+   

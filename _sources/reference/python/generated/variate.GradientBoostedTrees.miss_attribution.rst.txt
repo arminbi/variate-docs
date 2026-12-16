@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.miss\_attribution
+==============================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.miss_attribution

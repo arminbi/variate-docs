@@ -1,0 +1,6 @@
+﻿variate.Bin.is\_outofbound
+==========================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.is_outofbound

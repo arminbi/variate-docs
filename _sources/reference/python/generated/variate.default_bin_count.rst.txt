@@ -1,0 +1,6 @@
+﻿variate.default\_bin\_count
+===========================
+
+.. currentmodule:: variate
+
+.. autofunction:: default_bin_count

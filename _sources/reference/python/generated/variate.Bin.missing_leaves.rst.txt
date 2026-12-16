@@ -1,0 +1,6 @@
+﻿variate.Bin.missing\_leaves
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.missing_leaves

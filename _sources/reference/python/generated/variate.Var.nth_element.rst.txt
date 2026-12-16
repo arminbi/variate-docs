@@ -1,0 +1,6 @@
+﻿variate.Var.nth\_element
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.nth_element

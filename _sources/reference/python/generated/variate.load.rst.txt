@@ -1,0 +1,6 @@
+﻿variate.load
+============
+
+.. currentmodule:: variate
+
+.. autofunction:: load

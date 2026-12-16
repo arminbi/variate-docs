@@ -1,0 +1,6 @@
+﻿variate.expected\_calibration\_error
+====================================
+
+.. currentmodule:: variate
+
+.. autofunction:: expected_calibration_error

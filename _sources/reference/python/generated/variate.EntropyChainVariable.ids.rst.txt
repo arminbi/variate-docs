@@ -1,0 +1,6 @@
+﻿variate.EntropyChainVariable.ids
+================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: EntropyChainVariable.ids

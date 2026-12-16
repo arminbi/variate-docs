@@ -1,0 +1,6 @@
+﻿variate.Random.bernoulli
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Random.bernoulli

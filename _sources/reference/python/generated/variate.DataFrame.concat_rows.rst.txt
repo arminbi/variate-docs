@@ -1,0 +1,6 @@
+﻿variate.DataFrame.concat\_rows
+==============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.concat_rows

@@ -1,0 +1,33 @@
+﻿variate.Measure
+===============
+
+.. currentmodule:: variate
+
+.. autoclass:: Measure
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Measure.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Measure.coverage
+      ~Measure.n_bins
+      ~Measure.n_inbound_bins
+      ~Measure.n_rows
+      ~Measure.value
+      ~Measure.width_term
+   
+   

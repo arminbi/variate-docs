@@ -1,0 +1,40 @@
+﻿variate.ConstrainedObjective
+============================
+
+.. currentmodule:: variate
+
+.. autoclass:: ConstrainedObjective
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~ConstrainedObjective.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~ConstrainedObjective.constraint_history
+      ~ConstrainedObjective.decision_th
+      ~ConstrainedObjective.decision_th_history
+      ~ConstrainedObjective.exact_constraint_history
+      ~ConstrainedObjective.lagrange_multiplier
+      ~ConstrainedObjective.lagrange_multiplier_history
+      ~ConstrainedObjective.loss
+      ~ConstrainedObjective.margin_shift
+      ~ConstrainedObjective.name
+      ~ConstrainedObjective.objective_ce_history
+      ~ConstrainedObjective.objective_history
+      ~ConstrainedObjective.objective_lagrange_history
+      ~ConstrainedObjective.objective_penalty_history
+   
+   

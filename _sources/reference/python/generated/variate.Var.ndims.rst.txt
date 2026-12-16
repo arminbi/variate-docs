@@ -1,0 +1,6 @@
+﻿variate.Var.ndims
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.ndims

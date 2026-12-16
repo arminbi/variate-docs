@@ -1,0 +1,6 @@
+﻿variate.GroupBy.mean
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: GroupBy.mean

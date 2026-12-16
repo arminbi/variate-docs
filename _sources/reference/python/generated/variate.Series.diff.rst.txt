@@ -1,0 +1,6 @@
+﻿variate.Series.diff
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.diff

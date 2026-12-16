@@ -1,0 +1,6 @@
+﻿variate.PrecisionConstrainedObjective.schedule
+==============================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PrecisionConstrainedObjective.schedule

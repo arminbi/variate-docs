@@ -1,0 +1,6 @@
+﻿variate.PatternTree.save
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: PatternTree.save

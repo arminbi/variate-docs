@@ -1,0 +1,6 @@
+﻿variate.Histogram.bins
+======================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Histogram.bins

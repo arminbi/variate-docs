@@ -1,0 +1,6 @@
+﻿variate.EntropyChainVariable.n\_groups
+======================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: EntropyChainVariable.n_groups

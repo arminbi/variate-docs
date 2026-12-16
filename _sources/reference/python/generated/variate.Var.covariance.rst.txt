@@ -1,0 +1,6 @@
+﻿variate.Var.covariance
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.covariance

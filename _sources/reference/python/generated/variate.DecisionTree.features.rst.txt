@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.features
+=============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: DecisionTree.features

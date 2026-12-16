@@ -1,0 +1,50 @@
+﻿variate.GroupBy
+===============
+
+.. currentmodule:: variate
+
+.. autoclass:: GroupBy
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~GroupBy.__init__
+      ~GroupBy.all
+      ~GroupBy.any
+      ~GroupBy.bfill
+      ~GroupBy.count
+      ~GroupBy.diff
+      ~GroupBy.ffill
+      ~GroupBy.filter
+      ~GroupBy.first
+      ~GroupBy.group_keys
+      ~GroupBy.idxmax
+      ~GroupBy.idxmin
+      ~GroupBy.last
+      ~GroupBy.max
+      ~GroupBy.mean
+      ~GroupBy.median
+      ~GroupBy.min
+      ~GroupBy.mode
+      ~GroupBy.ngroup
+      ~GroupBy.ngroups
+      ~GroupBy.nunique
+      ~GroupBy.pct_change
+      ~GroupBy.prod
+      ~GroupBy.quantile
+      ~GroupBy.rank
+      ~GroupBy.shift
+      ~GroupBy.std
+      ~GroupBy.sum
+      ~GroupBy.variance
+   
+   
+
+   
+   
+   

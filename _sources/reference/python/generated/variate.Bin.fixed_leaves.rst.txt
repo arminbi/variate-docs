@@ -1,0 +1,6 @@
+﻿variate.Bin.fixed\_leaves
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.fixed_leaves

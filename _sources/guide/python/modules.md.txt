@@ -1,0 +1,64 @@
+# variate (Python) — Module Map
+
+One entry per topic, organized by category. The whole package is one Cython
+extension module (`c++/src/cython/variate.pyx`, declarations in
+`variate_def.pxd`) built over the C++ `variate` library — there are
+no Python submodules to speak of, so this map groups the API by concept
+instead of by file. For a shorter getting-started path, see
+[`overview.md`](overview.md), or learn by example: the
+[quickstart](quickstart.md) and the pages in [`examples/`](examples/interop.md).
+
+## Core
+
+| Topic | Purpose |
+|---|---|
+| `Var` — the universal type | Every value (scalar, string, vector, tensor, map, uset, and the special values null, ±inf and NaN) is a `Var`. Construction, copy semantics, type predicates, dtype inspection/optimisation, conversion back to Python/NumPy, and module-level type-code constants. See [`api/core.md`](api/core.md). |
+
+## Indexing
+
+| Topic | Purpose |
+|---|---|
+| Indexing & assignment | Integer/negative indexing, slices, tensor coordinate tuples, `MultiSlice`, map keys, batch reads, `__setitem__`. See [`api/indexing.md`](api/indexing.md). |
+
+## Operators
+
+| Topic | Purpose |
+|---|---|
+| Arithmetic, comparison, logical | `+ - * / % **`, unary `- abs ~`, in-place operators, broadcasting; comparison operators (return `Var`, not `bool`); `any`/`all` reductions. See [`api/operators.md`](api/operators.md). |
+| Math functions | Element-wise `sqrt`, `exp`, `log`/`log2`/`log10`, `floor`/`ceil`/`round`, `power`, trig (`sin`/`cos`/`tan`/`asin`/`acos`/`atan`/`sinh`/`cosh`/`tanh`), `sigmoid`, `sign`, `clip`, module-level `minimum`/`maximum`, plus `matmul` (numpy `@` semantics, including batch broadcasting). See [`api/math.md`](api/math.md). |
+
+## Aggregation & shape
+
+| Topic | Purpose |
+|---|---|
+| Aggregation | `sum`, `prod`, `min`, `max`, `mean`, `std`, `variance`, `median`, `mode`, `skewness`, `kurtosis`, `rank`, `quantile`, `quantile_edges`, `nth_element`, `cumsum`/`cumprod`/`cummax`/`cummin`, `diff`, `covariance`/`correlation`, `cov`/`corrcoef`, all with `axis`/`skip_null` where applicable. See [`api/aggregation.md`](api/aggregation.md). |
+| Shape & sorting | `reshape`, `transpose`/`.T`, `reverse`, `sort`/`sort_inplace`, `argsort`, `is_sorted`, `shuffle`, `take`. See [`api/shape.md`](api/shape.md). |
+
+## Collections
+
+| Topic | Purpose |
+|---|---|
+| Collection operations & factories | `unique`, `value_counts`, `flatten`, containment, map `keys`/`values`/`items`, `replace`/`fillna`, `remove`/`pop`, set operations, iteration, plus module-level `make_vector`/`make_tensor`/`make_map`/`make_uset`. See [`api/collections.md`](api/collections.md). The array factories and selectors `full`/`zeros`/`ones`/`linspace`, `concatenate`, `where` and `select` are in [`api/core.md`](api/core.md) and [`api/math.md`](api/math.md). |
+
+## Data & analysis
+
+| Topic | Purpose |
+|---|---|
+| Random | `Random(seed)` — seeded generator (C++ `DefaultRNG`): `integers`, `random`, `bernoulli`, `uniform`, `normal`, `exponential`, `gamma`, `permutation`, `shuffle`, `choice`, `stratified_split`. See [`api/random.md`](api/random.md). |
+| Histogram & search | `Histogram` adaptive binning for mixed-type data; `Bin`, the binning structure underneath it (build -> tally -> optimize, then `ravel`/`locate`); `tally_cells`; `searchsorted`. See [`api/histogram.md`](api/histogram.md). |
+| GroupBy | `GroupBy` — group values by a matching set of keys, with `sum`/`mean`/`count`/`median`/`variance`/`mode`. See [`api/groupby.md`](api/groupby.md). |
+| I/O | `load_csv`/`load_parquet`/`save_csv`/`save_parquet` (Arrow-backed) and `save`/`load`, `serialize`/`deserialize` (variate's own binary format, to a file or to bytes). See [`api/io.md`](api/io.md). |
+| Series | Polars-style named 1-D column: access/rows/transforms/reductions/order/nulls, element-wise operators, pandas & polars round-trip. No index. See [`api/series.md`](api/series.md). |
+| DataFrame | Polars-style columnar `DataFrame`: select/drop/sort/groupby/join/rename/`cov`/`corrcoef`. See [`api/dataframe.md`](api/dataframe.md). |
+| Information theory | `Entropy`, `MutualInformation` (their `measure` takes rows or `counts=` and returns a `Measure`), `EntropyChain`, `KLDivergence` and `CrossEntropy` (same `measure` shape), `interaction_information`, and the feature selectors `MinEntropySelector`, `MaxMutualInformationSelector`, `GroupEntropyGapSelector`; `MaxMutualInformationSelector`'s history mode searches for an entity key, and `EntityAggregateRanker` ranks its per-entity aggregates. See [`api/info_theory.md`](api/info_theory.md). |
+| Pattern discovery | `PatternTree`: the few patterns behind a set of records, such as an attack's modus operandi. See [`api/pattern_tree.md`](api/pattern_tree.md). |
+| Entity discovery | `RecordSimilarityTree`: finds abstract entities in records with no labels, a tree whose path is an entity key. See [`api/record_similarity_tree.md`](api/record_similarity_tree.md). |
+| Gradient-boosted trees | `GradientBoostedTrees` (regression/binary/multiclass ensemble) and `DecisionTree` (single base-learner tree), with `feature_importance`, `permutation_importance` (also free, on any predict / score callables), `predict_leaf` and `miss_attribution`; losses `SquaredLoss` / `LogisticLoss` / `SoftmaxLoss` / `TailoredLogisticLoss` / `PClassificationLoss` and objectives `PrecisionConstrainedObjective` / `RecallConstrainedObjective` / `FBetaObjective` (`gbm.objective`); `CascadeBoostedTrees` (logistic stage 1 + stages boosted only on nested heads above validation-chosen gates). `TemporalBoostedTrees` (leaves that drift over time as random walks; forecasts with a horizon-growing variance, expected log-loss and regret; delayed-label `update`), `segment_periods` (periods by MDL, boundaries or equal counts; returns a `Periods`), `time_decay_weights`, `temporal_backtest` and `PerformanceDecay` (the drop in a metric with the horizon). See [`api/tree_model.md`](api/tree_model.md). |
+| Classification metrics | `precision_recall_curve`, `roc_curve` (DataFrames; binary or multiclass one-vs-rest), `roc_auc_score`, `average_precision_score`, `macro_precision_recall`; operating points (`threshold_at`, `counts_at`); calibration metrics (`log_loss`, `brier_score`, `calibration_curve`, `expected_calibration_error`); `drift_report` (drift between two windows as mutual informations with the window label). See [`api/tree_model.md`](api/tree_model.md). |
+| Calibration | `PlattCalibrator`, `BetaCalibrator`, `IsotonicCalibrator`, `PriorShiftCalibrator` (new class prior, EM from unlabeled margins), `calibration_gate` (which fix one window pair needs). See [`api/tree_model.md`](api/tree_model.md). |
+
+## Known limitations
+
+See [`limitations.md`](limitations.md) for operator return types, hashing
+semantics, `wstring` caveats, thread safety, and unsupported (lambda-taking)
+methods.

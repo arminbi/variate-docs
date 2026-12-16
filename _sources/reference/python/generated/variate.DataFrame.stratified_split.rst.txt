@@ -1,0 +1,6 @@
+﻿variate.DataFrame.stratified\_split
+===================================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.stratified_split

@@ -1,0 +1,36 @@
+﻿variate.EntropyChain
+====================
+
+.. currentmodule:: variate
+
+.. autoclass:: EntropyChain
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~EntropyChain.__init__
+      ~EntropyChain.add_data
+      ~EntropyChain.add_given
+      ~EntropyChain.add_merged
+      ~EntropyChain.add_target
+      ~EntropyChain.degrees_of_freedom
+      ~EntropyChain.digitize
+      ~EntropyChain.digitize_many
+      ~EntropyChain.digitize_merged
+      ~EntropyChain.peek_data
+      ~EntropyChain.peek_given
+      ~EntropyChain.peek_many
+      ~EntropyChain.peek_target
+      ~EntropyChain.steps
+      ~EntropyChain.tally
+   
+   
+
+   
+   
+   

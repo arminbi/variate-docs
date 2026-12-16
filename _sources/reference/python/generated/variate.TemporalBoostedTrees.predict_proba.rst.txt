@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.predict\_proba
+===========================================
+
+.. currentmodule:: variate
+
+.. automethod:: TemporalBoostedTrees.predict_proba

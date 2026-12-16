@@ -1,0 +1,6 @@
+﻿variate.DataFrame.save\_parquet
+===============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.save_parquet

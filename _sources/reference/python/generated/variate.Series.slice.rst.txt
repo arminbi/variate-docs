@@ -1,0 +1,6 @@
+﻿variate.Series.slice
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.slice

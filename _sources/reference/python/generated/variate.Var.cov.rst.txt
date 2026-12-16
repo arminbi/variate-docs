@@ -1,0 +1,6 @@
+﻿variate.Var.cov
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.cov

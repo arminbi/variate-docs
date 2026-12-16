@@ -1,0 +1,6 @@
+﻿variate.Series.dtypes
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.dtypes

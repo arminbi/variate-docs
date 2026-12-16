@@ -1,0 +1,6 @@
+﻿variate.Var.chi2\_test
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.chi2_test

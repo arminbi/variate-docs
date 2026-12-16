@@ -1,0 +1,6 @@
+﻿variate.pooled\_digits
+======================
+
+.. currentmodule:: variate
+
+.. autofunction:: pooled_digits

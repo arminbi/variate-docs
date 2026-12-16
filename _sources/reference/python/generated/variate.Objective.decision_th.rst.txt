@@ -1,0 +1,6 @@
+﻿variate.Objective.decision\_th
+==============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Objective.decision_th

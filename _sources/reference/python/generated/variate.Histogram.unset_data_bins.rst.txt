@@ -1,0 +1,6 @@
+﻿variate.Histogram.unset\_data\_bins
+===================================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.unset_data_bins

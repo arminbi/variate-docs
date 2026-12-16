@@ -1,0 +1,6 @@
+﻿variate.searchsorted
+====================
+
+.. currentmodule:: variate
+
+.. autofunction:: searchsorted

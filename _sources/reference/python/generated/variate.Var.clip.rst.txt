@@ -1,0 +1,6 @@
+﻿variate.Var.clip
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.clip

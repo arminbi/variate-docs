@@ -1,0 +1,6 @@
+﻿variate.Series.reverse
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.reverse

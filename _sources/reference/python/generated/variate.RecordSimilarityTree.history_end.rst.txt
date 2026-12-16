@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.history\_end
+=========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: RecordSimilarityTree.history_end

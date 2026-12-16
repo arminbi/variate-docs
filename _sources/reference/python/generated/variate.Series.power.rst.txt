@@ -1,0 +1,6 @@
+﻿variate.Series.power
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.power

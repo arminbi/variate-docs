@@ -1,0 +1,6 @@
+﻿variate.set\_fast\_transcendentals
+==================================
+
+.. currentmodule:: variate
+
+.. autofunction:: set_fast_transcendentals

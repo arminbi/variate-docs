@@ -1,0 +1,6 @@
+﻿variate.Var.kurtosis
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.kurtosis
