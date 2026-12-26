@@ -1,0 +1,6 @@
+﻿variate.load\_csv
+=================
+
+.. currentmodule:: variate
+
+.. autofunction:: load_csv

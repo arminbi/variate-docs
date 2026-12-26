@@ -1,0 +1,6 @@
+﻿variate.PatternTree.predict
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: PatternTree.predict

@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.period\_weights
+============================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: TemporalBoostedTrees.period_weights

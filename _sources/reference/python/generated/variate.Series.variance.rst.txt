@@ -1,0 +1,6 @@
+﻿variate.Series.variance
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.variance

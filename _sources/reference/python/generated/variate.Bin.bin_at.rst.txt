@@ -1,0 +1,6 @@
+﻿variate.Bin.bin\_at
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.bin_at

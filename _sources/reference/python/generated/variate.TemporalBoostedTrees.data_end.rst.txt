@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.data\_end
+======================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: TemporalBoostedTrees.data_end

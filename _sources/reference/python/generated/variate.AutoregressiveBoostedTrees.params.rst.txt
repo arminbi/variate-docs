@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.params
+=========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: AutoregressiveBoostedTrees.params

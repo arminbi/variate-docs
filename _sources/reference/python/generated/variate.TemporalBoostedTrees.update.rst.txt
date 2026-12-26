@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.update
+===================================
+
+.. currentmodule:: variate
+
+.. automethod:: TemporalBoostedTrees.update

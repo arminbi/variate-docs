@@ -1,0 +1,6 @@
+﻿variate.Var.min
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.min

@@ -1,0 +1,6 @@
+﻿variate.Series.nunique
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.nunique

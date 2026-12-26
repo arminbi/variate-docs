@@ -1,0 +1,6 @@
+﻿variate.DataFrame.drop
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.drop

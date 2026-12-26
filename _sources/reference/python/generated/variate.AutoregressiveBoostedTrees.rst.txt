@@ -1,0 +1,44 @@
+﻿variate.AutoregressiveBoostedTrees
+==================================
+
+.. currentmodule:: variate
+
+.. autoclass:: AutoregressiveBoostedTrees
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~AutoregressiveBoostedTrees.__init__
+      ~AutoregressiveBoostedTrees.encode
+      ~AutoregressiveBoostedTrees.fit
+      ~AutoregressiveBoostedTrees.from_var
+      ~AutoregressiveBoostedTrees.generate
+      ~AutoregressiveBoostedTrees.load
+      ~AutoregressiveBoostedTrees.save
+      ~AutoregressiveBoostedTrees.surprisal
+      ~AutoregressiveBoostedTrees.to_var
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~AutoregressiveBoostedTrees.closed_column
+      ~AutoregressiveBoostedTrees.fields
+      ~AutoregressiveBoostedTrees.is_fitted
+      ~AutoregressiveBoostedTrees.n_bits
+      ~AutoregressiveBoostedTrees.n_symbols
+      ~AutoregressiveBoostedTrees.opened_column
+      ~AutoregressiveBoostedTrees.order_column
+      ~AutoregressiveBoostedTrees.params
+      ~AutoregressiveBoostedTrees.sequence_keys
+   
+   

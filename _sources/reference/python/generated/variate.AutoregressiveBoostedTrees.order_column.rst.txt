@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.order\_column
+================================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: AutoregressiveBoostedTrees.order_column

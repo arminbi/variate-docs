@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.predict\_leaf
+==========================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.predict_leaf

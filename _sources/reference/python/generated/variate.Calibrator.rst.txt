@@ -1,0 +1,30 @@
+﻿variate.Calibrator
+==================
+
+.. currentmodule:: variate
+
+.. autoclass:: Calibrator
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Calibrator.__init__
+      ~Calibrator.fit
+      ~Calibrator.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Calibrator.name
+   
+   

@@ -1,0 +1,6 @@
+﻿variate.Var.cos
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Var.cos

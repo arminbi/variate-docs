@@ -1,0 +1,6 @@
+﻿variate.Bin.set\_weight
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.set_weight

@@ -1,0 +1,6 @@
+﻿variate.DataFrame.height
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.height

@@ -1,0 +1,6 @@
+﻿variate.IsotonicCalibrator.knots\_y
+===================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: IsotonicCalibrator.knots_y

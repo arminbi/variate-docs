@@ -1,0 +1,6 @@
+﻿variate.Var.is\_missing
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_missing

@@ -1,0 +1,6 @@
+﻿variate.JensenShannonDivergence.measure
+=======================================
+
+.. currentmodule:: variate
+
+.. automethod:: JensenShannonDivergence.measure

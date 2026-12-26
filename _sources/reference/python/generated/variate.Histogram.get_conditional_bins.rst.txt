@@ -1,0 +1,6 @@
+﻿variate.Histogram.get\_conditional\_bins
+========================================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.get_conditional_bins

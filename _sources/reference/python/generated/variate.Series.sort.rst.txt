@@ -1,0 +1,6 @@
+﻿variate.Series.sort
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.sort

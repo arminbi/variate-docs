@@ -1,0 +1,6 @@
+﻿variate.Histogram.compute\_grouped\_counts
+==========================================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.compute_grouped_counts

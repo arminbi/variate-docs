@@ -1,0 +1,6 @@
+﻿variate.GroupBy.median
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: GroupBy.median

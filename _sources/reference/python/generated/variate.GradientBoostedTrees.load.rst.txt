@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.load
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.load

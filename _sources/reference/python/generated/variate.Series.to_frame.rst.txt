@@ -1,0 +1,6 @@
+﻿variate.Series.to\_frame
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.to_frame

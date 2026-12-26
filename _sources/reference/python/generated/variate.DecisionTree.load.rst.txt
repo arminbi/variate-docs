@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.load
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.load

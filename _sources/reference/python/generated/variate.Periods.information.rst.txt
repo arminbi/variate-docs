@@ -1,0 +1,6 @@
+﻿variate.Periods.information
+===========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Periods.information

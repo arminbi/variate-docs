@@ -1,0 +1,6 @@
+﻿variate.Bin.get\_scale
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.get_scale

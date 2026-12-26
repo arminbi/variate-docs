@@ -1,0 +1,6 @@
+﻿variate.RecallConstrainedObjective.schedule
+===========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: RecallConstrainedObjective.schedule

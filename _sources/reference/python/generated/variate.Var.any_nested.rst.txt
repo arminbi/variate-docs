@@ -1,0 +1,6 @@
+﻿variate.Var.any\_nested
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.any_nested

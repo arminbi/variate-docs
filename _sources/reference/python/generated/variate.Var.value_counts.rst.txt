@@ -1,0 +1,6 @@
+﻿variate.Var.value\_counts
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.value_counts

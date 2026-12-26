@@ -1,0 +1,6 @@
+﻿variate.MutualInformation.measure
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: MutualInformation.measure

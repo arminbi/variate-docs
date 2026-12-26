@@ -1,0 +1,6 @@
+﻿variate.Bin.extend
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.extend

@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.n\_symbols
+=============================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: AutoregressiveBoostedTrees.n_symbols

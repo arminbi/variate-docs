@@ -1,0 +1,6 @@
+﻿variate.Var.shuffle
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.shuffle

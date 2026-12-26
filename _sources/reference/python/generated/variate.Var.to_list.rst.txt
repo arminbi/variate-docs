@@ -1,0 +1,6 @@
+﻿variate.Var.to\_list
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.to_list

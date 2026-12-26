@@ -1,0 +1,6 @@
+﻿variate.threshold\_at
+=====================
+
+.. currentmodule:: variate
+
+.. autofunction:: threshold_at

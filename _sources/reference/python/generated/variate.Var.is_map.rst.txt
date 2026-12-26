@@ -1,0 +1,6 @@
+﻿variate.Var.is\_map
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_map

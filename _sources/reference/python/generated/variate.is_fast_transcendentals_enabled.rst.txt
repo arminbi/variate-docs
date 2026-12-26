@@ -1,0 +1,6 @@
+﻿variate.is\_fast\_transcendentals\_enabled
+==========================================
+
+.. currentmodule:: variate
+
+.. autofunction:: is_fast_transcendentals_enabled

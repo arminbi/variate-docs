@@ -1,0 +1,28 @@
+﻿variate.EntityKeyColumns
+========================
+
+.. currentmodule:: variate
+
+.. autoclass:: EntityKeyColumns
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~EntityKeyColumns.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~EntityKeyColumns.columns
+   
+   

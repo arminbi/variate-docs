@@ -1,0 +1,6 @@
+﻿variate.Series.from\_pandas
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.from_pandas

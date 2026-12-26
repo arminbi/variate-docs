@@ -1,0 +1,6 @@
+﻿variate.Objective.margin\_shift
+===============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Objective.margin_shift

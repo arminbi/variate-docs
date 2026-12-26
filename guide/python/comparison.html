@@ -1,0 +1,2001 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Comparison: what variate does that other packages do not &#8212; variate 0.5.1</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=b9afe91b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/comparison';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Benchmarks: variate and other packages" href="benchmarks.html" />
+    <link rel="prev" title="End to end: from a CSV to a calibrated model" href="examples/end_to_end.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.5.1" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate 0.5.1</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="migrating.html">Coming from pandas, Polars, NumPy and scikit-learn</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">How variate compares</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Comparison: what variate does that other packages do not</a></li>
+<li class="toctree-l1"><a class="reference internal" href="benchmarks.html">Benchmarks: variate and other packages</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="limitations.html">Limitations and Notes</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/autoregressive_gbm.html"><code class="docutils literal notranslate"><span class="pre">AutoregressiveBoostedTrees</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Comparison: what variate does that other packages do not</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="comparison-what-variate-does-that-other-packages-do-not">
+<h1>Comparison: what variate does that other packages do not<a class="headerlink" href="#comparison-what-variate-does-that-other-packages-do-not" title="Link to this heading">#</a></h1>
+<p>This page compares variate with the packages people usually use for the same work, on the things variate does
+differently: columns that hold any kind of value, views, information theory, and its decision trees. It covers <strong>what
+each package can do and how good the answers are</strong>. How fast each one is, and how much memory it takes, is on the
+<a class="reference internal" href="benchmarks.html"><span class="std std-doc">Benchmarks</span></a> page.</p>
+<p>You need no variate experience to read it. Each section says what was tested, how to read its table, and what the result
+means, including where variate loses. Every table comes from a script in the source repository, named in its section,
+that prints the numbers again.</p>
+<p>Measured 2026-12-22 on an Apple M5 Max (18 cores), with the package versions listed under <a class="reference internal" href="#versions">Versions</a>.
+Where the data comes from is under <a class="reference internal" href="#data-sets">Data sets</a>.</p>
+<section id="in-short">
+<h2>In short<a class="headerlink" href="#in-short" title="Link to this heading">#</a></h2>
+<p><strong>Where variate does something the others do not</strong></p>
+<ul class="simple">
+<li><p>One column can hold numbers, text, <code class="docutils literal notranslate"><span class="pre">None</span></code> and <code class="docutils literal notranslate"><span class="pre">NaN</span></code> together, and still be grouped, sorted, joined and searched
+without changing any value (<a class="reference internal" href="#mixed-values-null-and-nan">details</a>).</p></li>
+<li><p>A selection made with a list of positions or a mask can be written through to the original array; NumPy, pandas and
+Polars give a copy (<a class="reference internal" href="#views-and-indexing">details</a>).</p></li>
+<li><p>It estimates information in bits with a correction for chance, says when an estimate should not be trusted, and
+searches for columns that matter only together (<a class="reference internal" href="#information-theory">details</a>).</p></li>
+<li><p>Its boosted trees can take a target such as “precision at least 0.5” as their training goal (<a class="reference internal" href="#precision-and-recall-targets">details</a>).</p></li>
+</ul>
+<p><strong>Where it is no better, or worse</strong></p>
+<ul class="simple">
+<li><p>No estimator is best everywhere. James-Stein (in both packages) wins on the smallest samples; pyitlib’s is also the closest to 0
+when two columns are unrelated and their values equally likely, but not when some values are common and others rare.</p></li>
+<li><p>Training for the target met precision ≥ 0.5 more often than LightGBM with a cutoff (7 of 12 rounds against 5), but
+only on two of three data sets. At precision ≥ 0.8 and recall ≥ 0.5 it did worse than ordinary models.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code> predicts later periods no better than LightGBM overall. What it saves is time: adding new data
+takes a half to a quarter of the time of a LightGBM refit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code> matches the attack types in network data less well than SkopeRules does.</p></li>
+</ul>
+</section>
+<section id="mixed-values-null-and-nan">
+<h2>Mixed values, null and NaN<a class="headerlink" href="#mixed-values-null-and-nan" title="Link to this heading">#</a></h2>
+<p><strong>The question:</strong> real columns are messy: a number typed as text, a missing value, an ID too long for a decimal number.
+What does each package do with such a column when you change nothing first?</p>
+<p><strong>The test:</strong> one column, <code class="docutils literal notranslate"><span class="pre">[12,</span> <span class="pre">&quot;12&quot;,</span> <span class="pre">12.5,</span> <span class="pre">None,</span> <span class="pre">NaN,</span> <span class="pre">&quot;n/a&quot;,</span> <span class="pre">True,</span> <span class="pre">9007199254740993,</span> <span class="pre">12]</span></code>. Here <code class="docutils literal notranslate"><span class="pre">12</span></code> is a number and
+<code class="docutils literal notranslate"><span class="pre">&quot;12&quot;</span></code> is text; <code class="docutils literal notranslate"><span class="pre">None</span></code> means “no value”, and <code class="docutils literal notranslate"><span class="pre">NaN</span></code> (“not a number”) is what a failed calculation gives. pandas and
+Polars hold the column in their catch-all type, <code class="docutils literal notranslate"><span class="pre">object</span></code> / <code class="docutils literal notranslate"><span class="pre">Object</span></code>. The rows about IDs and sums use small columns of
+their own.</p>
+<p><strong>How to read the table:</strong> “yes” is the right answer. “differs” means an answer came back, without an error, but it is not
+the right one. “raises” is an error. “no such function” means the package does not offer the task.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Task</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>polars</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>keep every cell’s value and type</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+</tr>
+<tr class="row-odd"><td><p>distinct values</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>raises</p></td>
+</tr>
+<tr class="row-even"><td><p>group by it, None and NaN apart</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-odd"><td><p>count distinct, None and NaN two of them</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-even"><td><p>sort by it</p></td>
+<td><p>yes</p></td>
+<td><p>raises</p></td>
+<td><p>raises</p></td>
+</tr>
+<tr class="row-odd"><td><p>select the cells equal to 12</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>raises</p></td>
+</tr>
+<tr class="row-even"><td><p>join mixed keys, 1 matching 1.0</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>raises</p></td>
+</tr>
+<tr class="row-odd"><td><p>sum the numbers, skipping None and NaN</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+</tr>
+<tr class="row-even"><td><p>fill None only, keep NaN</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-odd"><td><p>64-bit ids with a gap, from a list</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-even"><td><p>64-bit ids with a gap, from CSV</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-odd"><td><p>add 1 to 64-bit ids with a gap</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-even"><td><p>sum 64-bit integers past 2^53 exactly</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+</tr>
+<tr class="row-odd"><td><p>mutual information of a mixed column and a label</p></td>
+<td><p>yes</p></td>
+<td><p>no such function</p></td>
+<td><p>no such function</p></td>
+</tr>
+<tr class="row-even"><td><p>add 1 to its numbers, leave the rest</p></td>
+<td><p>raises</p></td>
+<td><p>raises</p></td>
+<td><p>raises</p></td>
+</tr>
+<tr class="row-odd"><td><p>save it to Parquet and read it back</p></td>
+<td><p>raises</p></td>
+<td><p>raises</p></td>
+<td><p>raises</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>What went differently:</p>
+<ul class="simple">
+<li><p><strong>Polars</strong> can only load the column by turning every value into text, so the number <code class="docutils literal notranslate"><span class="pre">12</span></code> and the text <code class="docutils literal notranslate"><span class="pre">&quot;12&quot;</span></code> become the
+same. Its sum of a column containing <code class="docutils literal notranslate"><span class="pre">NaN</span></code> is <code class="docutils literal notranslate"><span class="pre">NaN</span></code>.</p></li>
+<li><p><strong>pandas</strong> treats <code class="docutils literal notranslate"><span class="pre">None</span></code> and <code class="docutils literal notranslate"><span class="pre">NaN</span></code> as the same missing value. It also stores whole numbers with a gap as decimals, which
+cannot hold very long numbers exactly: the ID 9007199254740993 silently becomes 9007199254740992, so two different IDs
+can become one. Asking for the <code class="docutils literal notranslate"><span class="pre">Int64</span></code> type avoids this.</p></li>
+<li><p><strong>variate</strong> fails the last two tasks, as the others do: adding 1 to a column that contains text, and saving a column
+of mixed types to Parquet, a format that needs one type per column.</p></li>
+</ul>
+<p>“Fill <code class="docutils literal notranslate"><span class="pre">None</span></code> only” is <code class="docutils literal notranslate"><span class="pre">fillna(value,</span> <span class="pre">keep_nan=True)</span></code> in variate; plain <code class="docutils literal notranslate"><span class="pre">fillna(value)</span></code> fills both, as in pandas.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_mixed_type_comparison.py</span> <span class="pre">--only</span> <span class="pre">behavior</span></code></p>
+</section>
+<section id="views-and-indexing">
+<h2>Views and indexing<a class="headerlink" href="#views-and-indexing" title="Link to this heading">#</a></h2>
+<p><strong>The question:</strong> when you select part of an array and change it, does the original change too? If it does, the selection is a
+<strong>view</strong>; if not, it is a <strong>copy</strong>. Views avoid copying big data, and let you edit a part in place.</p>
+<p><strong>The test:</strong> a 3 × 4 array holding 0 to 11. Each task changes a part, then looks at the original. “yes” means the original
+changed as asked; “differs” means it silently did not. The last two tasks use short columns.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Task</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>numpy</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>polars</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>write through a row (row 0 += 1)</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>no such function</p></td>
+</tr>
+<tr class="row-odd"><td><p>write through a column (column 2 *= 10)</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+</tr>
+<tr class="row-even"><td><p>write through a view of a view (rows 0-1, then column 1, += 1)</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+</tr>
+<tr class="row-odd"><td><p>write through a list of positions (rows [0, 2] *= 0)</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+</tr>
+<tr class="row-even"><td><p>keep a mask’s cells as a handle, then write (&gt; 5, *= 0)</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+<td><p>no such function</p></td>
+</tr>
+<tr class="row-odd"><td><p>a handle on row 0 sees a later write to the parent</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+</tr>
+<tr class="row-even"><td><p>chained assignment <code class="docutils literal notranslate"><span class="pre">t[0][1]</span> <span class="pre">=</span> <span class="pre">5</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+</tr>
+<tr class="row-odd"><td><p>chained assignment through positions <code class="docutils literal notranslate"><span class="pre">t[[0,</span> <span class="pre">2],</span> <span class="pre">:][0,</span> <span class="pre">1]</span> <span class="pre">=</span> <span class="pre">5</span></code></p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+<td><p>differs</p></td>
+</tr>
+<tr class="row-even"><td><p>write through a slice of a column of mixed values</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+<td><p>raises</p></td>
+</tr>
+<tr class="row-odd"><td><p>a row of a column of lists grows in place</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>yes</p></td>
+<td><p>differs</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><strong>NumPy</strong> gives views for slices, but a copy for a list of positions or a mask (a true/false array that picks cells).</p></li>
+<li><p><strong>pandas</strong> 3 always copies when you write, by design, so changes never reach the original this way. <strong>Polars</strong> columns
+cannot be changed in place; you build a new one. These rows show a different design, not a bug.</p></li>
+<li><p><strong>variate</strong> has both: <code class="docutils literal notranslate"><span class="pre">t.view(key)</span></code> is always a view and <code class="docutils literal notranslate"><span class="pre">t[key]</span></code> always a copy. One trap: <code class="docutils literal notranslate"><span class="pre">t[[0,</span> <span class="pre">2]]</span></code> picks separate
+elements, and <code class="docutils literal notranslate"><span class="pre">t[[0,</span> <span class="pre">2],</span> <span class="pre">:]</span></code> picks rows. See <a class="reference internal" href="api/indexing.html"><span class="std std-doc">Indexing</span></a> and
+<a class="reference internal" href="limitations.html#views-and-aliasing"><span class="std std-ref">Limitations</span></a>.</p></li>
+</ul>
+<p><strong>What a selection costs in memory.</strong> Part of a column of 20,000,000 decimal numbers (160 MB) is selected and kept. “Keeps” is the
+extra memory as long as you hold the selection; “peak” is the most used while making it. All in MB; a few MB is noise.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>What is held</p></th>
+<th class="head"><p>variate keeps</p></th>
+<th class="head"><p>peak</p></th>
+<th class="head"><p>NumPy keeps</p></th>
+<th class="head"><p>peak</p></th>
+<th class="head"><p>pandas keeps</p></th>
+<th class="head"><p>peak</p></th>
+<th class="head"><p>Polars keeps</p></th>
+<th class="head"><p>peak</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>the first half (a slice)</p></td>
+<td><p>0.0</p></td>
+<td><p>0.3</p></td>
+<td><p>0.0</p></td>
+<td><p>0.0</p></td>
+<td><p>0.0</p></td>
+<td><p>0.0</p></td>
+<td><p>0.0</p></td>
+<td><p>0.1</p></td>
+</tr>
+<tr class="row-odd"><td><p>1% of the positions, scattered</p></td>
+<td><p>3.3</p></td>
+<td><p>2.1</p></td>
+<td><p>1.6</p></td>
+<td><p>0.0</p></td>
+<td><p>3.2</p></td>
+<td><p>2.1</p></td>
+<td><p>1.6</p></td>
+<td><p>14.8</p></td>
+</tr>
+<tr class="row-even"><td><p>the cells above 0.5 (a mask)</p></td>
+<td><p>80.1</p></td>
+<td><p>120.7</p></td>
+<td><p>80.0</p></td>
+<td><p>100.1</p></td>
+<td><p>160.1</p></td>
+<td><p>180.2</p></td>
+<td><p>80.1</p></td>
+<td><p>83.3</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>variate’s mask selection takes as much memory as NumPy’s copy, because it stores where the 10,000,000 selected cells
+are. What you gain is being able to write through it.</p>
+<p><strong>What editing part of an array costs.</strong> variate’s column is a time. The other columns say how many times as long the package
+took: 2.00× is twice as slow as variate, and <strong>bold, below 1×, is faster than variate</strong>.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Edit, 18 threads</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>NumPy</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>Polars</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>double the cells above 0.5</p></td>
+<td><p>16.4 ms</p></td>
+<td><p>7.81×</p></td>
+<td><p>38.60×</p></td>
+<td><p>1.36×</p></td>
+</tr>
+<tr class="row-odd"><td><p>add 1 to every third column of an 8-column array</p></td>
+<td><p>0.7 ms</p></td>
+<td><p>12.00×</p></td>
+<td><p>3.06×</p></td>
+<td><p>2.39×</p></td>
+</tr>
+<tr class="row-even"><td><p>scale 1% of the positions, scattered</p></td>
+<td><p>0.5 ms</p></td>
+<td><p>1.72×</p></td>
+<td><p>2.77×</p></td>
+<td><p>22.46×</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Edit, 1 thread</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>NumPy</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>Polars</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>double the cells above 0.5</p></td>
+<td><p>28.9 ms</p></td>
+<td><p>4.55×</p></td>
+<td><p>22.04×</p></td>
+<td><p><strong>0.86×</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>add 1 to every third column of an 8-column array</p></td>
+<td><p>4.2 ms</p></td>
+<td><p>2.00×</p></td>
+<td><p><strong>0.48×</strong></p></td>
+<td><p><strong>0.85×</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>scale 1% of the positions, scattered</p></td>
+<td><p>1.1 ms</p></td>
+<td><p><strong>0.82×</strong></p></td>
+<td><p>1.24×</p></td>
+<td><p>10.19×</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With 18 threads variate is fastest at all three. With one thread another package is ahead on each: Polars, which builds a
+new column instead of editing, on the cells above 0.5; pandas (twice as fast) and Polars on every third column; NumPy on
+the scattered positions.</p>
+<p>These are the fast cases: an edit by one number changes the cells where they are, and a missing value stays missing.
+That covers <code class="docutils literal notranslate"><span class="pre">+=</span></code>, <code class="docutils literal notranslate"><span class="pre">-=</span></code>, <code class="docutils literal notranslate"><span class="pre">*=</span></code> and <code class="docutils literal notranslate"><span class="pre">/=</span></code> on decimals; <code class="docutils literal notranslate"><span class="pre">+=</span></code>, <code class="docutils literal notranslate"><span class="pre">-=</span></code>, <code class="docutils literal notranslate"><span class="pre">*=</span></code>, <code class="docutils literal notranslate"><span class="pre">&amp;=</span></code>, <code class="docutils literal notranslate"><span class="pre">|=</span></code> and <code class="docutils literal notranslate"><span class="pre">^=</span></code> by a whole number on signed whole
+numbers, as long as the results fit how the column is stored; and <code class="docutils literal notranslate"><span class="pre">&amp;=</span></code>, <code class="docutils literal notranslate"><span class="pre">|=</span></code> and <code class="docutils literal notranslate"><span class="pre">^=</span></code> on true/false columns. Other edits
+through a view (other operators, an array on the right, a whole-number or true/false column that holds NaN or infinity)
+compute on a copy of the part and write it back, which is slower.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_view_comparison.py</span></code>, and again with <code class="docutils literal notranslate"><span class="pre">--threads</span> <span class="pre">1</span></code></p>
+</section>
+<section id="information-theory">
+<h2>Information theory<a class="headerlink" href="#information-theory" title="Link to this heading">#</a></h2>
+<p>Information theory measures how much one thing tells about another, in <strong>bits</strong>. One bit is the answer to one
+yes/no question with equally likely answers. Four measures appear below:</p>
+<ul class="simple">
+<li><p><strong>Entropy:</strong> how unpredictable a column is. A fair coin has 1 bit; a column with one value has 0.</p></li>
+<li><p><strong>Mutual information (MI):</strong> how much knowing column X tells about column Y. 0 means nothing at all.</p></li>
+<li><p><strong>Interaction information:</strong> what two columns tell together beyond what each tells alone.</p></li>
+<li><p><strong>KL divergence:</strong> how different two distributions are. 0 means the same.</p></li>
+</ul>
+<p><strong>Why packages disagree.</strong> The exact value needs the true probabilities, but in practice there is only a sample. Simply counting the
+sample (the “plain count”, also called the plug-in estimate) makes entropy too low and mutual information too high,
+most of all when rows are few. Better formulas, called <strong>estimators</strong>, correct for this. <code class="docutils literal notranslate"><span class="pre">miller_madow</span></code>, <code class="docutils literal notranslate"><span class="pre">jackknife</span></code> and
+<code class="docutils literal notranslate"><span class="pre">JAMES-STEIN</span></code> are names of such formulas.</p>
+<p><strong>How the tests work.</strong> The data is random, made from a known recipe, so the true answer is known exactly. For each sample size, 30
+samples are drawn and measured.</p>
+<p><strong>How to read the tables.</strong> Every number is the <strong>typical error in bits</strong>: how far an estimate usually lies from the truth
+(the root-mean-square error over the 30 samples). <strong>Lower is better, 0 is perfect</strong>, and bold is the best in its column.</p>
+<p>Script for this part: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_info_theory_comparison.py</span></code></p>
+<section id="entropy">
+<h3>Entropy<a class="headerlink" href="#entropy" title="Link to this heading">#</a></h3>
+<p>A column with 1,000 possible values, a few common and most rare, as words are in a text. <strong>The true entropy is 7.489 bits.</strong> An
+error of 2.017 in the first cell means the plain count misses by about 2 bits: from 100 rows it reads about 5.5
+instead of 7.5.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>100 rows</p></th>
+<th class="head"><p>1,000 rows</p></th>
+<th class="head"><p>10,000 rows</p></th>
+<th class="head"><p>100,000 rows</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>plain count (variate <code class="docutils literal notranslate"><span class="pre">plugin</span></code>, SciPy, pyitlib <code class="docutils literal notranslate"><span class="pre">ML</span></code>)</p></td>
+<td><p>2.017</p></td>
+<td><p>0.597</p></td>
+<td><p>0.092</p></td>
+<td><p>0.012</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">miller_madow</span></code></p></td>
+<td><p>1.576</p></td>
+<td><p>0.364</p></td>
+<td><p>0.039</p></td>
+<td><p><strong>0.010</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">jackknife</span></code></p></td>
+<td><p>1.209</p></td>
+<td><p>0.214</p></td>
+<td><p><strong>0.033</strong></p></td>
+<td><p><strong>0.010</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">chao_shen</span></code></p></td>
+<td><p>0.994</p></td>
+<td><p>0.116</p></td>
+<td><p>0.062</p></td>
+<td><p>0.012</p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">nsb</span></code></p></td>
+<td><p>0.745</p></td>
+<td><p><strong>0.109</strong></p></td>
+<td><p>0.057</p></td>
+<td><p>0.014</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">james_stein</span></code>, pyitlib <code class="docutils literal notranslate"><span class="pre">JAMES-STEIN</span></code></p></td>
+<td><p><strong>0.522</strong></p></td>
+<td><p>0.369</p></td>
+<td><p>0.078</p></td>
+<td><p>0.011</p></td>
+</tr>
+<tr class="row-even"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">GOOD-TURING</span></code></p></td>
+<td><p>0.899</p></td>
+<td><p>0.222</p></td>
+<td><p>0.035</p></td>
+<td><p>0.036</p></td>
+</tr>
+<tr class="row-odd"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">PERKS</span></code></p></td>
+<td><p>1.901</p></td>
+<td><p>0.587</p></td>
+<td><p>0.092</p></td>
+<td><p>0.012</p></td>
+</tr>
+<tr class="row-even"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">MINIMAX</span></code></p></td>
+<td><p>1.222</p></td>
+<td><p>0.382</p></td>
+<td><p>0.052</p></td>
+<td><p>0.011</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p>With 100 rows for 1,000 possible values, James-Stein is far ahead, though still half a bit off.</p></li>
+<li><p>With 1,000 rows, variate’s <code class="docutils literal notranslate"><span class="pre">nsb</span></code> and <code class="docutils literal notranslate"><span class="pre">chao_shen</span></code> are best; with 10,000, <code class="docutils literal notranslate"><span class="pre">jackknife</span></code>.</p></li>
+<li><p>With 100,000 rows there is hardly any difference: any method will do.</p></li>
+</ul>
+<p>pyitlib and variate’s <code class="docutils literal notranslate"><span class="pre">nsb</span></code> and <code class="docutils literal notranslate"><span class="pre">james_stein</span></code> were told that there are 1,000 possible values, which these formulas use.</p>
+</section>
+<section id="mutual-information">
+<h3>Mutual information<a class="headerlink" href="#mutual-information" title="Link to this heading">#</a></h3>
+<p><strong>Case 1: two related columns.</strong> X and Y have 20 possible values each. In 30% of rows Y copies X; otherwise it is random. <strong>The truth is
+0.577 bits.</strong> With 200 rows the plain count is off by 1.151: it reads about 1.72 bits, three times the truth.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>200 rows</p></th>
+<th class="head"><p>1,000 rows</p></th>
+<th class="head"><p>5,000 rows</p></th>
+<th class="head"><p>50,000 rows</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>plain count (variate <code class="docutils literal notranslate"><span class="pre">plugin</span></code>, scikit-learn, pyitlib <code class="docutils literal notranslate"><span class="pre">ML</span></code>)</p></td>
+<td><p>1.151</p></td>
+<td><p>0.291</p></td>
+<td><p>0.062</p></td>
+<td><p>0.009</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">miller_madow</span></code></p></td>
+<td><p>0.820</p></td>
+<td><p>0.095</p></td>
+<td><p>0.025</p></td>
+<td><p><strong>0.006</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">jackknife</span></code></p></td>
+<td><p>0.469</p></td>
+<td><p>0.072</p></td>
+<td><p><strong>0.024</strong></p></td>
+<td><p><strong>0.006</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">chao_shen</span></code></p></td>
+<td><p>0.203</p></td>
+<td><p>0.130</p></td>
+<td><p>0.056</p></td>
+<td><p>0.009</p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">nsb</span></code></p></td>
+<td><p>0.362</p></td>
+<td><p><strong>0.056</strong></p></td>
+<td><p>0.028</p></td>
+<td><p><strong>0.006</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">james_stein</span></code></p></td>
+<td><p><strong>0.155</strong></p></td>
+<td><p>0.063</p></td>
+<td><p>0.030</p></td>
+<td><p>0.007</p></td>
+</tr>
+<tr class="row-even"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">JAMES-STEIN</span></code></p></td>
+<td><p>0.232</p></td>
+<td><p>0.064</p></td>
+<td><p>0.028</p></td>
+<td><p>0.007</p></td>
+</tr>
+<tr class="row-odd"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">GOOD-TURING</span></code></p></td>
+<td><p>0.275</p></td>
+<td><p>0.119</p></td>
+<td><p>0.067</p></td>
+<td><p>0.012</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With 200 rows no method is close: even the best, variate’s <code class="docutils literal notranslate"><span class="pre">james_stein</span></code>, typically misses by 0.16 of 0.577 bits. From 1,000 rows on,
+variate’s <code class="docutils literal notranslate"><span class="pre">nsb</span></code> or <code class="docutils literal notranslate"><span class="pre">jackknife</span></code> is best or tied. The two James-Stein rows differ because variate applies the formula within each value of
+the other column, and pyitlib to the whole table.</p>
+<p><strong>Case 2: two unrelated columns.</strong> 50 possible values each, drawn independently. <strong>The truth is 0</strong>: X says nothing about Y. First
+with all values equally likely. With 500 rows the plain count still reads 2.378 bits, a strong relation that does not exist.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method, equally likely values</p></th>
+<th class="head"><p>500 rows</p></th>
+<th class="head"><p>2,000 rows</p></th>
+<th class="head"><p>10,000 rows</p></th>
+<th class="head"><p>100,000 rows</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>plain count (variate <code class="docutils literal notranslate"><span class="pre">plugin</span></code>, scikit-learn, pyitlib <code class="docutils literal notranslate"><span class="pre">ML</span></code>)</p></td>
+<td><p>2.378</p></td>
+<td><p>0.965</p></td>
+<td><p>0.185</p></td>
+<td><p>0.018</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">miller_madow</span></code></p></td>
+<td><p>1.869</p></td>
+<td><p>0.503</p></td>
+<td><p>0.017</p></td>
+<td><p>0.001</p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">jackknife</span></code></p></td>
+<td><p>1.274</p></td>
+<td><p>0.144</p></td>
+<td><p>0.017</p></td>
+<td><p><strong>0.000</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">chao_shen</span></code></p></td>
+<td><p>0.199</p></td>
+<td><p>0.126</p></td>
+<td><p>0.022</p></td>
+<td><p>0.018</p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">nsb</span></code></p></td>
+<td><p>0.718</p></td>
+<td><p>0.194</p></td>
+<td><p>0.040</p></td>
+<td><p>0.004</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">james_stein</span></code></p></td>
+<td><p>0.052</p></td>
+<td><p>0.013</p></td>
+<td><p>0.003</p></td>
+<td><p><strong>0.000</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">adjust_for_chance=True</span></code></p></td>
+<td><p>0.038</p></td>
+<td><p>0.012</p></td>
+<td><p>0.004</p></td>
+<td><p><strong>0.000</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">JAMES-STEIN</span></code></p></td>
+<td><p><strong>0.003</strong></p></td>
+<td><p><strong>0.001</strong></p></td>
+<td><p><strong>0.000</strong></p></td>
+<td><p><strong>0.000</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">GOOD-TURING</span></code></p></td>
+<td><p>0.081</p></td>
+<td><p>0.086</p></td>
+<td><p>0.168</p></td>
+<td><p>0.016</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Then with a few common values and many rare ones, as most real columns have:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method, common and rare values</p></th>
+<th class="head"><p>500 rows</p></th>
+<th class="head"><p>2,000 rows</p></th>
+<th class="head"><p>10,000 rows</p></th>
+<th class="head"><p>100,000 rows</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>plain count (variate <code class="docutils literal notranslate"><span class="pre">plugin</span></code>, scikit-learn, pyitlib <code class="docutils literal notranslate"><span class="pre">ML</span></code>)</p></td>
+<td><p>1.348</p></td>
+<td><p>0.618</p></td>
+<td><p>0.180</p></td>
+<td><p>0.018</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">miller_madow</span></code></p></td>
+<td><p>1.055</p></td>
+<td><p>0.386</p></td>
+<td><p>0.071</p></td>
+<td><p>0.001</p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">jackknife</span></code></p></td>
+<td><p>0.742</p></td>
+<td><p>0.216</p></td>
+<td><p>0.020</p></td>
+<td><p>0.001</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">chao_shen</span></code></p></td>
+<td><p>0.400</p></td>
+<td><p>0.079</p></td>
+<td><p>0.007</p></td>
+<td><p>0.009</p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">nsb</span></code></p></td>
+<td><p>0.357</p></td>
+<td><p>0.111</p></td>
+<td><p>0.009</p></td>
+<td><p>0.007</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">james_stein</span></code></p></td>
+<td><p>0.315</p></td>
+<td><p>0.126</p></td>
+<td><p>0.008</p></td>
+<td><p>0.003</p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">adjust_for_chance=True</span></code></p></td>
+<td><p><strong>0.039</strong></p></td>
+<td><p><strong>0.013</strong></p></td>
+<td><p><strong>0.003</strong></p></td>
+<td><p><strong>0.000</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">JAMES-STEIN</span></code></p></td>
+<td><p>0.142</p></td>
+<td><p>0.189</p></td>
+<td><p>0.101</p></td>
+<td><p>0.012</p></td>
+</tr>
+<tr class="row-even"><td><p>pyitlib <code class="docutils literal notranslate"><span class="pre">GOOD-TURING</span></code></p></td>
+<td><p>0.881</p></td>
+<td><p>0.375</p></td>
+<td><p>0.153</p></td>
+<td><p>0.020</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>James-Stein pulls every estimate towards “all values equally likely”. Where that is the truth, as in the first table, it can
+hardly miss. Where it is not, the advantage goes, and removing chance is the better tool.</p>
+<p><code class="docutils literal notranslate"><span class="pre">adjust_for_chance=True</span></code> subtracts the information that unrelated columns with the same value counts would show by luck. It removes nearly
+all of the false signal in both tables. The adjusted value answers “how much more than luck?”, so
+it is not an estimate of MI itself, and appears only here, where both are 0.</p>
+<p>scikit-learn’s <code class="docutils literal notranslate"><span class="pre">adjusted_mutual_info_score</span></code> also corrects for luck, and reads about 0 here too. It is a score with 1 as
+its maximum, not a number of bits, so it is not in the table. At 100,000 rows it took 84 ms, against 0.8 ms for variate’s adjustment.</p>
+</section>
+<section id="information-between-groups-of-columns">
+<h3>Information between groups of columns<a class="headerlink" href="#information-between-groups-of-columns" title="Link to this heading">#</a></h3>
+<p><strong>The question:</strong> how much does one <em>group</em> of columns tell about another group? Each column has 10 possible values, and there are
+10,000 rows. In the “one shared” cases, a column of the left group is also in the right group, so <strong>the truth is 3.322 bits</strong> (the
+entropy of 10 equally likely values); otherwise it is 0.</p>
+<p><strong>How to read the table:</strong> these are the <strong>values read, in bits</strong>, not errors: closer to the truth is better. The last column is a score, not bits.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Case</p></th>
+<th class="head"><p>Truth</p></th>
+<th class="head"><p>variate, chance removed (default)</p></th>
+<th class="head"><p>Plain count (variate, scikit-learn, pyitlib)</p></th>
+<th class="head"><p>scikit-learn adjusted score</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>2 columns a side, unrelated</p></td>
+<td><p>0</p></td>
+<td><p>0.010</p></td>
+<td><p>0.821</p></td>
+<td><p>0.001</p></td>
+</tr>
+<tr class="row-odd"><td><p>2 columns a side, one shared</p></td>
+<td><p>3.322</p></td>
+<td><p>3.126</p></td>
+<td><p>3.381</p></td>
+<td><p>0.441</p></td>
+</tr>
+<tr class="row-even"><td><p>5 columns a side, unrelated</p></td>
+<td><p>0</p></td>
+<td><p>0.000</p></td>
+<td><p>13.088</p></td>
+<td><p>-0.000</p></td>
+</tr>
+<tr class="row-odd"><td><p>5 columns a side, one shared</p></td>
+<td><p>3.322</p></td>
+<td><p>0.000 (<strong>missed</strong>)</p></td>
+<td><p>13.091</p></td>
+<td><p>-0.000 (<strong>missed</strong>)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With 2 columns a side, variate separates the two cases clearly. <strong>With 5, every method fails.</strong> Five columns of 10 values
+make 100,000 possible combinations, ten times the number of rows, so nearly every row is unique. The plain count reads 13 bits whether or
+not a column is shared; the corrected methods read 0 both times.</p>
+<p>variate does report the problem: the result’s <code class="docutils literal notranslate"><span class="pre">coverage</span></code>, the share of the possible data the sample has seen, is 0.0 for 5 columns
+and 1.0 for the 2 columns with one shared. Near 0, do not trust the value. Measuring one column at a time finds the shared pair
+at 3.322 bits.</p>
+</section>
+<section id="interaction-information">
+<h3>Interaction information<a class="headerlink" href="#interaction-information" title="Link to this heading">#</a></h3>
+<p><strong>The question:</strong> do A and B tell more about Y <em>together</em> than the two do separately? Above 0, they do (<strong>synergy</strong>). Below 0, they repeat
+each other (<strong>redundancy</strong>). The values are averages over 30 samples of 2,000 rows, in bits; closer to the truth is better.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Case</p></th>
+<th class="head"><p>Truth</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>variate says “reliable”</p></th>
+<th class="head"><p>variate, checked on held-out rows</p></th>
+<th class="head"><p>pyitlib</p></th>
+<th class="head"><p>dit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Y is 1 when A and B differ (XOR), with 10% errors</p></td>
+<td><p>+0.531</p></td>
+<td><p>+0.525</p></td>
+<td><p>in 100% of samples</p></td>
+<td><p>+0.523</p></td>
+<td><p>+0.525</p></td>
+<td><p>+0.525</p></td>
+</tr>
+<tr class="row-odd"><td><p>A, B and Y are the same column</p></td>
+<td><p>-1.000</p></td>
+<td><p>-1.000</p></td>
+<td><p>in 100%</p></td>
+<td><p>-0.995</p></td>
+<td><p>-1.000</p></td>
+<td><p>-1.000</p></td>
+</tr>
+<tr class="row-even"><td><p>Y unrelated to A and B (30 values each)</p></td>
+<td><p>0</p></td>
+<td><p>+0.237</p></td>
+<td><p>in <strong>0%</strong></p></td>
+<td><p>+0.000</p></td>
+<td><p>+0.362</p></td>
+<td><p>+0.362</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The first two are easy, and all packages agree. In the third there is nothing to find, but all three packages read a
+synergy, because 900 combinations of A and B share only 2,000 rows. variate’s is smaller but wrong too. The difference is
+that it flags the value as unreliable, and that its second estimate, checked on rows held out for the purpose, reads 0.</p>
+</section>
+<section id="kl-divergence">
+<h3>KL divergence<a class="headerlink" href="#kl-divergence" title="Link to this heading">#</a></h3>
+<p><strong>The question:</strong> how different are two samples, for example last month’s amounts and this month’s? Here both come from bell curves of the
+same width whose centres are half a standard deviation apart: <strong>the truth is 0.180 bits</strong>. The numbers are typical errors again: lower is better.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>1,000 rows</p></th>
+<th class="head"><p>10,000 rows</p></th>
+<th class="head"><p>100,000 rows</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">KLDivergence()</span></code></p></td>
+<td><p><strong>0.044</strong></p></td>
+<td><p><strong>0.008</strong></p></td>
+<td><p><strong>0.003</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>variate, plain count, 0.5 added to every bin</p></td>
+<td><p><strong>0.044</strong></p></td>
+<td><p>0.009</p></td>
+<td><p>0.004</p></td>
+</tr>
+<tr class="row-even"><td><p>SciPy <code class="docutils literal notranslate"><span class="pre">entropy(p,</span> <span class="pre">q)</span></code></p></td>
+<td><p>infinite</p></td>
+<td><p>infinite</p></td>
+<td><p>infinite</p></td>
+</tr>
+<tr class="row-odd"><td><p>SciPy <code class="docutils literal notranslate"><span class="pre">entropy(p,</span> <span class="pre">q</span> <span class="pre">+</span> <span class="pre">0.5)</span></code></p></td>
+<td><p>0.048</p></td>
+<td><p>0.011</p></td>
+<td><p>0.004</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>SciPy’s direct formula gives infinity as soon as one bin of the histogram is empty in the second sample. Adding 0.5 to
+every bin by hand fixes that, and is then about as good as variate. variate needs no such step.</p>
+</section>
+<section id="feature-selection-on-madelon">
+<h3>Feature selection on Madelon<a class="headerlink" href="#feature-selection-on-madelon" title="Link to this heading">#</a></h3>
+<p><strong>The question:</strong> which columns of a table are worth giving to a model? <strong>Madelon</strong> is a public test built to be hard: 2,000 rows and 500 columns, of
+which 20 are useful and 480 are noise. The useful ones say little alone; they work only in combination.</p>
+<p><strong>How to read the table:</strong> a good method picks columns from the 20 and none from the noise. <strong>AUC</strong> says how well a LightGBM model trained on only the
+picked columns separates the two classes on 600 other rows: 0.5 is guessing, 1 is perfect.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Columns</p></th>
+<th class="head"><p>Of the 20 useful</p></th>
+<th class="head"><p>Noise</p></th>
+<th class="head"><p>AUC</p></th>
+<th class="head"><p>Time</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code></p></td>
+<td><p>8</p></td>
+<td><p>8</p></td>
+<td><p>0</p></td>
+<td><p>0.947</p></td>
+<td><p>0.36 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>Boruta</p></td>
+<td><p>22</p></td>
+<td><p>20</p></td>
+<td><p>2</p></td>
+<td><p>0.950</p></td>
+<td><p>8.17 s</p></td>
+</tr>
+<tr class="row-even"><td><p>LightGBM importance, top 8</p></td>
+<td><p>8</p></td>
+<td><p>8</p></td>
+<td><p>0</p></td>
+<td><p>0.935</p></td>
+<td><p>0.25 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>SelectKBest (mutual information), 8</p></td>
+<td><p>8</p></td>
+<td><p>5</p></td>
+<td><p>3</p></td>
+<td><p>0.757</p></td>
+<td><p>0.11 s</p></td>
+</tr>
+<tr class="row-even"><td><p>mRMR, 8</p></td>
+<td><p>8</p></td>
+<td><p>3</p></td>
+<td><p>5</p></td>
+<td><p>0.589</p></td>
+<td><p>1.27 s</p></td>
+</tr>
+<tr class="row-odd"><td><p>all 500 columns</p></td>
+<td><p>500</p></td>
+<td><p>20</p></td>
+<td><p>480</p></td>
+<td><p>0.905</p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p>variate chose 8 columns, all useful, and the model does as well as with Boruta’s 22, and better than with all 500.</p></li>
+<li><p>LightGBM’s own importance ranking also found 8 useful ones, a little faster. But it, SelectKBest and mRMR must be <strong>told how many</strong> to
+pick, and were given variate’s 8. variate and Boruta decide by themselves.</p></li>
+<li><p>SelectKBest and mRMR mostly judge columns one at a time, so they miss columns that work only together.</p></li>
+</ul>
+<p>The data comes without an answer key. The 20 were identified by how strongly they are correlated with each other (above 0.69, while no other
+column exceeds 0.09). Tests on fraud data and on made-up data are under
+<a class="reference internal" href="benchmarks.html#feature-selection"><span class="std std-ref">Benchmarks</span></a>.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_feature_selection_comparison.py</span> <span class="pre">--only</span> <span class="pre">madelon</span></code></p>
+</section>
+</section>
+<section id="trees">
+<h2>Trees<a class="headerlink" href="#trees" title="Link to this heading">#</a></h2>
+<section id="precision-and-recall-targets">
+<h3>Precision and recall targets<a class="headerlink" href="#precision-and-recall-targets" title="Link to this heading">#</a></h3>
+<p>Take a model that flags fraud. <strong>Precision</strong> is the share of its flags that really are fraud; <strong>recall</strong> is the share of all fraud it
+flags. A team may need “at least half of our alerts must be right”, which is precision ≥ 0.5.</p>
+<p><strong>The usual way</strong> is to train an ordinary model, then choose the score cutoff that met the target on recent data. <strong>variate’s way</strong>
+(<code class="docutils literal notranslate"><span class="pre">precision_constrained</span></code>, <code class="docutils literal notranslate"><span class="pre">recall_constrained</span></code>; see <a class="reference internal" href="api/tree_model.html"><span class="std std-doc">tree models</span></a>) puts the target into the training
+itself, which also learns the threshold.</p>
+<p><strong>The question:</strong> does the target still hold on <em>later</em> data, which neither way has seen?</p>
+<p><strong>The test:</strong> three public fraud data sets, cut into time periods. Each round trains on the past, picks the cutoff on the next period, and tests on the one after. There are 5 rounds for BAF, 4 for IEEE-CIS and 3 for ULB.</p>
+<p><strong>How to read a cell:</strong> “0.48 / 0.06, 2 of 5” means an average precision of 0.48 and recall of 0.06 on the later data, with the
+target met in 2 of 5 rounds. In the last three rows, bold marks the way that met the target most often.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Data</p></th>
+<th class="head"><p>Target</p></th>
+<th class="head"><p>LightGBM, cutoff</p></th>
+<th class="head"><p>variate, ordinary loss, cutoff</p></th>
+<th class="head"><p>variate, target in the loss, own threshold</p></th>
+<th class="head"><p>variate, target in the loss, cutoff</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>BAF</p></td>
+<td><p>precision ≥ 0.5</p></td>
+<td><p>0.48 / 0.06, 2 of 5</p></td>
+<td><p>0.52 / 0.04, 2 of 5</p></td>
+<td><p>0.42 / 0.07, 1 of 5</p></td>
+<td><p>0.49 / 0.04, 3 of 5</p></td>
+</tr>
+<tr class="row-odd"><td><p>BAF</p></td>
+<td><p>precision ≥ 0.8</p></td>
+<td><p>0.74 / 0.01, 3 of 5</p></td>
+<td><p>0.81 / 0.01, 3 of 5</p></td>
+<td><p>0.48 / 0.04, 0 of 5</p></td>
+<td><p>0.76 / 0.01, 1 of 5</p></td>
+</tr>
+<tr class="row-even"><td><p>BAF</p></td>
+<td><p>recall ≥ 0.5</p></td>
+<td><p>0.13 / 0.53, 3 of 5</p></td>
+<td><p>0.13 / 0.53, 4 of 5</p></td>
+<td><p>0.16 / 0.41, 0 of 5</p></td>
+<td><p>0.12 / 0.53, 4 of 5</p></td>
+</tr>
+<tr class="row-odd"><td><p>IEEE-CIS</p></td>
+<td><p>precision ≥ 0.5</p></td>
+<td><p>0.47 / 0.46, 2 of 4</p></td>
+<td><p>0.47 / 0.45, 0 of 4</p></td>
+<td><p>0.79 / 0.31, 4 of 4</p></td>
+<td><p>0.47 / 0.45, 1 of 4</p></td>
+</tr>
+<tr class="row-even"><td><p>IEEE-CIS</p></td>
+<td><p>precision ≥ 0.8</p></td>
+<td><p>0.76 / 0.29, 0 of 4</p></td>
+<td><p>0.77 / 0.32, 1 of 4</p></td>
+<td><p>0.79 / 0.31, 1 of 4</p></td>
+<td><p>0.77 / 0.31, 1 of 4</p></td>
+</tr>
+<tr class="row-odd"><td><p>IEEE-CIS</p></td>
+<td><p>recall ≥ 0.5</p></td>
+<td><p>0.44 / 0.46, 1 of 4</p></td>
+<td><p>0.43 / 0.48, 2 of 4</p></td>
+<td><p>0.56 / 0.41, 0 of 4</p></td>
+<td><p>0.39 / 0.49, 2 of 4</p></td>
+</tr>
+<tr class="row-even"><td><p>ULB</p></td>
+<td><p>precision ≥ 0.5</p></td>
+<td><p>0.39 / 0.80, 1 of 3</p></td>
+<td><p>0.39 / 0.81, 1 of 3</p></td>
+<td><p>0.54 / 0.77, 2 of 3</p></td>
+<td><p>0.35 / 0.81, 1 of 3</p></td>
+</tr>
+<tr class="row-odd"><td><p>ULB</p></td>
+<td><p>precision ≥ 0.8</p></td>
+<td><p>0.65 / 0.73, 1 of 3</p></td>
+<td><p>0.66 / 0.75, 1 of 3</p></td>
+<td><p>0.54 / 0.77, 0 of 3</p></td>
+<td><p>0.60 / 0.73, 1 of 3</p></td>
+</tr>
+<tr class="row-even"><td><p>ULB</p></td>
+<td><p>recall ≥ 0.5</p></td>
+<td><p>0.93 / 0.45, 1 of 3</p></td>
+<td><p>0.93 / 0.48, 2 of 3</p></td>
+<td><p>0.55 / 0.78, 3 of 3</p></td>
+<td><p>0.91 / 0.47, 1 of 3</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>all three</strong></p></td>
+<td><p>precision ≥ 0.5</p></td>
+<td><p>5 of 12</p></td>
+<td><p>3 of 12</p></td>
+<td><p><strong>7 of 12</strong></p></td>
+<td><p>5 of 12</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>all three</strong></p></td>
+<td><p>precision ≥ 0.8</p></td>
+<td><p>4 of 12</p></td>
+<td><p><strong>5 of 12</strong></p></td>
+<td><p>1 of 12</p></td>
+<td><p>3 of 12</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>all three</strong></p></td>
+<td><p>recall ≥ 0.5</p></td>
+<td><p>5 of 12</p></td>
+<td><p><strong>8 of 12</strong></p></td>
+<td><p>3 of 12</p></td>
+<td><p>7 of 12</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><strong>Nothing here is dependable.</strong> Fraud changes over time, so a target met on one period often fails on the next, whichever way is used.</p></li>
+<li><p><strong>At precision ≥ 0.5</strong>, variate’s own threshold held in 7 of 12 rounds, against 5 of 12 for LightGBM with a cutoff. All of that lead comes from IEEE-CIS and ULB; on BAF it
+held once in 5. On IEEE-CIS it paid for this with recall: 0.31 against 0.46.</p></li>
+<li><p><strong>At precision ≥ 0.8</strong> it was worse: 1 of 12 against 4 of 12. On IEEE-CIS and ULB it gave the same predictions as for 0.5, so asking for more changed
+nothing.</p></li>
+<li><p><strong>At recall ≥ 0.5</strong> it held in all 3 rounds on ULB and in none of the 9 others. Here, and at precision ≥ 0.8, the
+best was variate’s <em>ordinary</em> model with a cutoff (8 of 12, and 5 of 12).</p></li>
+</ul>
+<p>With so few rounds, a difference of one or two could be luck. A round in which no cutoff reached the target counts as not met, and is left out of
+the averages.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_constrained_temporal_comparison.py</span></code></p>
+</section>
+<section id="models-that-change-over-time">
+<h3>Models that change over time<a class="headerlink" href="#models-that-change-over-time" title="Link to this heading">#</a></h3>
+<p><strong>The question:</strong> when the data drifts, which way of training predicts future periods best? variate’s <code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code> models the
+change over time and forecasts it. A LightGBM user would instead refit on all the data, on the newest part, or with newer rows
+weighing more.</p>
+<p><strong>How to read the table:</strong> the numbers are <strong>average precision (AP)</strong>, one score for how well fraud is ranked above normal rows: 1 is perfect, and guessing
+scores the share of fraud (0.011 on BAF, 0.035 on IEEE-CIS, 0.002 on ULB). Higher is better, and bold is the best in its column. “1 ahead” is the
+period right after training.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>BAF, 1 ahead</p></th>
+<th class="head"><p>BAF, 4 ahead</p></th>
+<th class="head"><p>IEEE-CIS, 1 ahead</p></th>
+<th class="head"><p>IEEE-CIS, 3 ahead</p></th>
+<th class="head"><p>ULB, 1 ahead</p></th>
+<th class="head"><p>ULB, 2 ahead</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>LightGBM, all history</p></td>
+<td><p><strong>0.182</strong></p></td>
+<td><p><strong>0.215</strong></p></td>
+<td><p>0.471</p></td>
+<td><p>0.477</p></td>
+<td><p>0.663</p></td>
+<td><p>0.691</p></td>
+</tr>
+<tr class="row-odd"><td><p>LightGBM, newest half of the rows</p></td>
+<td><p>0.172</p></td>
+<td><p>0.207</p></td>
+<td><p>0.490</p></td>
+<td><p>0.447</p></td>
+<td><p>0.701</p></td>
+<td><p>0.767</p></td>
+</tr>
+<tr class="row-even"><td><p>LightGBM, newer rows weigh more</p></td>
+<td><p>0.176</p></td>
+<td><p>0.210</p></td>
+<td><p><strong>0.497</strong></p></td>
+<td><p>0.462</p></td>
+<td><p>0.721</p></td>
+<td><p>0.769</p></td>
+</tr>
+<tr class="row-odd"><td><p>LightGBM, the period as a column</p></td>
+<td><p>0.181</p></td>
+<td><p>0.212</p></td>
+<td><p>0.465</p></td>
+<td><p>0.468</p></td>
+<td><p>0.654</p></td>
+<td><p>0.687</p></td>
+</tr>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code></p></td>
+<td><p>0.172</p></td>
+<td><p>0.195</p></td>
+<td><p>0.468</p></td>
+<td><p>0.478</p></td>
+<td><p>0.742</p></td>
+<td><p><strong>0.793</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code>, forecast</p></td>
+<td><p>0.171</p></td>
+<td><p>0.199</p></td>
+<td><p>0.467</p></td>
+<td><p><strong>0.480</strong></p></td>
+<td><p><strong>0.755</strong></p></td>
+<td><p>0.784</p></td>
+</tr>
+<tr class="row-even"><td><p>river adaptive random forest (last 100,000 rows only)</p></td>
+<td><p>0.051</p></td>
+<td><p>0.099</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code> is <strong>not more accurate overall</strong>: behind on BAF, about level on IEEE-CIS, ahead of LightGBM on ULB, where
+variate’s ordinary trees do as well.</p></li>
+<li><p>river’s model learns one row at a time. It was slow enough that it got only the last 100,000 rows, while the others got all
+of them, so its low score is <strong>not a fair comparison</strong> of accuracy. It ran only on BAF, the data without missing values.</p></li>
+</ul>
+<p>What <code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees</span></code> saves is time when a new period arrives, since it adds to the model instead of starting again:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Taking in one more period of labels</p></th>
+<th class="head"><p>BAF</p></th>
+<th class="head"><p>IEEE-CIS</p></th>
+<th class="head"><p>ULB</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TemporalBoostedTrees.update</span></code></p></td>
+<td><p>242 ms</p></td>
+<td><p>173 ms</p></td>
+<td><p>95 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>LightGBM refit on all of it</p></td>
+<td><p>719 ms</p></td>
+<td><p>345 ms</p></td>
+<td><p>350 ms</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Script: the same as above</p>
+</section>
+<section id="records-of-one-entity">
+<h3>Records of one entity<a class="headerlink" href="#records-of-one-entity" title="Link to this heading">#</a></h3>
+<p><strong>The question:</strong> many records belong to the same person or card, but the ID is missing. Can they be grouped again?</p>
+<p><strong>The test:</strong> Sparkov, a public set of simulated card payments: 261,877 payments of 200 cards, with the card number hidden. Each method
+groups 10,000 later payments, and the groups are compared with the real cards.</p>
+<p><strong>How to read the table:</strong> <strong>ARI</strong> (adjusted Rand index) says how well the groups match the cards: 1 is exactly, 0 is no better than random groups. The 10,000
+payments come from 185 of the cards, so 185 groups is right.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>ARI</p></th>
+<th class="head"><p>Groups</p></th>
+<th class="head"><p>Time</p></th>
+<th class="head"><p>What you get</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code>, first level (<code class="docutils literal notranslate"><span class="pre">depth=1</span></code>)</p></td>
+<td><p><strong>1.000</strong></p></td>
+<td><p>185</p></td>
+<td><p>219 ms</p></td>
+<td><p>a rule: same <code class="docutils literal notranslate"><span class="pre">street</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>variate <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code>, deepest level</p></td>
+<td><p>0.151</p></td>
+<td><p>2,273</p></td>
+<td><p>219 ms</p></td>
+<td><p>rules: same street and category, …</p></td>
+</tr>
+<tr class="row-even"><td><p>HDBSCAN (4,000 payments only)</p></td>
+<td><p><strong>1.000</strong></p></td>
+<td><p>186</p></td>
+<td><p>387 ms</p></td>
+<td><p>groups, no rule</p></td>
+</tr>
+<tr class="row-odd"><td><p>k-prototypes, told there are 200 cards</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>failed to start</p></td>
+</tr>
+<tr class="row-even"><td><p>for reference: same first name, last name and birth date</p></td>
+<td><p>1.000</p></td>
+<td><p>185</p></td>
+<td><p>—</p></td>
+<td><p>a rule written by hand</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p>The tree and HDBSCAN both recover the cards. This data is easy: every payment carries the holder’s address, so one column, <code class="docutils literal notranslate"><span class="pre">street</span></code>, is enough.</p></li>
+<li><p>The tree says <em>which</em> column identifies a card, and the rule works on new rows. HDBSCAN gives groups without a rule, and compares
+every pair of rows, so it was run on 4,000.</p></li>
+<li><p><strong>You have to choose the level.</strong> The tree’s deeper levels split each card by what it buys, so using the deepest one gives 2,273
+small groups. For entities, use <code class="docutils literal notranslate"><span class="pre">predict_leaf(df,</span> <span class="pre">depth=1)</span></code>, or the deepest level whose rule still makes sense.</p></li>
+</ul>
+<p>variate’s time is for learning from the earlier 130,938 payments. k-prototypes stopped with an error from three random
+starts, because one of its clusters was left empty.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_clustering_comparison.py</span></code></p>
+</section>
+<section id="patterns-behind-a-set-of-records">
+<h3>Patterns behind a set of records<a class="headerlink" href="#patterns-behind-a-set-of-records" title="Link to this heading">#</a></h3>
+<p><strong>The question:</strong> given a set of suspicious records and a set of normal ones, what rules describe the suspicious ones? For example “country is ZZ and the hour is
+2 to 4”.</p>
+<p><strong>The test:</strong> the true patterns are known, so each method’s rules can be checked against them.</p>
+<p><strong>How to read a cell:</strong> “0.85 / 0.97” is two scores, each from 0 (nothing in common) to 1 (exactly the same records; this is the Jaccard index).</p>
+<ul class="simple">
+<li><p><strong>First number:</strong> the best <em>single</em> rule the method found, compared with the true pattern.</p></li>
+<li><p><strong>Second number:</strong> all the found rules that lie inside the true pattern, put together. It gives credit when a method
+finds a pattern in several pieces.</p></li>
+</ul>
+<p>“Patterns returned” matters too: 20 rules are more to read than 5.</p>
+<p><strong>Made-up data:</strong> three patterns hidden in 3,000 records, with 50,000 normal rows to compare with.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Pattern 1</p></th>
+<th class="head"><p>Pattern 2</p></th>
+<th class="head"><p>Pattern 3</p></th>
+<th class="head"><p>Patterns returned</p></th>
+<th class="head"><p>Time</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></p></td>
+<td><p>0.85 / 0.97</p></td>
+<td><p>1.00 / 1.00</p></td>
+<td><p>0.94 / 0.94</p></td>
+<td><p>6</p></td>
+<td><p>12 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>pysubgroup</p></td>
+<td><p>0.67 / 0.92</p></td>
+<td><p>0.98 / 0.92</p></td>
+<td><p>0.98 / 0.78</p></td>
+<td><p>20</p></td>
+<td><p>24 ms</p></td>
+</tr>
+<tr class="row-even"><td><p>decision tree, majority leaves</p></td>
+<td><p>0.97 / 0.98</p></td>
+<td><p>0.88 / 0.89</p></td>
+<td><p>1.00 / 1.00</p></td>
+<td><p>5</p></td>
+<td><p>39 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>SkopeRules</p></td>
+<td><p>0.96 / 0.96</p></td>
+<td><p>0.99 / 0.98</p></td>
+<td><p>1.00 / 1.00</p></td>
+<td><p>7</p></td>
+<td><p>200 ms</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code> finds pattern 2 exactly, and is behind the decision tree and SkopeRules on 1 and 3.</p>
+<p><strong>PaySim</strong>, simulated mobile payments: 8,213 fraud records and 100,000 normal ones. In this data nearly all fraud (97.8%) follows one rule: a transfer or a
+cash-out that empties the account. Every method was given a ready-made column saying whether the payment empties the
+account, which makes the rule much easier to find.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>The whole rule</p></th>
+<th class="head"><p>Its transfers</p></th>
+<th class="head"><p>Its cash-outs</p></th>
+<th class="head"><p>Patterns returned</p></th>
+<th class="head"><p>Time</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></p></td>
+<td><p>1.00 / 1.00</p></td>
+<td><p>0.49 / 0.00</p></td>
+<td><p>0.51 / 0.00</p></td>
+<td><p>2</p></td>
+<td><p>11 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>pysubgroup</p></td>
+<td><p>1.00 / 0.98</p></td>
+<td><p>1.00 / 0.96</p></td>
+<td><p>1.00 / 1.00</p></td>
+<td><p>20</p></td>
+<td><p>30 ms</p></td>
+</tr>
+<tr class="row-even"><td><p>decision tree, majority leaves</p></td>
+<td><p>1.00 / 1.00</p></td>
+<td><p>0.49 / 0.00</p></td>
+<td><p>0.51 / 0.00</p></td>
+<td><p>3</p></td>
+<td><p>102 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>SkopeRules</p></td>
+<td><p>1.00 / 0.98</p></td>
+<td><p>0.62 / 0.62</p></td>
+<td><p>0.51 / 0.05</p></td>
+<td><p>10</p></td>
+<td><p>532 ms</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>All four find the whole rule. pysubgroup also lists its two halves as rules of their own. <code class="docutils literal notranslate"><span class="pre">PatternTree</span></code> and the decision tree stop at the whole rule, which is why they score about 0.5
+on each half: the whole is twice as big as the half. Their second number is 0 because the whole rule does not lie
+inside either half.</p>
+<p><strong>UNSW-NB15</strong>, network traffic: 45,332 attacks of 9 kinds and 37,000 normal rows. Only the first number is shown, for the three most common kinds.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Generic</p></th>
+<th class="head"><p>Exploits</p></th>
+<th class="head"><p>Fuzzers</p></th>
+<th class="head"><p>Patterns</p></th>
+<th class="head"><p>Time</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></p></td>
+<td><p>0.55</p></td>
+<td><p>0.25</p></td>
+<td><p>0.07</p></td>
+<td><p>5</p></td>
+<td><p>143 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>pysubgroup</p></td>
+<td><p>0.63</p></td>
+<td><p>0.09</p></td>
+<td><p>0.07</p></td>
+<td><p>20</p></td>
+<td><p>95 ms</p></td>
+</tr>
+<tr class="row-even"><td><p>decision tree, majority leaves</p></td>
+<td><p>0.65</p></td>
+<td><p>0.28</p></td>
+<td><p>0.13</p></td>
+<td><p>7</p></td>
+<td><p>191 ms</p></td>
+</tr>
+<tr class="row-odd"><td><p>SkopeRules</p></td>
+<td><p>0.86</p></td>
+<td><p>0.44</p></td>
+<td><p>0.16</p></td>
+<td><p>15</p></td>
+<td><p>1.04 s</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>SkopeRules is the best on all three. No method finds the six rarer kinds (0.23 or lower).</p>
+<p><strong>Overall:</strong> <code class="docutils literal notranslate"><span class="pre">PatternTree</span></code> is the fastest on the first two data sets, and second to pysubgroup on the third. It returns few patterns, and is the least accurate
+of the four on some of them.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_clustering_comparison.py</span></code></p>
+</section>
+</section>
+<section id="data-sets">
+<h2>Data sets<a class="headerlink" href="#data-sets" title="Link to this heading">#</a></h2>
+<p>All are public. The scripts read them from the folder in <code class="docutils literal notranslate"><span class="pre">$VARIATE_DATASETS</span></code> (by default
+<code class="docutils literal notranslate"><span class="pre">~/Documents/Python/datasets</span></code>).</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Data set</p></th>
+<th class="head"><p>Used for</p></th>
+<th class="head"><p>Source</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>BAF (Bank Account Fraud, base)</p></td>
+<td><p>targets, models over time</p></td>
+<td><p>NeurIPS 2022, Kaggle <code class="docutils literal notranslate"><span class="pre">sgpjesus/bank-account-fraud-dataset-neurips-2022</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>IEEE-CIS fraud</p></td>
+<td><p>targets, models over time, feature selection</p></td>
+<td><p>Kaggle competition <code class="docutils literal notranslate"><span class="pre">ieee-fraud-detection</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>ULB credit-card fraud</p></td>
+<td><p>targets, models over time</p></td>
+<td><p>Kaggle <code class="docutils literal notranslate"><span class="pre">mlg-ulb/creditcardfraud</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Sparkov</p></td>
+<td><p>records of one entity</p></td>
+<td><p>Kaggle <code class="docutils literal notranslate"><span class="pre">kartik2112/fraud-detection</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>PaySim</p></td>
+<td><p>patterns</p></td>
+<td><p>Kaggle <code class="docutils literal notranslate"><span class="pre">ealaxi/paysim1</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>UNSW-NB15</p></td>
+<td><p>patterns</p></td>
+<td><p>UNSW Canberra Cyber</p></td>
+</tr>
+<tr class="row-even"><td><p>Madelon</p></td>
+<td><p>feature selection</p></td>
+<td><p>UCI Machine Learning Repository</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>DBLP-ACM, a standard data set for record linkage, was tried for records of one entity and left out: its pairs of
+records do not recur over time, which <code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code> learns from.</p>
+</section>
+<section id="versions">
+<h2>Versions<a class="headerlink" href="#versions" title="Link to this heading">#</a></h2>
+<p>Every measurement on this page and the <a class="reference internal" href="benchmarks.html"><span class="std std-doc">benchmarks</span></a> page was taken with these versions, on an Apple
+M5 Max (18 cores), macOS 27.2.1.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Software</p></th>
+<th class="head"><p>Version</p></th>
+<th class="head"><p>Compared on</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate</p></td>
+<td><p>0.5.0, built from source for this machine (<code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">lib-prod</span></code>)</p></td>
+<td><p>everything</p></td>
+</tr>
+<tr class="row-odd"><td><p>Python</p></td>
+<td><p>3.15.2</p></td>
+<td><p>everything</p></td>
+</tr>
+<tr class="row-even"><td><p>Apple clang (builds variate)</p></td>
+<td><p>21.0.0 (clang-2100.5.3.3)</p></td>
+<td><p>everything</p></td>
+</tr>
+<tr class="row-odd"><td><p>libomp (Homebrew; variate’s threads)</p></td>
+<td><p>23.1.4</p></td>
+<td><p>everything</p></td>
+</tr>
+<tr class="row-even"><td><p>NumPy</p></td>
+<td><p>2.5.4</p></td>
+<td><p>tables, arrays, views, information theory</p></td>
+</tr>
+<tr class="row-odd"><td><p>SciPy</p></td>
+<td><p>1.18.1</p></td>
+<td><p>entropy, KL divergence</p></td>
+</tr>
+<tr class="row-even"><td><p>pandas</p></td>
+<td><p>3.1.1</p></td>
+<td><p>tables, files, mixed values, views</p></td>
+</tr>
+<tr class="row-odd"><td><p>Polars</p></td>
+<td><p>2.2.0</p></td>
+<td><p>tables, files, mixed values, views</p></td>
+</tr>
+<tr class="row-even"><td><p>pyarrow (also the Arrow C++ variate links)</p></td>
+<td><p>26.0.1</p></td>
+<td><p>Parquet files, pandas’ Arrow strings</p></td>
+</tr>
+<tr class="row-odd"><td><p>scikit-learn</p></td>
+<td><p>1.9.1</p></td>
+<td><p>boosted trees, mutual information, feature selection, HDBSCAN, decision trees</p></td>
+</tr>
+<tr class="row-even"><td><p>LightGBM</p></td>
+<td><p>4.7.0</p></td>
+<td><p>boosted trees, feature selection, precision and recall targets, models over time</p></td>
+</tr>
+<tr class="row-odd"><td><p>XGBoost</p></td>
+<td><p>3.4.1</p></td>
+<td><p>boosted trees</p></td>
+</tr>
+<tr class="row-even"><td><p>pyitlib</p></td>
+<td><p>0.3.1</p></td>
+<td><p>entropy, mutual information, interaction information</p></td>
+</tr>
+<tr class="row-odd"><td><p>dit</p></td>
+<td><p>2.4</p></td>
+<td><p>interaction information</p></td>
+</tr>
+<tr class="row-even"><td><p>Boruta (BorutaPy)</p></td>
+<td><p>0.4.3</p></td>
+<td><p>feature selection</p></td>
+</tr>
+<tr class="row-odd"><td><p>mrmr_selection</p></td>
+<td><p>0.2.8</p></td>
+<td><p>feature selection</p></td>
+</tr>
+<tr class="row-even"><td><p>river</p></td>
+<td><p>0.27.0</p></td>
+<td><p>models over time</p></td>
+</tr>
+<tr class="row-odd"><td><p>kmodes</p></td>
+<td><p>0.12.2</p></td>
+<td><p>records of one entity</p></td>
+</tr>
+<tr class="row-even"><td><p>pysubgroup</p></td>
+<td><p>2.0.0</p></td>
+<td><p>patterns</p></td>
+</tr>
+<tr class="row-odd"><td><p>imodels (SkopeRules)</p></td>
+<td><p>3.0.4</p></td>
+<td><p>patterns</p></td>
+</tr>
+<tr class="row-even"><td><p>psutil</p></td>
+<td><p>7.2.2</p></td>
+<td><p>memory measurements</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="examples/end_to_end.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">End to end: from a CSV to a calibrated model</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="benchmarks.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Benchmarks: variate and other packages</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#in-short">In short</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mixed-values-null-and-nan">Mixed values, null and NaN</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#views-and-indexing">Views and indexing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#information-theory">Information theory</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#entropy">Entropy</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mutual-information">Mutual information</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#information-between-groups-of-columns">Information between groups of columns</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#interaction-information">Interaction information</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#kl-divergence">KL divergence</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-selection-on-madelon">Feature selection on Madelon</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#trees">Trees</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#precision-and-recall-targets">Precision and recall targets</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#models-that-change-over-time">Models that change over time</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#records-of-one-entity">Records of one entity</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#patterns-behind-a-set-of-records">Patterns behind a set of records</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-sets">Data sets</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#versions">Versions</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/guide/python/comparison.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

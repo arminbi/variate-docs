@@ -1,0 +1,6 @@
+﻿variate.Bin.stage
+=================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Bin.stage

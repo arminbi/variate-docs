@@ -1,0 +1,6 @@
+﻿variate.Series.apply
+====================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.apply

@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.n\_bits
+==========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: AutoregressiveBoostedTrees.n_bits

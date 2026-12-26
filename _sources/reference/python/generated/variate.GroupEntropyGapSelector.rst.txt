@@ -1,0 +1,29 @@
+﻿variate.GroupEntropyGapSelector
+===============================
+
+.. currentmodule:: variate
+
+.. autoclass:: GroupEntropyGapSelector
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~GroupEntropyGapSelector.__init__
+      ~GroupEntropyGapSelector.select
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~GroupEntropyGapSelector.scores
+   
+   

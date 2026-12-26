@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.load
+=======================================
+
+.. currentmodule:: variate
+
+.. automethod:: AutoregressiveBoostedTrees.load

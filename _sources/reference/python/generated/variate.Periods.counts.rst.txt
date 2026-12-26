@@ -1,0 +1,6 @@
+﻿variate.Periods.counts
+======================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Periods.counts

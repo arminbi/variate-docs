@@ -1,0 +1,6 @@
+﻿variate.Var.take
+================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.take

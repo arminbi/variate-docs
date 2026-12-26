@@ -1,0 +1,6 @@
+﻿variate.EntropyChain.steps
+==========================
+
+.. currentmodule:: variate
+
+.. automethod:: EntropyChain.steps

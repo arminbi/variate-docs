@@ -1,0 +1,6 @@
+﻿variate.macro\_precision\_recall
+================================
+
+.. currentmodule:: variate
+
+.. autofunction:: macro_precision_recall

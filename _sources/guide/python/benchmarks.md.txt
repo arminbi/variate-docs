@@ -1,0 +1,341 @@
+# Benchmarks: variate and other packages
+
+This page compares **how fast** variate is, and **how much memory** it uses, against NumPy, SciPy, scikit-learn, pandas,
+Polars, LightGBM and XGBoost, on the same data and the same computer. What each package can do, and how good its answers are,
+is on the [Comparison](comparison.md) page.
+
+Measured 2026-12-22 on an Apple M5 Max (18 cores), with the package versions listed under
+[Versions](comparison.md#versions). Speeds change with the computer and the data, so treat them as a guide; every section names the
+script in the source repository that measures it again.
+
+## How to read the speed tables
+
+**variate's column is a time; the others are multiples of it.** 2.00× means the package took twice as long as
+variate; 0.50× means it took half as long. **Bold marks every case where the other package was faster than variate.**
+A dash means the package has no such function, or no such column type.
+
+Every case is measured twice: on all **18 threads** (processor cores working at once), and on **1 thread**. On one thread,
+variate cannot gain from using many cores, so those tables compare the work itself. NumPy and pandas use one thread for
+almost all of these cases either way, so on 18 threads part of variate's lead is just the extra cores.
+
+**What is timed.** Every package's answer is checked to be equal to variate's before timing. variate remembers facts about
+a column it has already read (for example its distinct values), so asking twice can be nearly instant. That would flatter
+it, so each call is timed on **fresh data, built just before**, for every package. Rows marked † cannot gain from repeating,
+and are the middle value of several calls on the same data.
+
+## In short
+
+- **On 18 threads,** variate is faster than pandas at every table operation here except reading CSV, and faster than Polars at most.
+  Polars is faster at the join on whole numbers, at reading and writing files, and at grouping by its own Categorical type.
+  NumPy is faster at summing a table down its columns.
+- **On 1 thread,** the picture is mixed. pandas is faster at the join on whole numbers, the sum by an integer key, and most per-group
+  operations (shift, diff, fill, cumulative sum, transform). Polars is faster at building a table, sorting, reading and writing files,
+  and ranks, medians and quantiles per group. NumPy is faster at counting entropies, and at `a * b + c`.
+- **Files are the weak point:** Polars reads CSV about 2.3 times as fast, and writes Parquet about 4.6 times as fast.
+- **Boosted trees train about as fast** as LightGBM and XGBoost, with the same accuracy. XGBoost **predicts** faster (1.5 to 2 times); LightGBM predicts 2 to 2.6 times slower.
+  Training takes 554 MB of memory beyond the data, against 553 MB for LightGBM and 335 MB for XGBoost.
+- **Memory:** table operations mostly use less memory than in pandas and Polars. The exception is a per-group transform, where both use less.
+- **Text that never repeats** takes about three times the memory in variate that it takes in pandas or Polars.
+- **A column of mixed numbers and text** works in variate as is, but costs as much memory as elsewhere, and Polars is faster once all
+  of it is converted to text.
+
+## Tables
+
+**The data:** a table of 20,000,000 rows with an integer key of 10,000 values, a text key of 1,000 values, and a column of decimal numbers.
+pandas "category" and Polars "Categorical" are each package's special column type for repeated text: faster, but something you choose and convert to
+yourself. variate does this itself.
+
+| Operation, 20,000,000 rows, 18 threads | variate | pandas | pandas, category | Polars | Polars, Categorical |
+|---|---|---|---|---|---|
+| build a DataFrame from NumPy int / float and a list of 20M strings † | 124.31 ms | 3.59× | 5.07× | 1.35× | 2.51× |
+| group by int key (10,000 groups), sum | 23.38 ms | 3.35× | — | 1.50× | — |
+| group by string key (1,000 groups), mean | 23.53 ms | 9.05× | 3.98× | 2.50× | **0.26×** |
+| value_counts of a string column | 5.31 ms | 27.84× | 4.12× | 29.59× | 9.97× |
+| sort 20M rows by a float column † | 108.02 ms | 22.78× | — | 1.60× | — |
+| inner join on int key (20M × 10,000 rows) | 47.86 ms | 1.18× | — | **0.93×** | — |
+| filter rows by a mask (x > 0) † | 6.56 ms | 9.24× | — | 1.37× | — |
+| group by (int, string) keys (50 × 1,000), sum / mean / max | 71.34 ms | 6.00× | — | 1.50× | — |
+| inner join on string key (20M × 1,000 rows) | 42.68 ms | 14.17× | — | 1.44× | — |
+| read Parquet (3 columns) † | 19.69 ms | 2.54× | — | **0.89×** | — |
+| read CSV (3 columns) † | 179.05 ms | **0.69×** | — | **0.43×** | — |
+| write Parquet (3 columns) † | 306.67 ms | 2.23× | — | **0.22×** | — |
+| shift(1) per group (10,000 groups) | 32.28 ms | 2.12× | — | 6.60× | — |
+| diff(1) per group (10,000 groups) | 34.85 ms | 2.07× | — | 6.36× | — |
+| ffill (10% missing) per group (10,000 groups) | 33.29 ms | 1.95× | — | 5.99× | — |
+| rank (average) per group (10,000 groups) | 85.48 ms | 218.59× | — | 2.69× | — |
+| cumsum per group (10,000 groups) | 37.38 ms | 1.81× | — | 5.08× | — |
+| transform mean per group (10,000 groups) | 22.38 ms | 4.10× | — | 2.95× | — |
+| median per group (10,000 groups) | 28.57 ms | 8.98× | — | 1.25× | — |
+| quantile(0.9) per group (10,000 groups) | 26.73 ms | 16.53× | — | 1.31× | — |
+| nunique of a string column per group (10,000 groups) | 22.57 ms | 11.19× | 6.75× | 3.28× | 1.93× |
+| filter groups of > 2000 rows (10,000 groups; a Python callable per group, Polars an expression) | 26.51 ms | 46.36× | — | 2.17× | — |
+
+| Operation, 20,000,000 rows, 1 thread | variate | pandas | pandas, category | Polars | Polars, Categorical |
+|---|---|---|---|---|---|
+| build a DataFrame from NumPy int / float and a list of 20M strings † | 204.77 ms | 2.17× | 3.10× | **0.83×** | 1.56× |
+| group by int key (10,000 groups), sum | 106.74 ms | **0.75×** | — | 1.64× | — |
+| group by string key (1,000 groups), mean | 102.61 ms | 2.12× | **0.91×** | 2.58× | **0.84×** |
+| value_counts of a string column | 24.33 ms | 6.18× | **0.94×** | 7.05× | 2.33× |
+| sort 20M rows by a float column † | 1.23 s | 2.13× | — | **0.59×** | — |
+| inner join on int key (20M × 10,000 rows) | 128.60 ms | **0.45×** | — | 1.19× | — |
+| filter rows by a mask (x > 0) † | 24.54 ms | 2.46× | — | 1.17× | — |
+| group by (int, string) keys (50 × 1,000), sum / mean / max | 324.83 ms | 1.32× | — | 1.87× | — |
+| inner join on string key (20M × 1,000 rows) | 83.18 ms | 7.38× | — | 3.03× | — |
+| read Parquet (3 columns) † | 188.97 ms | 1.51× | — | **0.90×** | — |
+| read CSV (3 columns) † | 1.71 s | **0.07×** | — | **0.34×** | — |
+| write Parquet (3 columns) † | 578.47 ms | 1.23× | — | **0.64×** | — |
+| shift(1) per group (10,000 groups) | 147.49 ms | **0.46×** | — | 1.94× | — |
+| diff(1) per group (10,000 groups) | 158.68 ms | **0.45×** | — | 1.86× | — |
+| ffill (10% missing) per group (10,000 groups) | 148.61 ms | **0.43×** | — | 2.07× | — |
+| rank (average) per group (10,000 groups) | 849.40 ms | 17.82× | — | **0.61×** | — |
+| cumsum per group (10,000 groups) | 186.51 ms | **0.36×** | — | 1.72× | — |
+| transform mean per group (10,000 groups) | 107.00 ms | **0.83×** | — | 2.41× | — |
+| median per group (10,000 groups) | 228.55 ms | 1.06× | — | **0.66×** | — |
+| quantile(0.9) per group (10,000 groups) | 202.60 ms | 2.05× | — | **0.73×** | — |
+| nunique of a string column per group (10,000 groups) | 149.41 ms | 1.55× | **0.89×** | 4.09× | 1.72× |
+| filter groups of > 2000 rows (10,000 groups; a Python callable per group, Polars an expression) | 82.43 ms | 13.96× | — | 2.19× | — |
+
+pandas' CSV reader uses several cores even when asked for one, so its 1-thread number is not a fair comparison.
+
+Script: `tests/python/profile_library_comparison.py --size large`, once with `--threads 18` and once with `--threads 1`
+
+## Arrays
+
+**The data:** 20,000,000 decimal numbers (the last two rows: a 400,000 × 50 table). The same operations as NumPy's.
+
+| Operation, 18 threads | variate | NumPy |
+|---|---|---|
+| sum, 20M float64 † | 0.55 ms | 4.01× |
+| mean, 20M float64 † | 0.56 ms | 3.96× |
+| std (ddof=0), 20M float64 † | 0.58 ms | 16.37× |
+| a * b + c, 20M float64 † | 4.04 ms | 1.92× |
+| sort, 20M float64 † | 49.64 ms | 12.14× |
+| argsort, 20M float64 † | 128.69 ms | 15.55× |
+| cumsum, 20M float64 † | 14.61 ms | 2.70× |
+| median, 20M float64 † | 122.30 ms | 1.07× |
+| quantile(0.9), 20M float64 † | 61.12 ms | 1.19× |
+| unique, 20M int64 with 1,000 distinct | 0.59 ms | 175.61× |
+| sum along axis 0, 400,000 × 50 float64 † | 7.34 ms | **0.63×** |
+| mean along axis 1, 400,000 × 50 float64 † | 1.75 ms | 2.42× |
+
+| Operation, 1 thread | variate | NumPy |
+|---|---|---|
+| sum, 20M float64 † | 1.85 ms | 1.23× |
+| mean, 20M float64 † | 1.84 ms | 1.25× |
+| std (ddof=0), 20M float64 † | 4.15 ms | 2.31× |
+| a * b + c, 20M float64 † | 9.17 ms | **0.86×** |
+| sort, 20M float64 † | 368.63 ms | 1.68× |
+| argsort, 20M float64 † | 1.14 s | 1.85× |
+| cumsum, 20M float64 † | 17.84 ms | 2.18× |
+| median, 20M float64 † | 124.79 ms | 1.10× |
+| quantile(0.9), 20M float64 † | 63.58 ms | 1.20× |
+| unique, 20M int64 with 1,000 distinct | 5.96 ms | 17.80× |
+| sum along axis 0, 400,000 × 50 float64 † | 2.54 ms | 1.84× |
+| mean along axis 1, 400,000 × 50 float64 † | 3.40 ms | 1.24× |
+
+Script: the same, with `--only array` (and `--first_repeat 25` on 18 threads)
+
+## Entropy and mutual information
+
+**The data:** columns of 20,000,000 rows (5,000,000 in the last row), measured with the plain count every package offers. The
+measures themselves are explained on the [Comparison](comparison.md#information-theory) page. "MI" is mutual information; a 32 × 32
+table means two columns of 32 values each.
+
+| Measure, 20,000,000 rows, 18 threads | variate | NumPy | SciPy | scikit-learn | pandas | Polars |
+|---|---|---|---|---|---|---|
+| entropy H(X), 32 values, 20M rows | 4.04 ms | 4.66× | 4.68× | — | — | — |
+| mutual information I(X;Y), 32×32 values | 20.30 ms | 3.17× | — | 84.17× | — | — |
+| conditional entropy H(Y given X) | 19.57 ms | 2.33× | — | — | — | — |
+| mutual information, 1000×1000 values (sparse table) | 26.38 ms | 2.59× | — | 103.45× | — | — |
+| joint entropy H(X1..X4), 16 values each | 28.24 ms | 1.74× | — | — | 7.93× | 2.97× |
+| MI of a target with 50 columns, 5M rows | 255.32 ms | — | — | 8.77× | — | — |
+
+| Measure, 20,000,000 rows, 1 thread | variate | NumPy | SciPy | scikit-learn | pandas | Polars |
+|---|---|---|---|---|---|---|
+| entropy H(X), 32 values, 20M rows | 44.90 ms | **0.44×** | **0.45×** | — | — | — |
+| mutual information I(X;Y), 32×32 values | 102.50 ms | **0.67×** | — | 17.77× | — | — |
+| conditional entropy H(Y given X) | 95.09 ms | **0.51×** | — | — | — | — |
+| mutual information, 1000×1000 values (sparse table) | 90.31 ms | **0.81×** | — | 31.61× | — | — |
+| joint entropy H(X1..X4), 16 values each | 202.43 ms | **0.24×** | — | — | 1.13× | 1.97× |
+| MI of a target with 50 columns, 5M rows | 1.46 s | — | — | 11.19× | — | — |
+
+NumPy and SciPy here are a few lines of code that count with `np.bincount`. scikit-learn's mutual information is 9 to 100 times slower.
+
+Script: the same
+
+## Gradient-boosted trees
+
+**The data:** made-up, 1,000,000 rows of 100 random columns, of which 10 matter; whether a row is positive depends on those
+columns. 800,000 rows train each model with the same settings (200 trees, up to 31 leaves each, 255 bins); the other 200,000 test it.
+
+**How to read the table:** times are in seconds (s) or milliseconds (ms). **AUC** and **AP** score the predictions on the test rows,
+from 0 to 1, higher is better. They are equal here to the third decimal, so the four packages are compared at the same accuracy.
+
+| Library | Fit, 18 threads | Predict, 18 threads | Fit, 1 thread | Predict, 1 thread | Test AUC | Test AP |
+|---|---|---|---|---|---|---|
+| variate | 2.99 s | 37.76 ms | 22.70 s | 312.76 ms | 0.9165 | 0.7168 |
+| LightGBM | 2.82 s | 73.24 ms | 23.27 s | 803.87 ms | 0.9164 | 0.7170 |
+| XGBoost | 3.29 s | 21.62 ms | 24.94 s | 206.54 ms | 0.9166 | 0.7171 |
+| scikit-learn HGB | 3.77 s | 166.13 ms | 25.75 s | 2.30 s | 0.9164 | 0.7166 |
+
+LightGBM and XGBoost train within 10% of variate's time: LightGBM is fastest on 18 threads (6% less time than variate), variate on
+1 thread (3% less than LightGBM). XGBoost predicts 1.5 to 2 times faster than variate, LightGBM 2 to 2.6 times slower. scikit-learn's model is
+the slowest at both.
+
+Script: the same
+
+## Memory of whole operations
+
+**How it is measured:** each operation runs alone, in a fresh process, on a table of 20,000,000 rows read from a Parquet file.
+A cell is how much the process's memory rose **above what it held with the table already loaded**: the extra memory the operation needs.
+
+**Why two numbers.** variate can return a result that points into the input rather than copying it, for example the row order of a sort. Its memory
+is paid only when the columns are read. So a cell with two numbers gives the memory of the operation / and of the operation plus
+reading every result column into NumPy. The second number is the fair one. One number means both are the same.
+
+| Operation | variate | pandas | polars |
+|---|---|---|---|
+| read Parquet (3 columns) | 763 MB / 1,604 MB | 1,175 MB / 2,299 MB | 955 MB / 2,400 MB |
+| group by int key, sum | 366 MB | 375 MB | 735 MB |
+| group by string key, mean | 366 MB | 539 MB | 1,260 MB |
+| inner join on string key (× 1,000 rows) | 921 MB / 1,442 MB | 2,244 MB / 3,205 MB | 965 MB / 2,409 MB |
+| sort by a float column | 1,040 MB / 1,401 MB | 1,317 MB / 2,281 MB | 1,364 MB / 2,808 MB |
+| transform mean per group | 366 MB / 686 MB | 535 MB | 269 MB |
+
+variate uses the least memory on all but the per-group transform: there, once the result is read, it uses 686 MB, against 535 MB
+for pandas and 269 MB for Polars.
+
+**Training boosted trees** on a NumPy array of 800,000 × 100 numbers (640 MB), with the settings above:
+
+| | variate | LightGBM | XGBoost |
+|---|---|---|---|
+| peak rise during `fit` | 554 MB | 553 MB | 335 MB |
+
+variate reads the array where it is, without copying it.
+
+Script: `tests/python/profile_workload_memory_comparison.py`
+
+## Mixed and messy columns
+
+What each package does with a column that holds numbers, text, `None` and `NaN` at once is on the
+[Comparison](comparison.md#mixed-values-null-and-nan) page. This section shows what such columns cost.
+
+### Memory
+
+**How it is measured:** the extra memory one more column of 1,000,000 values takes, in bytes per value. Differences of about 1 byte
+are measurement noise. "pandas, best type" is pandas with the most compact type a careful user would choose (`int8`, `Int64`, `boolean`,
+`category`); a dash means there is none better.
+
+| Column | variate | pandas | pandas, best type | Polars |
+|---|---|---|---|---|
+| whole numbers 0 to 99 | 0.5 | 8.0 | 0.6 | 8.0 |
+| 64-bit IDs, 10% missing | 8.8 | 11.5 | 9.7 | 16.5 |
+| decimal numbers | 13.1 | 9.4 | — | 8.3 |
+| True / False, a third missing | 8.8 | 11.4 | 10.0 | 8.3 |
+| text, 100 distinct labels | 9.3 | 30.3 | 9.9 | 24.5 |
+| text, every value different | 89.1 | 31.2 | — | 24.3 |
+| numbers and text, 1,000 distinct | 56.3 | 39.8 | 12.5 | 42.8 |
+| numbers and text, every value different | 56.6 | 55.8 | — | 58.8 |
+
+- variate's decimal numbers take 13 bytes each where 8 would do, the most of the four.
+- variate picks a compact form by itself for small whole numbers and for repeated text, where pandas needs to be told.
+- For text that never repeats it uses about three times the memory of pandas or Polars.
+- A mixed column costs about the same everywhere, but variate does not take less for one with few distinct values, as pandas does
+  with `category`.
+
+### Speed
+
+**The data:** a column of 1,000,000 mixed values (whole numbers, decimals and text), on 18 threads. Polars cannot work on such a column,
+so it gets all values converted to text, after which `12` and `"12"` count as one value. Each cell gives the time, and in
+brackets the multiple of variate's time. pandas cannot sort it, because it will not compare text with numbers.
+
+With 1,000 distinct values:
+
+| Operation | variate | pandas | Polars (all values as text) |
+|---|---|---|---|
+| build the frame | 47.0 ms | 16.2 ms (0.34×) | 55.5 ms (1.18×) |
+| count distinct | 3.1 ms | 14.8 ms (4.78×) | 8.6 ms (2.78×) |
+| group by it, sum | 5.8 ms | 24.3 ms (4.19×) | 3.4 ms (0.58×) |
+| join on it | 18.3 ms | 26.0 ms (1.42×) | 3.1 ms (0.17×) |
+| filter by equality | 6.0 ms | 21.6 ms (3.60×) | 0.6 ms (0.10×) |
+| sort by it | 381.8 ms | raises TypeError | 15.9 ms (0.04×) |
+
+With every value different:
+
+| Operation | variate | pandas | Polars (all values as text) |
+|---|---|---|---|
+| build the frame | 46.8 ms | 8.4 ms (0.18×) | 60.3 ms (1.29×) |
+| count distinct | 3.5 ms | 51.4 ms (14.58×) | 8.1 ms (2.29×) |
+| group by it, sum | 19.1 ms | 55.6 ms (2.91×) | 8.0 ms (0.42×) |
+| join on it | 32.8 ms | 114.6 ms (3.49×) | 9.5 ms (0.29×) |
+| filter by equality | 6.1 ms | 20.5 ms (3.35×) | 0.6 ms (0.09×) |
+| sort by it | 430.4 ms | raises TypeError | 16.9 ms (0.04×) |
+
+variate counts distinct values fastest. pandas builds the table fastest. Polars, on its text copy, groups, joins, filters and sorts much faster.
+
+### From a raw table to predictions
+
+**The data:** 200,000 rows with a text column, a column mixing numbers and text, and a numeric column, 5% of values missing.
+Each pipeline goes from the raw Python lists to predictions on a test set. "Conversions by hand" counts the steps the user must
+write to turn columns into types the model accepts.
+
+| Pipeline | Raw lists to predictions | Test AUC | Conversions by hand |
+|---|---|---|---|
+| variate, histogram_mode="global" (the default) | 425 ms | 0.7314 | 0 |
+| variate, histogram_mode="local" | 18.0 s | 0.7320 | 0 |
+| pandas + LightGBM | 266 ms | 0.7323 | 2 |
+
+pandas with LightGBM is faster (266 ms against 425 ms) but needs two conversions written by hand; variate takes the columns as they are. variate's
+`histogram_mode="local"` is 40 times slower: keep the default.
+
+Script for this section: `tests/python/profile_mixed_type_comparison.py --rows 1000000`
+
+## Feature selection
+
+**The question:** which columns of a table should a model get? Each method chooses columns on earlier days of IEEE-CIS fraud data (the first 120,000
+rows, 52 columns). One LightGBM model is then trained on only those columns, and tested on later days.
+
+**How to read the table:** **AP** (average precision) scores how well the model ranks fraud above normal rows: 1 is perfect, and guessing scores about 0.02
+here. The range in brackets is how far AP could plausibly move with other test rows. The last column repeats the
+choice after the fraud label has been shuffled at random, so that no column can be useful: the right answer is 0 columns.
+SelectKBest, LightGBM importance and mRMR must be told how many columns to choose, and were given variate's number.
+
+| Method | Columns | Model's AP on later days (95% range) | Time to choose | Columns chosen when the label is random |
+|---|---|---|---|---|
+| variate `MaxMutualInformationSelector` | 25 | 0.370 (0.318-0.425) | 2.50 s | 0 |
+| Boruta | 47 | 0.370 (0.323-0.438) | 29.7 s | 0 |
+| SelectKBest (mutual information) | 25 | 0.343 (0.283-0.397) | 0.17 s | 25 |
+| LightGBM importance, top k | 25 | 0.362 (0.304-0.421) | 0.31 s | 25 |
+| mRMR | 25 | 0.234 (0.192-0.280) | 4.50 s | 25 |
+| all columns | 52 | 0.387 (0.323-0.445) | | |
+
+- No method beats using all 52 columns. The point of choosing is a smaller model at about the same score: variate's 25 columns and
+  Boruta's 47 both come within the range.
+- On the random label, variate and Boruta rightly choose nothing; the three methods told to choose 25 choose 25 anyway.
+- variate is about 12 times faster than Boruta here.
+
+**On made-up data** with a known answer (20,000 rows, 20 tries each): with 3 useful columns among 20 noise columns, variate found all
+3 every time in 94 ms, with 0.1 noise columns per try; Boruta did the same in 10.4 s. When two columns matter only in combination
+(the label is 1 when they differ), variate, Boruta and LightGBM's importance found both in every try; mRMR and SelectKBest found a tenth of them.
+
+Script: `tests/python/profile_feature_selection_comparison.py`
+
+## Nested event logs
+
+**The data:** 1,000,000 events like `{"user": "u7", "type": "buy", "items": [{"sku": "A1", "price": 9.5, "qty": 2}]}`, as Python
+dictionaries; some prices are text. The task: each user's total spend and number of different products.
+
+**How to read the table:** "Lines" counts the code a user writes for that pipeline. Shorter times are better.
+
+| Pipeline | Time | Lines |
+|---|---|---|
+| variate, `DataFrame.from_records` | 395 ms | 6 |
+| pandas, `explode` | 679 ms | 5 |
+| Polars, `explode` | 1,895 ms | 4 |
+| a Python loop that flattens the events, then variate | 175 ms | 9 |
+| a Python loop that flattens the events, then Polars | 145 ms | 9 |
+
+variate's own loader is faster than pandas' and Polars'. A plain Python loop written for this one layout of data is faster than
+any package's general loader.
+
+Script: `tests/python/profile_event_log_comparison.py --rows 1000000`

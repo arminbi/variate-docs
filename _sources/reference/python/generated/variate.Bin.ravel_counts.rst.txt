@@ -1,0 +1,6 @@
+﻿variate.Bin.ravel\_counts
+=========================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.ravel_counts

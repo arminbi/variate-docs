@@ -1,0 +1,6 @@
+﻿variate.Var.popleft
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.popleft

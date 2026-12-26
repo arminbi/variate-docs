@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.predict
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.predict

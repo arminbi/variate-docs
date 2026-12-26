@@ -1,0 +1,44 @@
+User guide
+==========
+
+The guide explains the library by topic, from an overview down to module-level detail. The
+:doc:`Python API reference </reference/python/index>` lists every class and function.
+
+New to variate? Start with the :doc:`Quickstart </guide/python/quickstart>`, then pick an example.
+Used to pandas, Polars, NumPy or scikit-learn? :doc:`Coming from other packages
+</guide/python/migrating>` shows each familiar call in variate and what behaves differently.
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Getting started
+
+   /guide/python/quickstart
+   /guide/python/migrating
+   /guide/python/examples/interop
+   /guide/python/examples/arrays_and_values
+   /guide/python/examples/tables
+   /guide/python/examples/information_theory
+   /guide/python/examples/models
+   /guide/python/examples/end_to_end
+
+.. toctree::
+   :maxdepth: 1
+   :caption: How variate compares
+
+   /guide/python/comparison
+   /guide/python/benchmarks
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Python guide
+
+   /guide/python/overview
+   /guide/python/modules
+   /guide/python/limitations
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Python topics
+   :glob:
+
+   /guide/python/api/*

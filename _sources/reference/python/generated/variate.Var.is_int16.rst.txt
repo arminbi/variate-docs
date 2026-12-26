@@ -1,0 +1,6 @@
+﻿variate.Var.is\_int16
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_int16

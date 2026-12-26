@@ -1,0 +1,6 @@
+﻿variate.Objective.loss
+======================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Objective.loss

@@ -1,0 +1,6 @@
+﻿variate.Series.quantile
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.quantile

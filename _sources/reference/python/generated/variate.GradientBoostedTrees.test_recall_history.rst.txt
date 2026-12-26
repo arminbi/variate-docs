@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.test\_recall\_history
+==================================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: GradientBoostedTrees.test_recall_history

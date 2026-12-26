@@ -1,0 +1,6 @@
+﻿variate.PatternTree.has\_evidence
+=================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PatternTree.has_evidence

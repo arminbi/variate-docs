@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.is\_fitted
+=============================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: AutoregressiveBoostedTrees.is_fitted

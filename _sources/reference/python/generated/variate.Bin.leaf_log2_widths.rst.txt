@@ -1,0 +1,6 @@
+﻿variate.Bin.leaf\_log2\_widths
+==============================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.leaf_log2_widths

@@ -1,0 +1,6 @@
+﻿variate.Var.replace
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.replace

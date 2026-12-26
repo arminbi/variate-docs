@@ -1,0 +1,6 @@
+﻿variate.Bin.shape
+=================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Bin.shape

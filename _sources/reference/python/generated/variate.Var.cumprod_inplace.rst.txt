@@ -1,0 +1,6 @@
+﻿variate.Var.cumprod\_inplace
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.cumprod_inplace

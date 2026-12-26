@@ -1,0 +1,6 @@
+﻿variate.Loss.name
+=================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Loss.name

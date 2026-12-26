@@ -1,0 +1,6 @@
+﻿variate.Var.remove
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.remove

@@ -1,0 +1,6 @@
+﻿variate.GroupBy.count
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: GroupBy.count

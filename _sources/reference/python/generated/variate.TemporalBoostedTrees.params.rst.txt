@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.params
+===================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: TemporalBoostedTrees.params

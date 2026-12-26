@@ -1,0 +1,6 @@
+﻿variate.calibration\_gate
+=========================
+
+.. currentmodule:: variate
+
+.. autofunction:: calibration_gate

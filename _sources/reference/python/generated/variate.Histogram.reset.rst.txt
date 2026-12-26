@@ -1,0 +1,6 @@
+﻿variate.Histogram.reset
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.reset

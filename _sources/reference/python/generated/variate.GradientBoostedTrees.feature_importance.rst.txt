@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.feature\_importance
+================================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.feature_importance

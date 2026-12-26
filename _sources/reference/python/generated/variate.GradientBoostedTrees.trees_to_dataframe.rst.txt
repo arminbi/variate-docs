@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.trees\_to\_dataframe
+=================================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.trees_to_dataframe

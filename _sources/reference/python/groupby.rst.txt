@@ -1,0 +1,25 @@
+GroupBy
+=======
+
+.. currentmodule:: variate
+
+Grouping of an array's values by keys, with per-group aggregations. For a table,
+see `DataFrame.groupby`.
+
+.. autosummary::
+   :toctree: generated/
+
+   GroupBy
+
+Aggregations
+------------
+
+.. autosummary::
+   :toctree: generated/
+
+   GroupBy.count
+   GroupBy.sum
+   GroupBy.mean
+   GroupBy.median
+   GroupBy.variance
+   GroupBy.mode

@@ -1,0 +1,36 @@
+﻿variate.Periods
+===============
+
+.. currentmodule:: variate
+
+.. autoclass:: Periods
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~Periods.__init__
+      ~Periods.assign
+      ~Periods.to_dataframe
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~Periods.boundaries
+      ~Periods.code_length
+      ~Periods.counts
+      ~Periods.information
+      ~Periods.time_begin
+      ~Periods.time_end
+      ~Periods.times
+   
+   

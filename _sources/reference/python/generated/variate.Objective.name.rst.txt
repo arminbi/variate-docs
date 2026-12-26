@@ -1,0 +1,6 @@
+﻿variate.Objective.name
+======================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Objective.name

@@ -1,0 +1,32 @@
+﻿variate.SquaredLoss
+===================
+
+.. currentmodule:: variate
+
+.. autoclass:: SquaredLoss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~SquaredLoss.__init__
+      ~SquaredLoss.gradients
+      ~SquaredLoss.loss
+      ~SquaredLoss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~SquaredLoss.name
+      ~SquaredLoss.params
+   
+   

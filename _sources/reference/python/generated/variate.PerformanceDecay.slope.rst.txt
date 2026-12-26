@@ -1,0 +1,6 @@
+﻿variate.PerformanceDecay.slope
+==============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PerformanceDecay.slope

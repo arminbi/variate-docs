@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.depth
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: CascadeBoostedTrees.depth

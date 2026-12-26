@@ -1,0 +1,6 @@
+﻿variate.Series.cast
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.cast

@@ -1,0 +1,6 @@
+﻿variate.Periods.time\_begin
+===========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Periods.time_begin

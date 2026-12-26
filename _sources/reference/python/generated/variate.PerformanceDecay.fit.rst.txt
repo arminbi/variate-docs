@@ -1,0 +1,6 @@
+﻿variate.PerformanceDecay.fit
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: PerformanceDecay.fit

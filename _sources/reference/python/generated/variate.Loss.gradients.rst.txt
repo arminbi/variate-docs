@@ -1,0 +1,6 @@
+﻿variate.Loss.gradients
+======================
+
+.. currentmodule:: variate
+
+.. automethod:: Loss.gradients

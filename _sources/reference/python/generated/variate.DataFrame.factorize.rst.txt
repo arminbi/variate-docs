@@ -1,0 +1,6 @@
+﻿variate.DataFrame.factorize
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.factorize

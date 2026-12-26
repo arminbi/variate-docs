@@ -1,0 +1,6 @@
+﻿variate.FBetaObjective.schedule
+===============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: FBetaObjective.schedule

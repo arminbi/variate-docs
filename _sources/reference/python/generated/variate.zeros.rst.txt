@@ -1,0 +1,6 @@
+﻿variate.zeros
+=============
+
+.. currentmodule:: variate
+
+.. autofunction:: zeros

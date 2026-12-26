@@ -1,0 +1,6 @@
+﻿variate.Bin.tally\_chunk
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.tally_chunk

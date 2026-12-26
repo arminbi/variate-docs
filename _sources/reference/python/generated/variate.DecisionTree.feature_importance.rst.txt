@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.feature\_importance
+========================================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.feature_importance

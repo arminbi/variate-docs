@@ -1,0 +1,6 @@
+﻿variate.Entropy.measure
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Entropy.measure

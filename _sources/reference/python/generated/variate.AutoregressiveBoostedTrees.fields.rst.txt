@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.fields
+=========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: AutoregressiveBoostedTrees.fields

@@ -1,0 +1,6 @@
+﻿variate.roc\_auc\_score
+=======================
+
+.. currentmodule:: variate
+
+.. autofunction:: roc_auc_score

@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.depth
+==================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: RecordSimilarityTree.depth

@@ -1,0 +1,6 @@
+﻿variate.Var.less\_equal
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.less_equal

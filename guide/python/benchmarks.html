@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Benchmarks: variate and other packages &#8212; variate 0.5.1</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../_static/documentation_options.js?v=b9afe91b"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/benchmarks';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="variate (Python) — Overview" href="overview.html" />
+    <link rel="prev" title="Comparison: what variate does that other packages do not" href="comparison.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.5.1" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate 0.5.1</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="migrating.html">Coming from pandas, Polars, NumPy and scikit-learn</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">How variate compares</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="comparison.html">Comparison: what variate does that other packages do not</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Benchmarks: variate and other packages</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="limitations.html">Limitations and Notes</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="api/aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/autoregressive_gbm.html"><code class="docutils literal notranslate"><span class="pre">AutoregressiveBoostedTrees</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="api/tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Benchmarks: variate and other packages</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="benchmarks-variate-and-other-packages">
+<h1>Benchmarks: variate and other packages<a class="headerlink" href="#benchmarks-variate-and-other-packages" title="Link to this heading">#</a></h1>
+<p>This page compares <strong>how fast</strong> variate is, and <strong>how much memory</strong> it uses, against NumPy, SciPy, scikit-learn, pandas,
+Polars, LightGBM and XGBoost, on the same data and the same computer. What each package can do, and how good its answers are,
+is on the <a class="reference internal" href="comparison.html"><span class="std std-doc">Comparison</span></a> page.</p>
+<p>Measured 2026-12-22 on an Apple M5 Max (18 cores), with the package versions listed under
+<a class="reference internal" href="comparison.html#versions"><span class="std std-ref">Versions</span></a>. Speeds change with the computer and the data, so treat them as a guide; every section names the
+script in the source repository that measures it again.</p>
+<section id="how-to-read-the-speed-tables">
+<h2>How to read the speed tables<a class="headerlink" href="#how-to-read-the-speed-tables" title="Link to this heading">#</a></h2>
+<p><strong>variate’s column is a time; the others are multiples of it.</strong> 2.00× means the package took twice as long as
+variate; 0.50× means it took half as long. <strong>Bold marks every case where the other package was faster than variate.</strong>
+A dash means the package has no such function, or no such column type.</p>
+<p>Every case is measured twice: on all <strong>18 threads</strong> (processor cores working at once), and on <strong>1 thread</strong>. On one thread,
+variate cannot gain from using many cores, so those tables compare the work itself. NumPy and pandas use one thread for
+almost all of these cases either way, so on 18 threads part of variate’s lead is just the extra cores.</p>
+<p><strong>What is timed.</strong> Every package’s answer is checked to be equal to variate’s before timing. variate remembers facts about
+a column it has already read (for example its distinct values), so asking twice can be nearly instant. That would flatter
+it, so each call is timed on <strong>fresh data, built just before</strong>, for every package. Rows marked † cannot gain from repeating,
+and are the middle value of several calls on the same data.</p>
+</section>
+<section id="in-short">
+<h2>In short<a class="headerlink" href="#in-short" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>On 18 threads,</strong> variate is faster than pandas at every table operation here except reading CSV, and faster than Polars at most.
+Polars is faster at the join on whole numbers, at reading and writing files, and at grouping by its own Categorical type.
+NumPy is faster at summing a table down its columns.</p></li>
+<li><p><strong>On 1 thread,</strong> the picture is mixed. pandas is faster at the join on whole numbers, the sum by an integer key, and most per-group
+operations (shift, diff, fill, cumulative sum, transform). Polars is faster at building a table, sorting, reading and writing files,
+and ranks, medians and quantiles per group. NumPy is faster at counting entropies, and at <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">*</span> <span class="pre">b</span> <span class="pre">+</span> <span class="pre">c</span></code>.</p></li>
+<li><p><strong>Files are the weak point:</strong> Polars reads CSV about 2.3 times as fast, and writes Parquet about 4.6 times as fast.</p></li>
+<li><p><strong>Boosted trees train about as fast</strong> as LightGBM and XGBoost, with the same accuracy. XGBoost <strong>predicts</strong> faster (1.5 to 2 times); LightGBM predicts 2 to 2.6 times slower.
+Training takes 554 MB of memory beyond the data, against 553 MB for LightGBM and 335 MB for XGBoost.</p></li>
+<li><p><strong>Memory:</strong> table operations mostly use less memory than in pandas and Polars. The exception is a per-group transform, where both use less.</p></li>
+<li><p><strong>Text that never repeats</strong> takes about three times the memory in variate that it takes in pandas or Polars.</p></li>
+<li><p><strong>A column of mixed numbers and text</strong> works in variate as is, but costs as much memory as elsewhere, and Polars is faster once all
+of it is converted to text.</p></li>
+</ul>
+</section>
+<section id="tables">
+<h2>Tables<a class="headerlink" href="#tables" title="Link to this heading">#</a></h2>
+<p><strong>The data:</strong> a table of 20,000,000 rows with an integer key of 10,000 values, a text key of 1,000 values, and a column of decimal numbers.
+pandas “category” and Polars “Categorical” are each package’s special column type for repeated text: faster, but something you choose and convert to
+yourself. variate does this itself.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation, 20,000,000 rows, 18 threads</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>pandas, category</p></th>
+<th class="head"><p>Polars</p></th>
+<th class="head"><p>Polars, Categorical</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>build a DataFrame from NumPy int / float and a list of 20M strings †</p></td>
+<td><p>124.31 ms</p></td>
+<td><p>3.59×</p></td>
+<td><p>5.07×</p></td>
+<td><p>1.35×</p></td>
+<td><p>2.51×</p></td>
+</tr>
+<tr class="row-odd"><td><p>group by int key (10,000 groups), sum</p></td>
+<td><p>23.38 ms</p></td>
+<td><p>3.35×</p></td>
+<td><p>—</p></td>
+<td><p>1.50×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>group by string key (1,000 groups), mean</p></td>
+<td><p>23.53 ms</p></td>
+<td><p>9.05×</p></td>
+<td><p>3.98×</p></td>
+<td><p>2.50×</p></td>
+<td><p><strong>0.26×</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>value_counts of a string column</p></td>
+<td><p>5.31 ms</p></td>
+<td><p>27.84×</p></td>
+<td><p>4.12×</p></td>
+<td><p>29.59×</p></td>
+<td><p>9.97×</p></td>
+</tr>
+<tr class="row-even"><td><p>sort 20M rows by a float column †</p></td>
+<td><p>108.02 ms</p></td>
+<td><p>22.78×</p></td>
+<td><p>—</p></td>
+<td><p>1.60×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>inner join on int key (20M × 10,000 rows)</p></td>
+<td><p>47.86 ms</p></td>
+<td><p>1.18×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.93×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>filter rows by a mask (x &gt; 0) †</p></td>
+<td><p>6.56 ms</p></td>
+<td><p>9.24×</p></td>
+<td><p>—</p></td>
+<td><p>1.37×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>group by (int, string) keys (50 × 1,000), sum / mean / max</p></td>
+<td><p>71.34 ms</p></td>
+<td><p>6.00×</p></td>
+<td><p>—</p></td>
+<td><p>1.50×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>inner join on string key (20M × 1,000 rows)</p></td>
+<td><p>42.68 ms</p></td>
+<td><p>14.17×</p></td>
+<td><p>—</p></td>
+<td><p>1.44×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>read Parquet (3 columns) †</p></td>
+<td><p>19.69 ms</p></td>
+<td><p>2.54×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.89×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>read CSV (3 columns) †</p></td>
+<td><p>179.05 ms</p></td>
+<td><p><strong>0.69×</strong></p></td>
+<td><p>—</p></td>
+<td><p><strong>0.43×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>write Parquet (3 columns) †</p></td>
+<td><p>306.67 ms</p></td>
+<td><p>2.23×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.22×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>shift(1) per group (10,000 groups)</p></td>
+<td><p>32.28 ms</p></td>
+<td><p>2.12×</p></td>
+<td><p>—</p></td>
+<td><p>6.60×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>diff(1) per group (10,000 groups)</p></td>
+<td><p>34.85 ms</p></td>
+<td><p>2.07×</p></td>
+<td><p>—</p></td>
+<td><p>6.36×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>ffill (10% missing) per group (10,000 groups)</p></td>
+<td><p>33.29 ms</p></td>
+<td><p>1.95×</p></td>
+<td><p>—</p></td>
+<td><p>5.99×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>rank (average) per group (10,000 groups)</p></td>
+<td><p>85.48 ms</p></td>
+<td><p>218.59×</p></td>
+<td><p>—</p></td>
+<td><p>2.69×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>cumsum per group (10,000 groups)</p></td>
+<td><p>37.38 ms</p></td>
+<td><p>1.81×</p></td>
+<td><p>—</p></td>
+<td><p>5.08×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>transform mean per group (10,000 groups)</p></td>
+<td><p>22.38 ms</p></td>
+<td><p>4.10×</p></td>
+<td><p>—</p></td>
+<td><p>2.95×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>median per group (10,000 groups)</p></td>
+<td><p>28.57 ms</p></td>
+<td><p>8.98×</p></td>
+<td><p>—</p></td>
+<td><p>1.25×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>quantile(0.9) per group (10,000 groups)</p></td>
+<td><p>26.73 ms</p></td>
+<td><p>16.53×</p></td>
+<td><p>—</p></td>
+<td><p>1.31×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>nunique of a string column per group (10,000 groups)</p></td>
+<td><p>22.57 ms</p></td>
+<td><p>11.19×</p></td>
+<td><p>6.75×</p></td>
+<td><p>3.28×</p></td>
+<td><p>1.93×</p></td>
+</tr>
+<tr class="row-odd"><td><p>filter groups of &gt; 2000 rows (10,000 groups; a Python callable per group, Polars an expression)</p></td>
+<td><p>26.51 ms</p></td>
+<td><p>46.36×</p></td>
+<td><p>—</p></td>
+<td><p>2.17×</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation, 20,000,000 rows, 1 thread</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>pandas, category</p></th>
+<th class="head"><p>Polars</p></th>
+<th class="head"><p>Polars, Categorical</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>build a DataFrame from NumPy int / float and a list of 20M strings †</p></td>
+<td><p>204.77 ms</p></td>
+<td><p>2.17×</p></td>
+<td><p>3.10×</p></td>
+<td><p><strong>0.83×</strong></p></td>
+<td><p>1.56×</p></td>
+</tr>
+<tr class="row-odd"><td><p>group by int key (10,000 groups), sum</p></td>
+<td><p>106.74 ms</p></td>
+<td><p><strong>0.75×</strong></p></td>
+<td><p>—</p></td>
+<td><p>1.64×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>group by string key (1,000 groups), mean</p></td>
+<td><p>102.61 ms</p></td>
+<td><p>2.12×</p></td>
+<td><p><strong>0.91×</strong></p></td>
+<td><p>2.58×</p></td>
+<td><p><strong>0.84×</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>value_counts of a string column</p></td>
+<td><p>24.33 ms</p></td>
+<td><p>6.18×</p></td>
+<td><p><strong>0.94×</strong></p></td>
+<td><p>7.05×</p></td>
+<td><p>2.33×</p></td>
+</tr>
+<tr class="row-even"><td><p>sort 20M rows by a float column †</p></td>
+<td><p>1.23 s</p></td>
+<td><p>2.13×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.59×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>inner join on int key (20M × 10,000 rows)</p></td>
+<td><p>128.60 ms</p></td>
+<td><p><strong>0.45×</strong></p></td>
+<td><p>—</p></td>
+<td><p>1.19×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>filter rows by a mask (x &gt; 0) †</p></td>
+<td><p>24.54 ms</p></td>
+<td><p>2.46×</p></td>
+<td><p>—</p></td>
+<td><p>1.17×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>group by (int, string) keys (50 × 1,000), sum / mean / max</p></td>
+<td><p>324.83 ms</p></td>
+<td><p>1.32×</p></td>
+<td><p>—</p></td>
+<td><p>1.87×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>inner join on string key (20M × 1,000 rows)</p></td>
+<td><p>83.18 ms</p></td>
+<td><p>7.38×</p></td>
+<td><p>—</p></td>
+<td><p>3.03×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>read Parquet (3 columns) †</p></td>
+<td><p>188.97 ms</p></td>
+<td><p>1.51×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.90×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>read CSV (3 columns) †</p></td>
+<td><p>1.71 s</p></td>
+<td><p><strong>0.07×</strong></p></td>
+<td><p>—</p></td>
+<td><p><strong>0.34×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>write Parquet (3 columns) †</p></td>
+<td><p>578.47 ms</p></td>
+<td><p>1.23×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.64×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>shift(1) per group (10,000 groups)</p></td>
+<td><p>147.49 ms</p></td>
+<td><p><strong>0.46×</strong></p></td>
+<td><p>—</p></td>
+<td><p>1.94×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>diff(1) per group (10,000 groups)</p></td>
+<td><p>158.68 ms</p></td>
+<td><p><strong>0.45×</strong></p></td>
+<td><p>—</p></td>
+<td><p>1.86×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>ffill (10% missing) per group (10,000 groups)</p></td>
+<td><p>148.61 ms</p></td>
+<td><p><strong>0.43×</strong></p></td>
+<td><p>—</p></td>
+<td><p>2.07×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>rank (average) per group (10,000 groups)</p></td>
+<td><p>849.40 ms</p></td>
+<td><p>17.82×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.61×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>cumsum per group (10,000 groups)</p></td>
+<td><p>186.51 ms</p></td>
+<td><p><strong>0.36×</strong></p></td>
+<td><p>—</p></td>
+<td><p>1.72×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>transform mean per group (10,000 groups)</p></td>
+<td><p>107.00 ms</p></td>
+<td><p><strong>0.83×</strong></p></td>
+<td><p>—</p></td>
+<td><p>2.41×</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>median per group (10,000 groups)</p></td>
+<td><p>228.55 ms</p></td>
+<td><p>1.06×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.66×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>quantile(0.9) per group (10,000 groups)</p></td>
+<td><p>202.60 ms</p></td>
+<td><p>2.05×</p></td>
+<td><p>—</p></td>
+<td><p><strong>0.73×</strong></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>nunique of a string column per group (10,000 groups)</p></td>
+<td><p>149.41 ms</p></td>
+<td><p>1.55×</p></td>
+<td><p><strong>0.89×</strong></p></td>
+<td><p>4.09×</p></td>
+<td><p>1.72×</p></td>
+</tr>
+<tr class="row-odd"><td><p>filter groups of &gt; 2000 rows (10,000 groups; a Python callable per group, Polars an expression)</p></td>
+<td><p>82.43 ms</p></td>
+<td><p>13.96×</p></td>
+<td><p>—</p></td>
+<td><p>2.19×</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>pandas’ CSV reader uses several cores even when asked for one, so its 1-thread number is not a fair comparison.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_library_comparison.py</span> <span class="pre">--size</span> <span class="pre">large</span></code>, once with <code class="docutils literal notranslate"><span class="pre">--threads</span> <span class="pre">18</span></code> and once with <code class="docutils literal notranslate"><span class="pre">--threads</span> <span class="pre">1</span></code></p>
+</section>
+<section id="arrays">
+<h2>Arrays<a class="headerlink" href="#arrays" title="Link to this heading">#</a></h2>
+<p><strong>The data:</strong> 20,000,000 decimal numbers (the last two rows: a 400,000 × 50 table). The same operations as NumPy’s.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation, 18 threads</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>NumPy</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>sum, 20M float64 †</p></td>
+<td><p>0.55 ms</p></td>
+<td><p>4.01×</p></td>
+</tr>
+<tr class="row-odd"><td><p>mean, 20M float64 †</p></td>
+<td><p>0.56 ms</p></td>
+<td><p>3.96×</p></td>
+</tr>
+<tr class="row-even"><td><p>std (ddof=0), 20M float64 †</p></td>
+<td><p>0.58 ms</p></td>
+<td><p>16.37×</p></td>
+</tr>
+<tr class="row-odd"><td><p>a * b + c, 20M float64 †</p></td>
+<td><p>4.04 ms</p></td>
+<td><p>1.92×</p></td>
+</tr>
+<tr class="row-even"><td><p>sort, 20M float64 †</p></td>
+<td><p>49.64 ms</p></td>
+<td><p>12.14×</p></td>
+</tr>
+<tr class="row-odd"><td><p>argsort, 20M float64 †</p></td>
+<td><p>128.69 ms</p></td>
+<td><p>15.55×</p></td>
+</tr>
+<tr class="row-even"><td><p>cumsum, 20M float64 †</p></td>
+<td><p>14.61 ms</p></td>
+<td><p>2.70×</p></td>
+</tr>
+<tr class="row-odd"><td><p>median, 20M float64 †</p></td>
+<td><p>122.30 ms</p></td>
+<td><p>1.07×</p></td>
+</tr>
+<tr class="row-even"><td><p>quantile(0.9), 20M float64 †</p></td>
+<td><p>61.12 ms</p></td>
+<td><p>1.19×</p></td>
+</tr>
+<tr class="row-odd"><td><p>unique, 20M int64 with 1,000 distinct</p></td>
+<td><p>0.59 ms</p></td>
+<td><p>175.61×</p></td>
+</tr>
+<tr class="row-even"><td><p>sum along axis 0, 400,000 × 50 float64 †</p></td>
+<td><p>7.34 ms</p></td>
+<td><p><strong>0.63×</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>mean along axis 1, 400,000 × 50 float64 †</p></td>
+<td><p>1.75 ms</p></td>
+<td><p>2.42×</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation, 1 thread</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>NumPy</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>sum, 20M float64 †</p></td>
+<td><p>1.85 ms</p></td>
+<td><p>1.23×</p></td>
+</tr>
+<tr class="row-odd"><td><p>mean, 20M float64 †</p></td>
+<td><p>1.84 ms</p></td>
+<td><p>1.25×</p></td>
+</tr>
+<tr class="row-even"><td><p>std (ddof=0), 20M float64 †</p></td>
+<td><p>4.15 ms</p></td>
+<td><p>2.31×</p></td>
+</tr>
+<tr class="row-odd"><td><p>a * b + c, 20M float64 †</p></td>
+<td><p>9.17 ms</p></td>
+<td><p><strong>0.86×</strong></p></td>
+</tr>
+<tr class="row-even"><td><p>sort, 20M float64 †</p></td>
+<td><p>368.63 ms</p></td>
+<td><p>1.68×</p></td>
+</tr>
+<tr class="row-odd"><td><p>argsort, 20M float64 †</p></td>
+<td><p>1.14 s</p></td>
+<td><p>1.85×</p></td>
+</tr>
+<tr class="row-even"><td><p>cumsum, 20M float64 †</p></td>
+<td><p>17.84 ms</p></td>
+<td><p>2.18×</p></td>
+</tr>
+<tr class="row-odd"><td><p>median, 20M float64 †</p></td>
+<td><p>124.79 ms</p></td>
+<td><p>1.10×</p></td>
+</tr>
+<tr class="row-even"><td><p>quantile(0.9), 20M float64 †</p></td>
+<td><p>63.58 ms</p></td>
+<td><p>1.20×</p></td>
+</tr>
+<tr class="row-odd"><td><p>unique, 20M int64 with 1,000 distinct</p></td>
+<td><p>5.96 ms</p></td>
+<td><p>17.80×</p></td>
+</tr>
+<tr class="row-even"><td><p>sum along axis 0, 400,000 × 50 float64 †</p></td>
+<td><p>2.54 ms</p></td>
+<td><p>1.84×</p></td>
+</tr>
+<tr class="row-odd"><td><p>mean along axis 1, 400,000 × 50 float64 †</p></td>
+<td><p>3.40 ms</p></td>
+<td><p>1.24×</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Script: the same, with <code class="docutils literal notranslate"><span class="pre">--only</span> <span class="pre">array</span></code> (and <code class="docutils literal notranslate"><span class="pre">--first_repeat</span> <span class="pre">25</span></code> on 18 threads)</p>
+</section>
+<section id="entropy-and-mutual-information">
+<h2>Entropy and mutual information<a class="headerlink" href="#entropy-and-mutual-information" title="Link to this heading">#</a></h2>
+<p><strong>The data:</strong> columns of 20,000,000 rows (5,000,000 in the last row), measured with the plain count every package offers. The
+measures themselves are explained on the <a class="reference internal" href="comparison.html#information-theory"><span class="std std-ref">Comparison</span></a> page. “MI” is mutual information; a 32 × 32
+table means two columns of 32 values each.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Measure, 20,000,000 rows, 18 threads</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>NumPy</p></th>
+<th class="head"><p>SciPy</p></th>
+<th class="head"><p>scikit-learn</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>Polars</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>entropy H(X), 32 values, 20M rows</p></td>
+<td><p>4.04 ms</p></td>
+<td><p>4.66×</p></td>
+<td><p>4.68×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>mutual information I(X;Y), 32×32 values</p></td>
+<td><p>20.30 ms</p></td>
+<td><p>3.17×</p></td>
+<td><p>—</p></td>
+<td><p>84.17×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>conditional entropy H(Y given X)</p></td>
+<td><p>19.57 ms</p></td>
+<td><p>2.33×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>mutual information, 1000×1000 values (sparse table)</p></td>
+<td><p>26.38 ms</p></td>
+<td><p>2.59×</p></td>
+<td><p>—</p></td>
+<td><p>103.45×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>joint entropy H(X1..X4), 16 values each</p></td>
+<td><p>28.24 ms</p></td>
+<td><p>1.74×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>7.93×</p></td>
+<td><p>2.97×</p></td>
+</tr>
+<tr class="row-odd"><td><p>MI of a target with 50 columns, 5M rows</p></td>
+<td><p>255.32 ms</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>8.77×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Measure, 20,000,000 rows, 1 thread</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>NumPy</p></th>
+<th class="head"><p>SciPy</p></th>
+<th class="head"><p>scikit-learn</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>Polars</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>entropy H(X), 32 values, 20M rows</p></td>
+<td><p>44.90 ms</p></td>
+<td><p><strong>0.44×</strong></p></td>
+<td><p><strong>0.45×</strong></p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>mutual information I(X;Y), 32×32 values</p></td>
+<td><p>102.50 ms</p></td>
+<td><p><strong>0.67×</strong></p></td>
+<td><p>—</p></td>
+<td><p>17.77×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>conditional entropy H(Y given X)</p></td>
+<td><p>95.09 ms</p></td>
+<td><p><strong>0.51×</strong></p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p>mutual information, 1000×1000 values (sparse table)</p></td>
+<td><p>90.31 ms</p></td>
+<td><p><strong>0.81×</strong></p></td>
+<td><p>—</p></td>
+<td><p>31.61×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p>joint entropy H(X1..X4), 16 values each</p></td>
+<td><p>202.43 ms</p></td>
+<td><p><strong>0.24×</strong></p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>1.13×</p></td>
+<td><p>1.97×</p></td>
+</tr>
+<tr class="row-odd"><td><p>MI of a target with 50 columns, 5M rows</p></td>
+<td><p>1.46 s</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+<td><p>11.19×</p></td>
+<td><p>—</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>NumPy and SciPy here are a few lines of code that count with <code class="docutils literal notranslate"><span class="pre">np.bincount</span></code>. scikit-learn’s mutual information is 9 to 100 times slower.</p>
+<p>Script: the same</p>
+</section>
+<section id="gradient-boosted-trees">
+<h2>Gradient-boosted trees<a class="headerlink" href="#gradient-boosted-trees" title="Link to this heading">#</a></h2>
+<p><strong>The data:</strong> made-up, 1,000,000 rows of 100 random columns, of which 10 matter; whether a row is positive depends on those
+columns. 800,000 rows train each model with the same settings (200 trees, up to 31 leaves each, 255 bins); the other 200,000 test it.</p>
+<p><strong>How to read the table:</strong> times are in seconds (s) or milliseconds (ms). <strong>AUC</strong> and <strong>AP</strong> score the predictions on the test rows,
+from 0 to 1, higher is better. They are equal here to the third decimal, so the four packages are compared at the same accuracy.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Library</p></th>
+<th class="head"><p>Fit, 18 threads</p></th>
+<th class="head"><p>Predict, 18 threads</p></th>
+<th class="head"><p>Fit, 1 thread</p></th>
+<th class="head"><p>Predict, 1 thread</p></th>
+<th class="head"><p>Test AUC</p></th>
+<th class="head"><p>Test AP</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate</p></td>
+<td><p>2.99 s</p></td>
+<td><p>37.76 ms</p></td>
+<td><p>22.70 s</p></td>
+<td><p>312.76 ms</p></td>
+<td><p>0.9165</p></td>
+<td><p>0.7168</p></td>
+</tr>
+<tr class="row-odd"><td><p>LightGBM</p></td>
+<td><p>2.82 s</p></td>
+<td><p>73.24 ms</p></td>
+<td><p>23.27 s</p></td>
+<td><p>803.87 ms</p></td>
+<td><p>0.9164</p></td>
+<td><p>0.7170</p></td>
+</tr>
+<tr class="row-even"><td><p>XGBoost</p></td>
+<td><p>3.29 s</p></td>
+<td><p>21.62 ms</p></td>
+<td><p>24.94 s</p></td>
+<td><p>206.54 ms</p></td>
+<td><p>0.9166</p></td>
+<td><p>0.7171</p></td>
+</tr>
+<tr class="row-odd"><td><p>scikit-learn HGB</p></td>
+<td><p>3.77 s</p></td>
+<td><p>166.13 ms</p></td>
+<td><p>25.75 s</p></td>
+<td><p>2.30 s</p></td>
+<td><p>0.9164</p></td>
+<td><p>0.7166</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>LightGBM and XGBoost train within 10% of variate’s time: LightGBM is fastest on 18 threads (6% less time than variate), variate on
+1 thread (3% less than LightGBM). XGBoost predicts 1.5 to 2 times faster than variate, LightGBM 2 to 2.6 times slower. scikit-learn’s model is
+the slowest at both.</p>
+<p>Script: the same</p>
+</section>
+<section id="memory-of-whole-operations">
+<h2>Memory of whole operations<a class="headerlink" href="#memory-of-whole-operations" title="Link to this heading">#</a></h2>
+<p><strong>How it is measured:</strong> each operation runs alone, in a fresh process, on a table of 20,000,000 rows read from a Parquet file.
+A cell is how much the process’s memory rose <strong>above what it held with the table already loaded</strong>: the extra memory the operation needs.</p>
+<p><strong>Why two numbers.</strong> variate can return a result that points into the input rather than copying it, for example the row order of a sort. Its memory
+is paid only when the columns are read. So a cell with two numbers gives the memory of the operation / and of the operation plus
+reading every result column into NumPy. The second number is the fair one. One number means both are the same.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>polars</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>read Parquet (3 columns)</p></td>
+<td><p>763 MB / 1,604 MB</p></td>
+<td><p>1,175 MB / 2,299 MB</p></td>
+<td><p>955 MB / 2,400 MB</p></td>
+</tr>
+<tr class="row-odd"><td><p>group by int key, sum</p></td>
+<td><p>366 MB</p></td>
+<td><p>375 MB</p></td>
+<td><p>735 MB</p></td>
+</tr>
+<tr class="row-even"><td><p>group by string key, mean</p></td>
+<td><p>366 MB</p></td>
+<td><p>539 MB</p></td>
+<td><p>1,260 MB</p></td>
+</tr>
+<tr class="row-odd"><td><p>inner join on string key (× 1,000 rows)</p></td>
+<td><p>921 MB / 1,442 MB</p></td>
+<td><p>2,244 MB / 3,205 MB</p></td>
+<td><p>965 MB / 2,409 MB</p></td>
+</tr>
+<tr class="row-even"><td><p>sort by a float column</p></td>
+<td><p>1,040 MB / 1,401 MB</p></td>
+<td><p>1,317 MB / 2,281 MB</p></td>
+<td><p>1,364 MB / 2,808 MB</p></td>
+</tr>
+<tr class="row-odd"><td><p>transform mean per group</p></td>
+<td><p>366 MB / 686 MB</p></td>
+<td><p>535 MB</p></td>
+<td><p>269 MB</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>variate uses the least memory on all but the per-group transform: there, once the result is read, it uses 686 MB, against 535 MB
+for pandas and 269 MB for Polars.</p>
+<p><strong>Training boosted trees</strong> on a NumPy array of 800,000 × 100 numbers (640 MB), with the settings above:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>LightGBM</p></th>
+<th class="head"><p>XGBoost</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>peak rise during <code class="docutils literal notranslate"><span class="pre">fit</span></code></p></td>
+<td><p>554 MB</p></td>
+<td><p>553 MB</p></td>
+<td><p>335 MB</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>variate reads the array where it is, without copying it.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_workload_memory_comparison.py</span></code></p>
+</section>
+<section id="mixed-and-messy-columns">
+<h2>Mixed and messy columns<a class="headerlink" href="#mixed-and-messy-columns" title="Link to this heading">#</a></h2>
+<p>What each package does with a column that holds numbers, text, <code class="docutils literal notranslate"><span class="pre">None</span></code> and <code class="docutils literal notranslate"><span class="pre">NaN</span></code> at once is on the
+<a class="reference internal" href="comparison.html#mixed-values-null-and-nan"><span class="std std-ref">Comparison</span></a> page. This section shows what such columns cost.</p>
+<section id="memory">
+<h3>Memory<a class="headerlink" href="#memory" title="Link to this heading">#</a></h3>
+<p><strong>How it is measured:</strong> the extra memory one more column of 1,000,000 values takes, in bytes per value. Differences of about 1 byte
+are measurement noise. “pandas, best type” is pandas with the most compact type a careful user would choose (<code class="docutils literal notranslate"><span class="pre">int8</span></code>, <code class="docutils literal notranslate"><span class="pre">Int64</span></code>, <code class="docutils literal notranslate"><span class="pre">boolean</span></code>,
+<code class="docutils literal notranslate"><span class="pre">category</span></code>); a dash means there is none better.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Column</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>pandas, best type</p></th>
+<th class="head"><p>Polars</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>whole numbers 0 to 99</p></td>
+<td><p>0.5</p></td>
+<td><p>8.0</p></td>
+<td><p>0.6</p></td>
+<td><p>8.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>64-bit IDs, 10% missing</p></td>
+<td><p>8.8</p></td>
+<td><p>11.5</p></td>
+<td><p>9.7</p></td>
+<td><p>16.5</p></td>
+</tr>
+<tr class="row-even"><td><p>decimal numbers</p></td>
+<td><p>13.1</p></td>
+<td><p>9.4</p></td>
+<td><p>—</p></td>
+<td><p>8.3</p></td>
+</tr>
+<tr class="row-odd"><td><p>True / False, a third missing</p></td>
+<td><p>8.8</p></td>
+<td><p>11.4</p></td>
+<td><p>10.0</p></td>
+<td><p>8.3</p></td>
+</tr>
+<tr class="row-even"><td><p>text, 100 distinct labels</p></td>
+<td><p>9.3</p></td>
+<td><p>30.3</p></td>
+<td><p>9.9</p></td>
+<td><p>24.5</p></td>
+</tr>
+<tr class="row-odd"><td><p>text, every value different</p></td>
+<td><p>89.1</p></td>
+<td><p>31.2</p></td>
+<td><p>—</p></td>
+<td><p>24.3</p></td>
+</tr>
+<tr class="row-even"><td><p>numbers and text, 1,000 distinct</p></td>
+<td><p>56.3</p></td>
+<td><p>39.8</p></td>
+<td><p>12.5</p></td>
+<td><p>42.8</p></td>
+</tr>
+<tr class="row-odd"><td><p>numbers and text, every value different</p></td>
+<td><p>56.6</p></td>
+<td><p>55.8</p></td>
+<td><p>—</p></td>
+<td><p>58.8</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p>variate’s decimal numbers take 13 bytes each where 8 would do, the most of the four.</p></li>
+<li><p>variate picks a compact form by itself for small whole numbers and for repeated text, where pandas needs to be told.</p></li>
+<li><p>For text that never repeats it uses about three times the memory of pandas or Polars.</p></li>
+<li><p>A mixed column costs about the same everywhere, but variate does not take less for one with few distinct values, as pandas does
+with <code class="docutils literal notranslate"><span class="pre">category</span></code>.</p></li>
+</ul>
+</section>
+<section id="speed">
+<h3>Speed<a class="headerlink" href="#speed" title="Link to this heading">#</a></h3>
+<p><strong>The data:</strong> a column of 1,000,000 mixed values (whole numbers, decimals and text), on 18 threads. Polars cannot work on such a column,
+so it gets all values converted to text, after which <code class="docutils literal notranslate"><span class="pre">12</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;12&quot;</span></code> count as one value. Each cell gives the time, and in
+brackets the multiple of variate’s time. pandas cannot sort it, because it will not compare text with numbers.</p>
+<p>With 1,000 distinct values:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>Polars (all values as text)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>build the frame</p></td>
+<td><p>47.0 ms</p></td>
+<td><p>16.2 ms (0.34×)</p></td>
+<td><p>55.5 ms (1.18×)</p></td>
+</tr>
+<tr class="row-odd"><td><p>count distinct</p></td>
+<td><p>3.1 ms</p></td>
+<td><p>14.8 ms (4.78×)</p></td>
+<td><p>8.6 ms (2.78×)</p></td>
+</tr>
+<tr class="row-even"><td><p>group by it, sum</p></td>
+<td><p>5.8 ms</p></td>
+<td><p>24.3 ms (4.19×)</p></td>
+<td><p>3.4 ms (0.58×)</p></td>
+</tr>
+<tr class="row-odd"><td><p>join on it</p></td>
+<td><p>18.3 ms</p></td>
+<td><p>26.0 ms (1.42×)</p></td>
+<td><p>3.1 ms (0.17×)</p></td>
+</tr>
+<tr class="row-even"><td><p>filter by equality</p></td>
+<td><p>6.0 ms</p></td>
+<td><p>21.6 ms (3.60×)</p></td>
+<td><p>0.6 ms (0.10×)</p></td>
+</tr>
+<tr class="row-odd"><td><p>sort by it</p></td>
+<td><p>381.8 ms</p></td>
+<td><p>raises TypeError</p></td>
+<td><p>15.9 ms (0.04×)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With every value different:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
+<th class="head"><p>variate</p></th>
+<th class="head"><p>pandas</p></th>
+<th class="head"><p>Polars (all values as text)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>build the frame</p></td>
+<td><p>46.8 ms</p></td>
+<td><p>8.4 ms (0.18×)</p></td>
+<td><p>60.3 ms (1.29×)</p></td>
+</tr>
+<tr class="row-odd"><td><p>count distinct</p></td>
+<td><p>3.5 ms</p></td>
+<td><p>51.4 ms (14.58×)</p></td>
+<td><p>8.1 ms (2.29×)</p></td>
+</tr>
+<tr class="row-even"><td><p>group by it, sum</p></td>
+<td><p>19.1 ms</p></td>
+<td><p>55.6 ms (2.91×)</p></td>
+<td><p>8.0 ms (0.42×)</p></td>
+</tr>
+<tr class="row-odd"><td><p>join on it</p></td>
+<td><p>32.8 ms</p></td>
+<td><p>114.6 ms (3.49×)</p></td>
+<td><p>9.5 ms (0.29×)</p></td>
+</tr>
+<tr class="row-even"><td><p>filter by equality</p></td>
+<td><p>6.1 ms</p></td>
+<td><p>20.5 ms (3.35×)</p></td>
+<td><p>0.6 ms (0.09×)</p></td>
+</tr>
+<tr class="row-odd"><td><p>sort by it</p></td>
+<td><p>430.4 ms</p></td>
+<td><p>raises TypeError</p></td>
+<td><p>16.9 ms (0.04×)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>variate counts distinct values fastest. pandas builds the table fastest. Polars, on its text copy, groups, joins, filters and sorts much faster.</p>
+</section>
+<section id="from-a-raw-table-to-predictions">
+<h3>From a raw table to predictions<a class="headerlink" href="#from-a-raw-table-to-predictions" title="Link to this heading">#</a></h3>
+<p><strong>The data:</strong> 200,000 rows with a text column, a column mixing numbers and text, and a numeric column, 5% of values missing.
+Each pipeline goes from the raw Python lists to predictions on a test set. “Conversions by hand” counts the steps the user must
+write to turn columns into types the model accepts.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Pipeline</p></th>
+<th class="head"><p>Raw lists to predictions</p></th>
+<th class="head"><p>Test AUC</p></th>
+<th class="head"><p>Conversions by hand</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate, histogram_mode=”global” (the default)</p></td>
+<td><p>425 ms</p></td>
+<td><p>0.7314</p></td>
+<td><p>0</p></td>
+</tr>
+<tr class="row-odd"><td><p>variate, histogram_mode=”local”</p></td>
+<td><p>18.0 s</p></td>
+<td><p>0.7320</p></td>
+<td><p>0</p></td>
+</tr>
+<tr class="row-even"><td><p>pandas + LightGBM</p></td>
+<td><p>266 ms</p></td>
+<td><p>0.7323</p></td>
+<td><p>2</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>pandas with LightGBM is faster (266 ms against 425 ms) but needs two conversions written by hand; variate takes the columns as they are. variate’s
+<code class="docutils literal notranslate"><span class="pre">histogram_mode=&quot;local&quot;</span></code> is 40 times slower: keep the default.</p>
+<p>Script for this section: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_mixed_type_comparison.py</span> <span class="pre">--rows</span> <span class="pre">1000000</span></code></p>
+</section>
+</section>
+<section id="feature-selection">
+<h2>Feature selection<a class="headerlink" href="#feature-selection" title="Link to this heading">#</a></h2>
+<p><strong>The question:</strong> which columns of a table should a model get? Each method chooses columns on earlier days of IEEE-CIS fraud data (the first 120,000
+rows, 52 columns). One LightGBM model is then trained on only those columns, and tested on later days.</p>
+<p><strong>How to read the table:</strong> <strong>AP</strong> (average precision) scores how well the model ranks fraud above normal rows: 1 is perfect, and guessing scores about 0.02
+here. The range in brackets is how far AP could plausibly move with other test rows. The last column repeats the
+choice after the fraud label has been shuffled at random, so that no column can be useful: the right answer is 0 columns.
+SelectKBest, LightGBM importance and mRMR must be told how many columns to choose, and were given variate’s number.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>Columns</p></th>
+<th class="head"><p>Model’s AP on later days (95% range)</p></th>
+<th class="head"><p>Time to choose</p></th>
+<th class="head"><p>Columns chosen when the label is random</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate <code class="docutils literal notranslate"><span class="pre">MaxMutualInformationSelector</span></code></p></td>
+<td><p>25</p></td>
+<td><p>0.370 (0.318-0.425)</p></td>
+<td><p>2.50 s</p></td>
+<td><p>0</p></td>
+</tr>
+<tr class="row-odd"><td><p>Boruta</p></td>
+<td><p>47</p></td>
+<td><p>0.370 (0.323-0.438)</p></td>
+<td><p>29.7 s</p></td>
+<td><p>0</p></td>
+</tr>
+<tr class="row-even"><td><p>SelectKBest (mutual information)</p></td>
+<td><p>25</p></td>
+<td><p>0.343 (0.283-0.397)</p></td>
+<td><p>0.17 s</p></td>
+<td><p>25</p></td>
+</tr>
+<tr class="row-odd"><td><p>LightGBM importance, top k</p></td>
+<td><p>25</p></td>
+<td><p>0.362 (0.304-0.421)</p></td>
+<td><p>0.31 s</p></td>
+<td><p>25</p></td>
+</tr>
+<tr class="row-even"><td><p>mRMR</p></td>
+<td><p>25</p></td>
+<td><p>0.234 (0.192-0.280)</p></td>
+<td><p>4.50 s</p></td>
+<td><p>25</p></td>
+</tr>
+<tr class="row-odd"><td><p>all columns</p></td>
+<td><p>52</p></td>
+<td><p>0.387 (0.323-0.445)</p></td>
+<td><p></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p>No method beats using all 52 columns. The point of choosing is a smaller model at about the same score: variate’s 25 columns and
+Boruta’s 47 both come within the range.</p></li>
+<li><p>On the random label, variate and Boruta rightly choose nothing; the three methods told to choose 25 choose 25 anyway.</p></li>
+<li><p>variate is about 12 times faster than Boruta here.</p></li>
+</ul>
+<p><strong>On made-up data</strong> with a known answer (20,000 rows, 20 tries each): with 3 useful columns among 20 noise columns, variate found all
+3 every time in 94 ms, with 0.1 noise columns per try; Boruta did the same in 10.4 s. When two columns matter only in combination
+(the label is 1 when they differ), variate, Boruta and LightGBM’s importance found both in every try; mRMR and SelectKBest found a tenth of them.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_feature_selection_comparison.py</span></code></p>
+</section>
+<section id="nested-event-logs">
+<h2>Nested event logs<a class="headerlink" href="#nested-event-logs" title="Link to this heading">#</a></h2>
+<p><strong>The data:</strong> 1,000,000 events like <code class="docutils literal notranslate"><span class="pre">{&quot;user&quot;:</span> <span class="pre">&quot;u7&quot;,</span> <span class="pre">&quot;type&quot;:</span> <span class="pre">&quot;buy&quot;,</span> <span class="pre">&quot;items&quot;:</span> <span class="pre">[{&quot;sku&quot;:</span> <span class="pre">&quot;A1&quot;,</span> <span class="pre">&quot;price&quot;:</span> <span class="pre">9.5,</span> <span class="pre">&quot;qty&quot;:</span> <span class="pre">2}]}</span></code>, as Python
+dictionaries; some prices are text. The task: each user’s total spend and number of different products.</p>
+<p><strong>How to read the table:</strong> “Lines” counts the code a user writes for that pipeline. Shorter times are better.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Pipeline</p></th>
+<th class="head"><p>Time</p></th>
+<th class="head"><p>Lines</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>variate, <code class="docutils literal notranslate"><span class="pre">DataFrame.from_records</span></code></p></td>
+<td><p>395 ms</p></td>
+<td><p>6</p></td>
+</tr>
+<tr class="row-odd"><td><p>pandas, <code class="docutils literal notranslate"><span class="pre">explode</span></code></p></td>
+<td><p>679 ms</p></td>
+<td><p>5</p></td>
+</tr>
+<tr class="row-even"><td><p>Polars, <code class="docutils literal notranslate"><span class="pre">explode</span></code></p></td>
+<td><p>1,895 ms</p></td>
+<td><p>4</p></td>
+</tr>
+<tr class="row-odd"><td><p>a Python loop that flattens the events, then variate</p></td>
+<td><p>175 ms</p></td>
+<td><p>9</p></td>
+</tr>
+<tr class="row-even"><td><p>a Python loop that flattens the events, then Polars</p></td>
+<td><p>145 ms</p></td>
+<td><p>9</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>variate’s own loader is faster than pandas’ and Polars’. A plain Python loop written for this one layout of data is faster than
+any package’s general loader.</p>
+<p>Script: <code class="docutils literal notranslate"><span class="pre">tests/python/profile_event_log_comparison.py</span> <span class="pre">--rows</span> <span class="pre">1000000</span></code></p>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="comparison.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Comparison: what variate does that other packages do not</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="overview.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">variate (Python) — Overview</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-to-read-the-speed-tables">How to read the speed tables</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#in-short">In short</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tables">Tables</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arrays">Arrays</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#entropy-and-mutual-information">Entropy and mutual information</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gradient-boosted-trees">Gradient-boosted trees</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#memory-of-whole-operations">Memory of whole operations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mixed-and-messy-columns">Mixed and messy columns</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#memory">Memory</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#speed">Speed</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-raw-table-to-predictions">From a raw table to predictions</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-selection">Feature selection</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#nested-event-logs">Nested event logs</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../_sources/guide/python/benchmarks.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

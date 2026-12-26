@@ -1,0 +1,6 @@
+﻿variate.Series.value\_counts
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.value_counts

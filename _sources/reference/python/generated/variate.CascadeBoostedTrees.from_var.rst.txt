@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.from\_var
+=====================================
+
+.. currentmodule:: variate
+
+.. automethod:: CascadeBoostedTrees.from_var

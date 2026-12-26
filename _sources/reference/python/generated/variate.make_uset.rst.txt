@@ -1,0 +1,6 @@
+﻿variate.make\_uset
+==================
+
+.. currentmodule:: variate
+
+.. autofunction:: make_uset

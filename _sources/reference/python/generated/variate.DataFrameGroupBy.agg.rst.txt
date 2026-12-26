@@ -1,0 +1,6 @@
+﻿variate.DataFrameGroupBy.agg
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrameGroupBy.agg

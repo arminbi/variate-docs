@@ -1,0 +1,6 @@
+﻿variate.is\_progress\_shown
+===========================
+
+.. currentmodule:: variate
+
+.. autofunction:: is_progress_shown

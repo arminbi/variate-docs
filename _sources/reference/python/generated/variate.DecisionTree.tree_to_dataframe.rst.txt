@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.tree\_to\_dataframe
+========================================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.tree_to_dataframe

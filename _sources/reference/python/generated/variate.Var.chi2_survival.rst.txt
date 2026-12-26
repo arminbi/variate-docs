@@ -1,0 +1,6 @@
+﻿variate.Var.chi2\_survival
+==========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.chi2_survival

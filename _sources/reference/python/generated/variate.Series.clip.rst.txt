@@ -1,0 +1,6 @@
+﻿variate.Series.clip
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.clip

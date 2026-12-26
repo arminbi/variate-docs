@@ -1,0 +1,6 @@
+﻿variate.Bin.merge
+=================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.merge

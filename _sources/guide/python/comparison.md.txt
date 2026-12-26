@@ -1,0 +1,548 @@
+# Comparison: what variate does that other packages do not
+
+This page compares variate with the packages people usually use for the same work, on the things variate does
+differently: columns that hold any kind of value, views, information theory, and its decision trees. It covers **what
+each package can do and how good the answers are**. How fast each one is, and how much memory it takes, is on the
+[Benchmarks](benchmarks.md) page.
+
+You need no variate experience to read it. Each section says what was tested, how to read its table, and what the result
+means, including where variate loses. Every table comes from a script in the source repository, named in its section,
+that prints the numbers again.
+
+Measured 2026-12-22 on an Apple M5 Max (18 cores), with the package versions listed under [Versions](#versions).
+Where the data comes from is under [Data sets](#data-sets).
+
+## In short
+
+**Where variate does something the others do not**
+
+- One column can hold numbers, text, `None` and `NaN` together, and still be grouped, sorted, joined and searched
+  without changing any value ([details](#mixed-values-null-and-nan)).
+- A selection made with a list of positions or a mask can be written through to the original array; NumPy, pandas and
+  Polars give a copy ([details](#views-and-indexing)).
+- It estimates information in bits with a correction for chance, says when an estimate should not be trusted, and
+  searches for columns that matter only together ([details](#information-theory)).
+- Its boosted trees can take a target such as "precision at least 0.5" as their training goal ([details](#precision-and-recall-targets)).
+
+**Where it is no better, or worse**
+
+- No estimator is best everywhere. James-Stein (in both packages) wins on the smallest samples; pyitlib's is also the closest to 0
+  when two columns are unrelated and their values equally likely, but not when some values are common and others rare.
+- Training for the target met precision ≥ 0.5 more often than LightGBM with a cutoff (7 of 12 rounds against 5), but
+  only on two of three data sets. At precision ≥ 0.8 and recall ≥ 0.5 it did worse than ordinary models.
+- `TemporalBoostedTrees` predicts later periods no better than LightGBM overall. What it saves is time: adding new data
+  takes a half to a quarter of the time of a LightGBM refit.
+- `PatternTree` matches the attack types in network data less well than SkopeRules does.
+
+## Mixed values, null and NaN
+
+**The question:** real columns are messy: a number typed as text, a missing value, an ID too long for a decimal number.
+What does each package do with such a column when you change nothing first?
+
+**The test:** one column, `[12, "12", 12.5, None, NaN, "n/a", True, 9007199254740993, 12]`. Here `12` is a number and
+`"12"` is text; `None` means "no value", and `NaN` ("not a number") is what a failed calculation gives. pandas and
+Polars hold the column in their catch-all type, `object` / `Object`. The rows about IDs and sums use small columns of
+their own.
+
+**How to read the table:** "yes" is the right answer. "differs" means an answer came back, without an error, but it is not
+the right one. "raises" is an error. "no such function" means the package does not offer the task.
+
+| Task | variate | pandas | polars |
+|---|---|---|---|
+| keep every cell's value and type | yes | yes | differs |
+| distinct values | yes | yes | raises |
+| group by it, None and NaN apart | yes | differs | yes |
+| count distinct, None and NaN two of them | yes | differs | yes |
+| sort by it | yes | raises | raises |
+| select the cells equal to 12 | yes | yes | raises |
+| join mixed keys, 1 matching 1.0 | yes | yes | raises |
+| sum the numbers, skipping None and NaN | yes | yes | differs |
+| fill None only, keep NaN | yes | differs | yes |
+| 64-bit ids with a gap, from a list | yes | differs | yes |
+| 64-bit ids with a gap, from CSV | yes | differs | yes |
+| add 1 to 64-bit ids with a gap | yes | differs | yes |
+| sum 64-bit integers past 2^53 exactly | yes | yes | yes |
+| mutual information of a mixed column and a label | yes | no such function | no such function |
+| add 1 to its numbers, leave the rest | raises | raises | raises |
+| save it to Parquet and read it back | raises | raises | raises |
+
+What went differently:
+
+- **Polars** can only load the column by turning every value into text, so the number `12` and the text `"12"` become the
+  same. Its sum of a column containing `NaN` is `NaN`.
+- **pandas** treats `None` and `NaN` as the same missing value. It also stores whole numbers with a gap as decimals, which
+  cannot hold very long numbers exactly: the ID 9007199254740993 silently becomes 9007199254740992, so two different IDs
+  can become one. Asking for the `Int64` type avoids this.
+- **variate** fails the last two tasks, as the others do: adding 1 to a column that contains text, and saving a column
+  of mixed types to Parquet, a format that needs one type per column.
+
+"Fill `None` only" is `fillna(value, keep_nan=True)` in variate; plain `fillna(value)` fills both, as in pandas.
+
+Script: `tests/python/profile_mixed_type_comparison.py --only behavior`
+
+## Views and indexing
+
+**The question:** when you select part of an array and change it, does the original change too? If it does, the selection is a
+**view**; if not, it is a **copy**. Views avoid copying big data, and let you edit a part in place.
+
+**The test:** a 3 × 4 array holding 0 to 11. Each task changes a part, then looks at the original. "yes" means the original
+changed as asked; "differs" means it silently did not. The last two tasks use short columns.
+
+| Task | variate | numpy | pandas | polars |
+|---|---|---|---|---|
+| write through a row (row 0 += 1) | yes | yes | differs | no such function |
+| write through a column (column 2 *= 10) | yes | yes | differs | differs |
+| write through a view of a view (rows 0-1, then column 1, += 1) | yes | yes | differs | differs |
+| write through a list of positions (rows [0, 2] *= 0) | yes | differs | differs | differs |
+| keep a mask's cells as a handle, then write (> 5, *= 0) | yes | differs | differs | no such function |
+| a handle on row 0 sees a later write to the parent | yes | yes | differs | differs |
+| chained assignment `t[0][1] = 5` | yes | yes | differs | differs |
+| chained assignment through positions `t[[0, 2], :][0, 1] = 5` | yes | differs | differs | differs |
+| write through a slice of a column of mixed values | yes | yes | differs | raises |
+| a row of a column of lists grows in place | yes | yes | yes | differs |
+
+- **NumPy** gives views for slices, but a copy for a list of positions or a mask (a true/false array that picks cells).
+- **pandas** 3 always copies when you write, by design, so changes never reach the original this way. **Polars** columns
+  cannot be changed in place; you build a new one. These rows show a different design, not a bug.
+- **variate** has both: `t.view(key)` is always a view and `t[key]` always a copy. One trap: `t[[0, 2]]` picks separate
+  elements, and `t[[0, 2], :]` picks rows. See [Indexing](api/indexing.md) and
+  [Limitations](limitations.md#views-and-aliasing).
+
+**What a selection costs in memory.** Part of a column of 20,000,000 decimal numbers (160 MB) is selected and kept. "Keeps" is the
+extra memory as long as you hold the selection; "peak" is the most used while making it. All in MB; a few MB is noise.
+
+| What is held | variate keeps | peak | NumPy keeps | peak | pandas keeps | peak | Polars keeps | peak |
+|---|---|---|---|---|---|---|---|---|
+| the first half (a slice) | 0.0 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.1 |
+| 1% of the positions, scattered | 3.3 | 2.1 | 1.6 | 0.0 | 3.2 | 2.1 | 1.6 | 14.8 |
+| the cells above 0.5 (a mask) | 80.1 | 120.7 | 80.0 | 100.1 | 160.1 | 180.2 | 80.1 | 83.3 |
+
+variate's mask selection takes as much memory as NumPy's copy, because it stores where the 10,000,000 selected cells
+are. What you gain is being able to write through it.
+
+**What editing part of an array costs.** variate's column is a time. The other columns say how many times as long the package
+took: 2.00× is twice as slow as variate, and **bold, below 1×, is faster than variate**.
+
+| Edit, 18 threads | variate | NumPy | pandas | Polars |
+|---|---|---|---|---|
+| double the cells above 0.5 | 16.4 ms | 7.81× | 38.60× | 1.36× |
+| add 1 to every third column of an 8-column array | 0.7 ms | 12.00× | 3.06× | 2.39× |
+| scale 1% of the positions, scattered | 0.5 ms | 1.72× | 2.77× | 22.46× |
+
+| Edit, 1 thread | variate | NumPy | pandas | Polars |
+|---|---|---|---|---|
+| double the cells above 0.5 | 28.9 ms | 4.55× | 22.04× | **0.86×** |
+| add 1 to every third column of an 8-column array | 4.2 ms | 2.00× | **0.48×** | **0.85×** |
+| scale 1% of the positions, scattered | 1.1 ms | **0.82×** | 1.24× | 10.19× |
+
+With 18 threads variate is fastest at all three. With one thread another package is ahead on each: Polars, which builds a
+new column instead of editing, on the cells above 0.5; pandas (twice as fast) and Polars on every third column; NumPy on
+the scattered positions.
+
+These are the fast cases: an edit by one number changes the cells where they are, and a missing value stays missing.
+That covers `+=`, `-=`, `*=` and `/=` on decimals; `+=`, `-=`, `*=`, `&=`, `|=` and `^=` by a whole number on signed whole
+numbers, as long as the results fit how the column is stored; and `&=`, `|=` and `^=` on true/false columns. Other edits
+through a view (other operators, an array on the right, a whole-number or true/false column that holds NaN or infinity)
+compute on a copy of the part and write it back, which is slower.
+
+Script: `tests/python/profile_view_comparison.py`, and again with `--threads 1`
+
+## Information theory
+
+Information theory measures how much one thing tells about another, in **bits**. One bit is the answer to one
+yes/no question with equally likely answers. Four measures appear below:
+
+- **Entropy:** how unpredictable a column is. A fair coin has 1 bit; a column with one value has 0.
+- **Mutual information (MI):** how much knowing column X tells about column Y. 0 means nothing at all.
+- **Interaction information:** what two columns tell together beyond what each tells alone.
+- **KL divergence:** how different two distributions are. 0 means the same.
+
+**Why packages disagree.** The exact value needs the true probabilities, but in practice there is only a sample. Simply counting the
+sample (the "plain count", also called the plug-in estimate) makes entropy too low and mutual information too high,
+most of all when rows are few. Better formulas, called **estimators**, correct for this. `miller_madow`, `jackknife` and
+`JAMES-STEIN` are names of such formulas.
+
+**How the tests work.** The data is random, made from a known recipe, so the true answer is known exactly. For each sample size, 30
+samples are drawn and measured.
+
+**How to read the tables.** Every number is the **typical error in bits**: how far an estimate usually lies from the truth
+(the root-mean-square error over the 30 samples). **Lower is better, 0 is perfect**, and bold is the best in its column.
+
+Script for this part: `tests/python/profile_info_theory_comparison.py`
+
+### Entropy
+
+A column with 1,000 possible values, a few common and most rare, as words are in a text. **The true entropy is 7.489 bits.** An
+error of 2.017 in the first cell means the plain count misses by about 2 bits: from 100 rows it reads about 5.5
+instead of 7.5.
+
+| Method | 100 rows | 1,000 rows | 10,000 rows | 100,000 rows |
+|---|---|---|---|---|
+| plain count (variate `plugin`, SciPy, pyitlib `ML`) | 2.017 | 0.597 | 0.092 | 0.012 |
+| variate `miller_madow` | 1.576 | 0.364 | 0.039 | **0.010** |
+| variate `jackknife` | 1.209 | 0.214 | **0.033** | **0.010** |
+| variate `chao_shen` | 0.994 | 0.116 | 0.062 | 0.012 |
+| variate `nsb` | 0.745 | **0.109** | 0.057 | 0.014 |
+| variate `james_stein`, pyitlib `JAMES-STEIN` | **0.522** | 0.369 | 0.078 | 0.011 |
+| pyitlib `GOOD-TURING` | 0.899 | 0.222 | 0.035 | 0.036 |
+| pyitlib `PERKS` | 1.901 | 0.587 | 0.092 | 0.012 |
+| pyitlib `MINIMAX` | 1.222 | 0.382 | 0.052 | 0.011 |
+
+- With 100 rows for 1,000 possible values, James-Stein is far ahead, though still half a bit off.
+- With 1,000 rows, variate's `nsb` and `chao_shen` are best; with 10,000, `jackknife`.
+- With 100,000 rows there is hardly any difference: any method will do.
+
+pyitlib and variate's `nsb` and `james_stein` were told that there are 1,000 possible values, which these formulas use.
+
+### Mutual information
+
+**Case 1: two related columns.** X and Y have 20 possible values each. In 30% of rows Y copies X; otherwise it is random. **The truth is
+0.577 bits.** With 200 rows the plain count is off by 1.151: it reads about 1.72 bits, three times the truth.
+
+| Method | 200 rows | 1,000 rows | 5,000 rows | 50,000 rows |
+|---|---|---|---|---|
+| plain count (variate `plugin`, scikit-learn, pyitlib `ML`) | 1.151 | 0.291 | 0.062 | 0.009 |
+| variate `miller_madow` | 0.820 | 0.095 | 0.025 | **0.006** |
+| variate `jackknife` | 0.469 | 0.072 | **0.024** | **0.006** |
+| variate `chao_shen` | 0.203 | 0.130 | 0.056 | 0.009 |
+| variate `nsb` | 0.362 | **0.056** | 0.028 | **0.006** |
+| variate `james_stein` | **0.155** | 0.063 | 0.030 | 0.007 |
+| pyitlib `JAMES-STEIN` | 0.232 | 0.064 | 0.028 | 0.007 |
+| pyitlib `GOOD-TURING` | 0.275 | 0.119 | 0.067 | 0.012 |
+
+With 200 rows no method is close: even the best, variate's `james_stein`, typically misses by 0.16 of 0.577 bits. From 1,000 rows on,
+variate's `nsb` or `jackknife` is best or tied. The two James-Stein rows differ because variate applies the formula within each value of
+the other column, and pyitlib to the whole table.
+
+**Case 2: two unrelated columns.** 50 possible values each, drawn independently. **The truth is 0**: X says nothing about Y. First
+with all values equally likely. With 500 rows the plain count still reads 2.378 bits, a strong relation that does not exist.
+
+| Method, equally likely values | 500 rows | 2,000 rows | 10,000 rows | 100,000 rows |
+|---|---|---|---|---|
+| plain count (variate `plugin`, scikit-learn, pyitlib `ML`) | 2.378 | 0.965 | 0.185 | 0.018 |
+| variate `miller_madow` | 1.869 | 0.503 | 0.017 | 0.001 |
+| variate `jackknife` | 1.274 | 0.144 | 0.017 | **0.000** |
+| variate `chao_shen` | 0.199 | 0.126 | 0.022 | 0.018 |
+| variate `nsb` | 0.718 | 0.194 | 0.040 | 0.004 |
+| variate `james_stein` | 0.052 | 0.013 | 0.003 | **0.000** |
+| variate `adjust_for_chance=True` | 0.038 | 0.012 | 0.004 | **0.000** |
+| pyitlib `JAMES-STEIN` | **0.003** | **0.001** | **0.000** | **0.000** |
+| pyitlib `GOOD-TURING` | 0.081 | 0.086 | 0.168 | 0.016 |
+
+Then with a few common values and many rare ones, as most real columns have:
+
+| Method, common and rare values | 500 rows | 2,000 rows | 10,000 rows | 100,000 rows |
+|---|---|---|---|---|
+| plain count (variate `plugin`, scikit-learn, pyitlib `ML`) | 1.348 | 0.618 | 0.180 | 0.018 |
+| variate `miller_madow` | 1.055 | 0.386 | 0.071 | 0.001 |
+| variate `jackknife` | 0.742 | 0.216 | 0.020 | 0.001 |
+| variate `chao_shen` | 0.400 | 0.079 | 0.007 | 0.009 |
+| variate `nsb` | 0.357 | 0.111 | 0.009 | 0.007 |
+| variate `james_stein` | 0.315 | 0.126 | 0.008 | 0.003 |
+| variate `adjust_for_chance=True` | **0.039** | **0.013** | **0.003** | **0.000** |
+| pyitlib `JAMES-STEIN` | 0.142 | 0.189 | 0.101 | 0.012 |
+| pyitlib `GOOD-TURING` | 0.881 | 0.375 | 0.153 | 0.020 |
+
+James-Stein pulls every estimate towards "all values equally likely". Where that is the truth, as in the first table, it can
+hardly miss. Where it is not, the advantage goes, and removing chance is the better tool.
+
+`adjust_for_chance=True` subtracts the information that unrelated columns with the same value counts would show by luck. It removes nearly
+all of the false signal in both tables. The adjusted value answers "how much more than luck?", so
+it is not an estimate of MI itself, and appears only here, where both are 0.
+
+scikit-learn's `adjusted_mutual_info_score` also corrects for luck, and reads about 0 here too. It is a score with 1 as
+its maximum, not a number of bits, so it is not in the table. At 100,000 rows it took 84 ms, against 0.8 ms for variate's adjustment.
+
+### Information between groups of columns
+
+**The question:** how much does one *group* of columns tell about another group? Each column has 10 possible values, and there are
+10,000 rows. In the "one shared" cases, a column of the left group is also in the right group, so **the truth is 3.322 bits** (the
+entropy of 10 equally likely values); otherwise it is 0.
+
+**How to read the table:** these are the **values read, in bits**, not errors: closer to the truth is better. The last column is a score, not bits.
+
+| Case | Truth | variate, chance removed (default) | Plain count (variate, scikit-learn, pyitlib) | scikit-learn adjusted score |
+|---|---|---|---|---|
+| 2 columns a side, unrelated | 0 | 0.010 | 0.821 | 0.001 |
+| 2 columns a side, one shared | 3.322 | 3.126 | 3.381 | 0.441 |
+| 5 columns a side, unrelated | 0 | 0.000 | 13.088 | -0.000 |
+| 5 columns a side, one shared | 3.322 | 0.000 (**missed**) | 13.091 | -0.000 (**missed**) |
+
+With 2 columns a side, variate separates the two cases clearly. **With 5, every method fails.** Five columns of 10 values
+make 100,000 possible combinations, ten times the number of rows, so nearly every row is unique. The plain count reads 13 bits whether or
+not a column is shared; the corrected methods read 0 both times.
+
+variate does report the problem: the result's `coverage`, the share of the possible data the sample has seen, is 0.0 for 5 columns
+and 1.0 for the 2 columns with one shared. Near 0, do not trust the value. Measuring one column at a time finds the shared pair
+at 3.322 bits.
+
+### Interaction information
+
+**The question:** do A and B tell more about Y *together* than the two do separately? Above 0, they do (**synergy**). Below 0, they repeat
+each other (**redundancy**). The values are averages over 30 samples of 2,000 rows, in bits; closer to the truth is better.
+
+| Case | Truth | variate | variate says "reliable" | variate, checked on held-out rows | pyitlib | dit |
+|---|---|---|---|---|---|---|
+| Y is 1 when A and B differ (XOR), with 10% errors | +0.531 | +0.525 | in 100% of samples | +0.523 | +0.525 | +0.525 |
+| A, B and Y are the same column | -1.000 | -1.000 | in 100% | -0.995 | -1.000 | -1.000 |
+| Y unrelated to A and B (30 values each) | 0 | +0.237 | in **0%** | +0.000 | +0.362 | +0.362 |
+
+The first two are easy, and all packages agree. In the third there is nothing to find, but all three packages read a
+synergy, because 900 combinations of A and B share only 2,000 rows. variate's is smaller but wrong too. The difference is
+that it flags the value as unreliable, and that its second estimate, checked on rows held out for the purpose, reads 0.
+
+### KL divergence
+
+**The question:** how different are two samples, for example last month's amounts and this month's? Here both come from bell curves of the
+same width whose centres are half a standard deviation apart: **the truth is 0.180 bits**. The numbers are typical errors again: lower is better.
+
+| Method | 1,000 rows | 10,000 rows | 100,000 rows |
+|---|---|---|---|
+| variate `KLDivergence()` | **0.044** | **0.008** | **0.003** |
+| variate, plain count, 0.5 added to every bin | **0.044** | 0.009 | 0.004 |
+| SciPy `entropy(p, q)` | infinite | infinite | infinite |
+| SciPy `entropy(p, q + 0.5)` | 0.048 | 0.011 | 0.004 |
+
+SciPy's direct formula gives infinity as soon as one bin of the histogram is empty in the second sample. Adding 0.5 to
+every bin by hand fixes that, and is then about as good as variate. variate needs no such step.
+
+### Feature selection on Madelon
+
+**The question:** which columns of a table are worth giving to a model? **Madelon** is a public test built to be hard: 2,000 rows and 500 columns, of
+which 20 are useful and 480 are noise. The useful ones say little alone; they work only in combination.
+
+**How to read the table:** a good method picks columns from the 20 and none from the noise. **AUC** says how well a LightGBM model trained on only the
+picked columns separates the two classes on 600 other rows: 0.5 is guessing, 1 is perfect.
+
+| Method | Columns | Of the 20 useful | Noise | AUC | Time |
+|---|---|---|---|---|---|
+| variate `MaxMutualInformationSelector` | 8 | 8 | 0 | 0.947 | 0.36 s |
+| Boruta | 22 | 20 | 2 | 0.950 | 8.17 s |
+| LightGBM importance, top 8 | 8 | 8 | 0 | 0.935 | 0.25 s |
+| SelectKBest (mutual information), 8 | 8 | 5 | 3 | 0.757 | 0.11 s |
+| mRMR, 8 | 8 | 3 | 5 | 0.589 | 1.27 s |
+| all 500 columns | 500 | 20 | 480 | 0.905 | |
+
+- variate chose 8 columns, all useful, and the model does as well as with Boruta's 22, and better than with all 500.
+- LightGBM's own importance ranking also found 8 useful ones, a little faster. But it, SelectKBest and mRMR must be **told how many** to
+  pick, and were given variate's 8. variate and Boruta decide by themselves.
+- SelectKBest and mRMR mostly judge columns one at a time, so they miss columns that work only together.
+
+The data comes without an answer key. The 20 were identified by how strongly they are correlated with each other (above 0.69, while no other
+column exceeds 0.09). Tests on fraud data and on made-up data are under
+[Benchmarks](benchmarks.md#feature-selection).
+
+Script: `tests/python/profile_feature_selection_comparison.py --only madelon`
+
+## Trees
+
+### Precision and recall targets
+
+Take a model that flags fraud. **Precision** is the share of its flags that really are fraud; **recall** is the share of all fraud it
+flags. A team may need "at least half of our alerts must be right", which is precision ≥ 0.5.
+
+**The usual way** is to train an ordinary model, then choose the score cutoff that met the target on recent data. **variate's way**
+(`precision_constrained`, `recall_constrained`; see [tree models](api/tree_model.md)) puts the target into the training
+itself, which also learns the threshold.
+
+**The question:** does the target still hold on *later* data, which neither way has seen?
+
+**The test:** three public fraud data sets, cut into time periods. Each round trains on the past, picks the cutoff on the next period, and tests on the one after. There are 5 rounds for BAF, 4 for IEEE-CIS and 3 for ULB.
+
+**How to read a cell:** "0.48 / 0.06, 2 of 5" means an average precision of 0.48 and recall of 0.06 on the later data, with the
+target met in 2 of 5 rounds. In the last three rows, bold marks the way that met the target most often.
+
+| Data | Target | LightGBM, cutoff | variate, ordinary loss, cutoff | variate, target in the loss, own threshold | variate, target in the loss, cutoff |
+|---|---|---|---|---|---|
+| BAF | precision ≥ 0.5 | 0.48 / 0.06, 2 of 5 | 0.52 / 0.04, 2 of 5 | 0.42 / 0.07, 1 of 5 | 0.49 / 0.04, 3 of 5 |
+| BAF | precision ≥ 0.8 | 0.74 / 0.01, 3 of 5 | 0.81 / 0.01, 3 of 5 | 0.48 / 0.04, 0 of 5 | 0.76 / 0.01, 1 of 5 |
+| BAF | recall ≥ 0.5 | 0.13 / 0.53, 3 of 5 | 0.13 / 0.53, 4 of 5 | 0.16 / 0.41, 0 of 5 | 0.12 / 0.53, 4 of 5 |
+| IEEE-CIS | precision ≥ 0.5 | 0.47 / 0.46, 2 of 4 | 0.47 / 0.45, 0 of 4 | 0.79 / 0.31, 4 of 4 | 0.47 / 0.45, 1 of 4 |
+| IEEE-CIS | precision ≥ 0.8 | 0.76 / 0.29, 0 of 4 | 0.77 / 0.32, 1 of 4 | 0.79 / 0.31, 1 of 4 | 0.77 / 0.31, 1 of 4 |
+| IEEE-CIS | recall ≥ 0.5 | 0.44 / 0.46, 1 of 4 | 0.43 / 0.48, 2 of 4 | 0.56 / 0.41, 0 of 4 | 0.39 / 0.49, 2 of 4 |
+| ULB | precision ≥ 0.5 | 0.39 / 0.80, 1 of 3 | 0.39 / 0.81, 1 of 3 | 0.54 / 0.77, 2 of 3 | 0.35 / 0.81, 1 of 3 |
+| ULB | precision ≥ 0.8 | 0.65 / 0.73, 1 of 3 | 0.66 / 0.75, 1 of 3 | 0.54 / 0.77, 0 of 3 | 0.60 / 0.73, 1 of 3 |
+| ULB | recall ≥ 0.5 | 0.93 / 0.45, 1 of 3 | 0.93 / 0.48, 2 of 3 | 0.55 / 0.78, 3 of 3 | 0.91 / 0.47, 1 of 3 |
+| **all three** | precision ≥ 0.5 | 5 of 12 | 3 of 12 | **7 of 12** | 5 of 12 |
+| **all three** | precision ≥ 0.8 | 4 of 12 | **5 of 12** | 1 of 12 | 3 of 12 |
+| **all three** | recall ≥ 0.5 | 5 of 12 | **8 of 12** | 3 of 12 | 7 of 12 |
+
+- **Nothing here is dependable.** Fraud changes over time, so a target met on one period often fails on the next, whichever way is used.
+- **At precision ≥ 0.5**, variate's own threshold held in 7 of 12 rounds, against 5 of 12 for LightGBM with a cutoff. All of that lead comes from IEEE-CIS and ULB; on BAF it
+  held once in 5. On IEEE-CIS it paid for this with recall: 0.31 against 0.46.
+- **At precision ≥ 0.8** it was worse: 1 of 12 against 4 of 12. On IEEE-CIS and ULB it gave the same predictions as for 0.5, so asking for more changed
+  nothing.
+- **At recall ≥ 0.5** it held in all 3 rounds on ULB and in none of the 9 others. Here, and at precision ≥ 0.8, the
+  best was variate's *ordinary* model with a cutoff (8 of 12, and 5 of 12).
+
+With so few rounds, a difference of one or two could be luck. A round in which no cutoff reached the target counts as not met, and is left out of
+the averages.
+
+Script: `tests/python/profile_constrained_temporal_comparison.py`
+
+### Models that change over time
+
+**The question:** when the data drifts, which way of training predicts future periods best? variate's `TemporalBoostedTrees` models the
+change over time and forecasts it. A LightGBM user would instead refit on all the data, on the newest part, or with newer rows
+weighing more.
+
+**How to read the table:** the numbers are **average precision (AP)**, one score for how well fraud is ranked above normal rows: 1 is perfect, and guessing
+scores the share of fraud (0.011 on BAF, 0.035 on IEEE-CIS, 0.002 on ULB). Higher is better, and bold is the best in its column. "1 ahead" is the
+period right after training.
+
+| Method | BAF, 1 ahead | BAF, 4 ahead | IEEE-CIS, 1 ahead | IEEE-CIS, 3 ahead | ULB, 1 ahead | ULB, 2 ahead |
+|---|---|---|---|---|---|---|
+| LightGBM, all history | **0.182** | **0.215** | 0.471 | 0.477 | 0.663 | 0.691 |
+| LightGBM, newest half of the rows | 0.172 | 0.207 | 0.490 | 0.447 | 0.701 | 0.767 |
+| LightGBM, newer rows weigh more | 0.176 | 0.210 | **0.497** | 0.462 | 0.721 | 0.769 |
+| LightGBM, the period as a column | 0.181 | 0.212 | 0.465 | 0.468 | 0.654 | 0.687 |
+| variate `GradientBoostedTrees` | 0.172 | 0.195 | 0.468 | 0.478 | 0.742 | **0.793** |
+| variate `TemporalBoostedTrees`, forecast | 0.171 | 0.199 | 0.467 | **0.480** | **0.755** | 0.784 |
+| river adaptive random forest (last 100,000 rows only) | 0.051 | 0.099 | — | — | — | — |
+
+- `TemporalBoostedTrees` is **not more accurate overall**: behind on BAF, about level on IEEE-CIS, ahead of LightGBM on ULB, where
+  variate's ordinary trees do as well.
+- river's model learns one row at a time. It was slow enough that it got only the last 100,000 rows, while the others got all
+  of them, so its low score is **not a fair comparison** of accuracy. It ran only on BAF, the data without missing values.
+
+What `TemporalBoostedTrees` saves is time when a new period arrives, since it adds to the model instead of starting again:
+
+| Taking in one more period of labels | BAF | IEEE-CIS | ULB |
+|---|---|---|---|
+| `TemporalBoostedTrees.update` | 242 ms | 173 ms | 95 ms |
+| LightGBM refit on all of it | 719 ms | 345 ms | 350 ms |
+
+Script: the same as above
+
+### Records of one entity
+
+**The question:** many records belong to the same person or card, but the ID is missing. Can they be grouped again?
+
+**The test:** Sparkov, a public set of simulated card payments: 261,877 payments of 200 cards, with the card number hidden. Each method
+groups 10,000 later payments, and the groups are compared with the real cards.
+
+**How to read the table:** **ARI** (adjusted Rand index) says how well the groups match the cards: 1 is exactly, 0 is no better than random groups. The 10,000
+payments come from 185 of the cards, so 185 groups is right.
+
+| Method | ARI | Groups | Time | What you get |
+|---|---|---|---|---|
+| variate `RecordSimilarityTree`, first level (`depth=1`) | **1.000** | 185 | 219 ms | a rule: same `street` |
+| variate `RecordSimilarityTree`, deepest level | 0.151 | 2,273 | 219 ms | rules: same street and category, ... |
+| HDBSCAN (4,000 payments only) | **1.000** | 186 | 387 ms | groups, no rule |
+| k-prototypes, told there are 200 cards | — | — | — | failed to start |
+| for reference: same first name, last name and birth date | 1.000 | 185 | — | a rule written by hand |
+
+- The tree and HDBSCAN both recover the cards. This data is easy: every payment carries the holder's address, so one column, `street`, is enough.
+- The tree says *which* column identifies a card, and the rule works on new rows. HDBSCAN gives groups without a rule, and compares
+  every pair of rows, so it was run on 4,000.
+- **You have to choose the level.** The tree's deeper levels split each card by what it buys, so using the deepest one gives 2,273
+  small groups. For entities, use `predict_leaf(df, depth=1)`, or the deepest level whose rule still makes sense.
+
+variate's time is for learning from the earlier 130,938 payments. k-prototypes stopped with an error from three random
+starts, because one of its clusters was left empty.
+
+Script: `tests/python/profile_clustering_comparison.py`
+
+### Patterns behind a set of records
+
+**The question:** given a set of suspicious records and a set of normal ones, what rules describe the suspicious ones? For example "country is ZZ and the hour is
+2 to 4".
+
+**The test:** the true patterns are known, so each method's rules can be checked against them.
+
+**How to read a cell:** "0.85 / 0.97" is two scores, each from 0 (nothing in common) to 1 (exactly the same records; this is the Jaccard index).
+
+- **First number:** the best *single* rule the method found, compared with the true pattern.
+- **Second number:** all the found rules that lie inside the true pattern, put together. It gives credit when a method
+  finds a pattern in several pieces.
+
+"Patterns returned" matters too: 20 rules are more to read than 5.
+
+**Made-up data:** three patterns hidden in 3,000 records, with 50,000 normal rows to compare with.
+
+| Method | Pattern 1 | Pattern 2 | Pattern 3 | Patterns returned | Time |
+|---|---|---|---|---|---|
+| variate `PatternTree` | 0.85 / 0.97 | 1.00 / 1.00 | 0.94 / 0.94 | 6 | 12 ms |
+| pysubgroup | 0.67 / 0.92 | 0.98 / 0.92 | 0.98 / 0.78 | 20 | 24 ms |
+| decision tree, majority leaves | 0.97 / 0.98 | 0.88 / 0.89 | 1.00 / 1.00 | 5 | 39 ms |
+| SkopeRules | 0.96 / 0.96 | 0.99 / 0.98 | 1.00 / 1.00 | 7 | 200 ms |
+
+`PatternTree` finds pattern 2 exactly, and is behind the decision tree and SkopeRules on 1 and 3.
+
+**PaySim**, simulated mobile payments: 8,213 fraud records and 100,000 normal ones. In this data nearly all fraud (97.8%) follows one rule: a transfer or a
+cash-out that empties the account. Every method was given a ready-made column saying whether the payment empties the
+account, which makes the rule much easier to find.
+
+| Method | The whole rule | Its transfers | Its cash-outs | Patterns returned | Time |
+|---|---|---|---|---|---|
+| variate `PatternTree` | 1.00 / 1.00 | 0.49 / 0.00 | 0.51 / 0.00 | 2 | 11 ms |
+| pysubgroup | 1.00 / 0.98 | 1.00 / 0.96 | 1.00 / 1.00 | 20 | 30 ms |
+| decision tree, majority leaves | 1.00 / 1.00 | 0.49 / 0.00 | 0.51 / 0.00 | 3 | 102 ms |
+| SkopeRules | 1.00 / 0.98 | 0.62 / 0.62 | 0.51 / 0.05 | 10 | 532 ms |
+
+All four find the whole rule. pysubgroup also lists its two halves as rules of their own. `PatternTree` and the decision tree stop at the whole rule, which is why they score about 0.5
+on each half: the whole is twice as big as the half. Their second number is 0 because the whole rule does not lie
+inside either half.
+
+**UNSW-NB15**, network traffic: 45,332 attacks of 9 kinds and 37,000 normal rows. Only the first number is shown, for the three most common kinds.
+
+| Method | Generic | Exploits | Fuzzers | Patterns | Time |
+|---|---|---|---|---|---|
+| variate `PatternTree` | 0.55 | 0.25 | 0.07 | 5 | 143 ms |
+| pysubgroup | 0.63 | 0.09 | 0.07 | 20 | 95 ms |
+| decision tree, majority leaves | 0.65 | 0.28 | 0.13 | 7 | 191 ms |
+| SkopeRules | 0.86 | 0.44 | 0.16 | 15 | 1.04 s |
+
+SkopeRules is the best on all three. No method finds the six rarer kinds (0.23 or lower).
+
+**Overall:** `PatternTree` is the fastest on the first two data sets, and second to pysubgroup on the third. It returns few patterns, and is the least accurate
+of the four on some of them.
+
+Script: `tests/python/profile_clustering_comparison.py`
+
+## Data sets
+
+All are public. The scripts read them from the folder in `$VARIATE_DATASETS` (by default
+`~/Documents/Python/datasets`).
+
+| Data set | Used for | Source |
+|---|---|---|
+| BAF (Bank Account Fraud, base) | targets, models over time | NeurIPS 2022, Kaggle `sgpjesus/bank-account-fraud-dataset-neurips-2022` |
+| IEEE-CIS fraud | targets, models over time, feature selection | Kaggle competition `ieee-fraud-detection` |
+| ULB credit-card fraud | targets, models over time | Kaggle `mlg-ulb/creditcardfraud` |
+| Sparkov | records of one entity | Kaggle `kartik2112/fraud-detection` |
+| PaySim | patterns | Kaggle `ealaxi/paysim1` |
+| UNSW-NB15 | patterns | UNSW Canberra Cyber |
+| Madelon | feature selection | UCI Machine Learning Repository |
+
+DBLP-ACM, a standard data set for record linkage, was tried for records of one entity and left out: its pairs of
+records do not recur over time, which `RecordSimilarityTree` learns from.
+
+## Versions
+
+Every measurement on this page and the [benchmarks](benchmarks.md) page was taken with these versions, on an Apple
+M5 Max (18 cores), macOS 27.2.1.
+
+| Software | Version | Compared on |
+|---|---|---|
+| variate | 0.5.0, built from source for this machine (`make lib-prod`) | everything |
+| Python | 3.15.2 | everything |
+| Apple clang (builds variate) | 21.0.0 (clang-2100.5.3.3) | everything |
+| libomp (Homebrew; variate's threads) | 23.1.4 | everything |
+| NumPy | 2.5.4 | tables, arrays, views, information theory |
+| SciPy | 1.18.1 | entropy, KL divergence |
+| pandas | 3.1.1 | tables, files, mixed values, views |
+| Polars | 2.2.0 | tables, files, mixed values, views |
+| pyarrow (also the Arrow C++ variate links) | 26.0.1 | Parquet files, pandas' Arrow strings |
+| scikit-learn | 1.9.1 | boosted trees, mutual information, feature selection, HDBSCAN, decision trees |
+| LightGBM | 4.7.0 | boosted trees, feature selection, precision and recall targets, models over time |
+| XGBoost | 3.4.1 | boosted trees |
+| pyitlib | 0.3.1 | entropy, mutual information, interaction information |
+| dit | 2.4 | interaction information |
+| Boruta (BorutaPy) | 0.4.3 | feature selection |
+| mrmr_selection | 0.2.8 | feature selection |
+| river | 0.27.0 | models over time |
+| kmodes | 0.12.2 | records of one entity |
+| pysubgroup | 2.0.0 | patterns |
+| imodels (SkopeRules) | 3.0.4 | patterns |
+| psutil | 7.2.2 | memory measurements |

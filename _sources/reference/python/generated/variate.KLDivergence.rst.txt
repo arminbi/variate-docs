@@ -1,0 +1,23 @@
+﻿variate.KLDivergence
+====================
+
+.. currentmodule:: variate
+
+.. autoclass:: KLDivergence
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~KLDivergence.__init__
+      ~KLDivergence.measure
+   
+   
+
+   
+   
+   

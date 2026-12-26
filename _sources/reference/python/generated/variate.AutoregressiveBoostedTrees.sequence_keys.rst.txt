@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.sequence\_keys
+=================================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: AutoregressiveBoostedTrees.sequence_keys

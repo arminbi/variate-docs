@@ -1,0 +1,6 @@
+﻿variate.Series.skewness
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.skewness

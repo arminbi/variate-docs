@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.n\_stages
+=====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: CascadeBoostedTrees.n_stages

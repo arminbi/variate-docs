@@ -1,0 +1,84 @@
+Temporal boosting
+=================
+
+.. currentmodule:: variate
+
+Gradient boosting whose leaf values drift over time, the time periods it is built on, and
+tools to measure how performance drops with the forecast horizon.
+
+Model
+-----
+
+.. autosummary::
+   :toctree: generated/
+
+   TemporalBoostedTrees
+   TemporalBoostedTrees.fit
+   TemporalBoostedTrees.update
+
+Prediction
+----------
+
+.. autosummary::
+   :toctree: generated/
+
+   TemporalBoostedTrees.predict_raw
+   TemporalBoostedTrees.predict_proba
+   TemporalBoostedTrees.forecast
+   TemporalBoostedTrees.kappa
+
+Diagnostics
+-----------
+
+.. autosummary::
+   :toctree: generated/
+
+   TemporalBoostedTrees.drift_table
+   TemporalBoostedTrees.leaf_drift_table
+   TemporalBoostedTrees.periods
+   TemporalBoostedTrees.period_weights
+   TemporalBoostedTrees.state_time
+   TemporalBoostedTrees.data_end
+   TemporalBoostedTrees.model
+   TemporalBoostedTrees.tree_states
+   TemporalBoostedTrees.params
+
+Periods
+-------
+
+.. autosummary::
+   :toctree: generated/
+
+   segment_periods
+   Periods
+   Periods.boundaries
+   Periods.times
+   Periods.counts
+   Periods.time_begin
+   Periods.time_end
+   Periods.code_length
+   Periods.information
+   Periods.assign
+   Periods.to_dataframe
+
+Recency weights
+---------------
+
+.. autosummary::
+   :toctree: generated/
+
+   time_decay_weights
+
+Backtest and decay model
+------------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   temporal_backtest
+   PerformanceDecay
+   PerformanceDecay.fit
+   PerformanceDecay.predict
+   PerformanceDecay.slope
+   PerformanceDecay.variance_intercept
+   PerformanceDecay.variance_slope

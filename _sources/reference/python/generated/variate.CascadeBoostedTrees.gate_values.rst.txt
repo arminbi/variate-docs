@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.gate\_values
+========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: CascadeBoostedTrees.gate_values

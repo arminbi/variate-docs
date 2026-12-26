@@ -1,0 +1,6 @@
+﻿variate.counts\_at
+==================
+
+.. currentmodule:: variate
+
+.. autofunction:: counts_at

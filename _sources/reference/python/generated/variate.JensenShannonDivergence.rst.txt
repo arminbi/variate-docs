@@ -1,0 +1,23 @@
+﻿variate.JensenShannonDivergence
+===============================
+
+.. currentmodule:: variate
+
+.. autoclass:: JensenShannonDivergence
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~JensenShannonDivergence.__init__
+      ~JensenShannonDivergence.measure
+   
+   
+
+   
+   
+   

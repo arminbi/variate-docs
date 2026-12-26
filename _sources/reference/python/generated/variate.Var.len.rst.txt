@@ -1,0 +1,6 @@
+﻿variate.Var.len
+===============
+
+.. currentmodule:: variate
+
+.. autoattribute:: Var.len

@@ -1,0 +1,40 @@
+﻿variate.PatternTree
+===================
+
+.. currentmodule:: variate
+
+.. autoclass:: PatternTree
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~PatternTree.__init__
+      ~PatternTree.fit
+      ~PatternTree.from_var
+      ~PatternTree.load
+      ~PatternTree.patterns
+      ~PatternTree.predict
+      ~PatternTree.save
+      ~PatternTree.to_var
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~PatternTree.columns
+      ~PatternTree.has_evidence
+      ~PatternTree.is_fitted
+      ~PatternTree.n_leaves
+      ~PatternTree.params
+      ~PatternTree.targets
+   
+   

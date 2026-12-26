@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.predict\_raw
+=========================================
+
+.. currentmodule:: variate
+
+.. automethod:: TemporalBoostedTrees.predict_raw

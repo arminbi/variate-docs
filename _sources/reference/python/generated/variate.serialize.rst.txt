@@ -1,0 +1,6 @@
+﻿variate.serialize
+=================
+
+.. currentmodule:: variate
+
+.. autofunction:: serialize

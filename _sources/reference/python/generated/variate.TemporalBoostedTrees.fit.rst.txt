@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.fit
+================================
+
+.. currentmodule:: variate
+
+.. automethod:: TemporalBoostedTrees.fit

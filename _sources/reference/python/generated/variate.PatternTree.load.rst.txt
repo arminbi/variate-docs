@@ -1,0 +1,6 @@
+﻿variate.PatternTree.load
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: PatternTree.load

@@ -1,0 +1,6 @@
+﻿variate.DecisionTree.to\_var
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: DecisionTree.to_var

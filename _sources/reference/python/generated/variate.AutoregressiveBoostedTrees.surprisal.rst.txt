@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.surprisal
+============================================
+
+.. currentmodule:: variate
+
+.. automethod:: AutoregressiveBoostedTrees.surprisal

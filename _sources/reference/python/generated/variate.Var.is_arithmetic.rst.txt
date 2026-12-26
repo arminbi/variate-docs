@@ -1,0 +1,6 @@
+﻿variate.Var.is\_arithmetic
+==========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_arithmetic

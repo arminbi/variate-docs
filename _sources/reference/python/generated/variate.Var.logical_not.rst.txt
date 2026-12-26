@@ -1,0 +1,6 @@
+﻿variate.Var.logical\_not
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.logical_not

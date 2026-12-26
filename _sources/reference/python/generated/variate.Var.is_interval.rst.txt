@@ -1,0 +1,6 @@
+﻿variate.Var.is\_interval
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_interval

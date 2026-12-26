@@ -1,0 +1,69 @@
+Metrics
+=======
+
+.. currentmodule:: variate
+
+Classification curves and scores, probability metrics, drift measures and
+probability calibration.
+
+Ranking metrics
+---------------
+
+.. autosummary::
+   :toctree: generated/
+
+   precision_recall_curve
+   roc_curve
+   roc_auc_score
+   average_precision_score
+   threshold_at
+   counts_at
+   macro_precision_recall
+   permutation_importance
+
+Probability metrics
+-------------------
+
+.. autosummary::
+   :toctree: generated/
+
+   log_loss
+   brier_score
+   calibration_curve
+   expected_calibration_error
+
+Drift
+-----
+
+.. autosummary::
+   :toctree: generated/
+
+   drift_report
+
+Calibration
+-----------
+
+.. autosummary::
+   :toctree: generated/
+
+   Calibrator
+   Calibrator.fit
+   Calibrator.predict_proba
+   Calibrator.name
+   PlattCalibrator
+   PlattCalibrator.a
+   PlattCalibrator.b
+   BetaCalibrator
+   BetaCalibrator.a
+   BetaCalibrator.b
+   BetaCalibrator.c
+   IsotonicCalibrator
+   IsotonicCalibrator.knots_x
+   IsotonicCalibrator.knots_y
+   PriorShiftCalibrator
+   PriorShiftCalibrator.estimate_prior
+   PriorShiftCalibrator.set_prior
+   PriorShiftCalibrator.prior
+   PriorShiftCalibrator.prior_ref
+   PriorShiftCalibrator.base
+   calibration_gate

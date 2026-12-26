@@ -1,0 +1,6 @@
+﻿variate.FBetaObjective.fbeta\_history
+=====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: FBetaObjective.fbeta_history

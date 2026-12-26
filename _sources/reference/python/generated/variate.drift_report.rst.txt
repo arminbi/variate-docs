@@ -1,0 +1,6 @@
+﻿variate.drift\_report
+=====================
+
+.. currentmodule:: variate
+
+.. autofunction:: drift_report

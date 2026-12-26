@@ -1,0 +1,6 @@
+﻿variate.Var.T
+=============
+
+.. currentmodule:: variate
+
+.. autoattribute:: Var.T

@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.to\_var
+====================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.to_var

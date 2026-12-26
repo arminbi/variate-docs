@@ -1,0 +1,6 @@
+﻿variate.TemporalBoostedTrees.forecast
+=====================================
+
+.. currentmodule:: variate
+
+.. automethod:: TemporalBoostedTrees.forecast

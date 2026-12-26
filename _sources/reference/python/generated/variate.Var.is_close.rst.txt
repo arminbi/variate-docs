@@ -1,0 +1,6 @@
+﻿variate.Var.is\_close
+=====================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.is_close

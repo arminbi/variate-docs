@@ -1,0 +1,6 @@
+﻿variate.Bin.stage\_name
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.stage_name

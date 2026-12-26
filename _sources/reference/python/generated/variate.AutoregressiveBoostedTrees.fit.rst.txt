@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.fit
+======================================
+
+.. currentmodule:: variate
+
+.. automethod:: AutoregressiveBoostedTrees.fit

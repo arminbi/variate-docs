@@ -1,0 +1,269 @@
+# `AutoregressiveBoostedTrees`
+
+A model of sequences: the probability of each row given the rows before it, from boosted trees. It
+scores how surprising each event is, continues a sequence by drawing from the model, and gives each
+row the leaves it reaches as a code.
+
+```python
+model = vt.AutoregressiveBoostedTrees(n_lags=8)
+model.fit(events, ["category", "amount"], sequence_keys="card", order_column="time")
+
+model.surprisal(events)            # bits per row and field, a Var of shape (n, 2)
+model.generate(events, 5, seed=7)  # 5 more events per card: card, step, category, amount
+model.encode(events)               # the leaf each row reaches in every tree, shape (n, trees)
+model.fields, model.sequence_keys, model.order_column, model.closed_column, model.opened_column
+model.n_symbols, model.n_bits      # per field: its symbols, and the ensembles that predict it
+model.is_fitted, model.params      # params: the constructor keywords
+model.save("model.bin"); model = vt.AutoregressiveBoostedTrees.load("model.bin")   # also to_var() / from_var(), and pickling
+```
+
+A runnable walk-through on card transactions and text, with the model's bits as features of a fraud
+classifier: `tests/python/example_autoregressive_boosted_trees.py`.
+On system logs, anomalous HDFS blocks found by their most surprising event, every block opened and closed
+(`opened_column`, `closed_column`) so its first events are read after a start and a block that stops early is
+seen: `tests/python/example_autoregressive_log_anomalies.py`.
+
+## Sequences, events and fields
+
+A frame holds one or more sequences: the rows that share the values of `sequence_keys`, in the
+order of `order_column` (the frame's row order without one). Rows of different sequences may be
+interleaved. Without `sequence_keys` the whole frame is one sequence.
+
+Each row is an event with one or more fields. The model predicts a row field after field, in the
+order of `fields`: the first from the past alone, each next one also from the fields before it in
+the same row. Every field reads every field of the `n_lags` rows before it.
+
+A text is a sequence with one field, its bytes:
+
+```python
+text = vt.DataFrame([np.frombuffer(open("book.txt", "rb").read(), dtype=np.uint8)], ["byte"])
+model = vt.AutoregressiveBoostedTrees(n_lags=12).fit(text, "byte")
+drawn = model.generate(text, 200, seed=1)
+bytes(int(b) for b in drawn["byte"].to_list()).decode(errors="replace")
+```
+
+## Ends of sequences
+
+A sentence has a natural start and end; a sequence of events has two kinds of end:
+
+- **The process ended**: a session closed, an account shut, an HDFS block's lifecycle finished.
+- **The data ended**: the extract was cut on a date, and the sequence would have gone on. Such a
+  sequence is *censored*.
+
+Tell them apart with a bool column, read at each sequence's last row, and pass its name to `fit`:
+
+```python
+model.fit(events, ["category", "amount"], sequence_keys="card", order_column="time", closed_column="closed")
+model.surprisal(events)            # one more column: the bits of "does the sequence stop here?"
+model.generate(events, 50, seed=7) # a card stops when its end is drawn; its last drawn row has closed True
+```
+
+One more ensemble then asks after each row whether its sequence stops there (a discrete-time hazard).
+A row another follows answers no; the last row of a closed sequence answers yes; the last row of a
+censored one is not asked, since nothing says what would have come next. This is how survival
+analysis treats censoring: every row a censored sequence did reach still counts as "it went on",
+so the stop probability is not inflated by sequences the data cut short. Without `closed_column`,
+every sequence is censored and nothing is charged for its end.
+
+How to fill the column:
+
+- **From the system**, when it records the end: a close date, a logout, a ticket resolved.
+- **From a quiet period**, when it does not: closed if the last event lies further before the
+  data's end than nearly any gap between a sequence's events (such as their 99.9th percentile).
+- **Never from the outcome you score**: on card transactions, the cards that stop are mostly those
+  closed after a fraud, so an end there tells the model about the fraud after the fact.
+- **Check what the flags pick out** before using them. On Sparkov the quiet-period rule marks the
+  generator's fraud-only cards: all 75 cards it closes and 74 of the 85 it opens have only fraud
+  events, so there ends and starts are the label in disguise.
+
+## Starts of sequences
+
+A sequence's first row in the data is also of two kinds: the sequence began there (an account
+opened, a session started), or the extract began after it did and its history is missing. Mark the
+first kind with a bool column, read at each sequence's first row:
+
+```python
+model.fit(events, ["category", "amount"], sequence_keys="card", order_column="time",
+          closed_column="closed", opened_column="opened")
+```
+
+The count model then reads a start symbol before an opened sequence's first row, as a language
+model reads `<s>` before a sentence: first events are predicted from what first events look like.
+The trees see one more cell, telling a row whose lags reach before a missing history from one whose
+sequence truly began. A sequence not opened keeps what it had: the counts back off to shorter
+contexts, and the trees no longer mistake it for a new one. `surprisal`, `encode` and `generate`
+need the column too; `generate` writes it True on the first drawn row of a sequence that has no
+rows in `prefix`. Fill it like the closed column: from an open date when the system records one,
+or opened when the first event lies well after the data's start (further than nearly any gap
+between a sequence's events).
+
+## Symbols
+
+A field's values become symbols:
+
+- **Few distinct values** (fewer than `max_symbols`): one symbol per value, whatever its type.
+- **A numeric field with more**: `numeric_bins` quantile bins. `surprisal` then charges a value for
+  its bin, not for where it lies inside it, and `generate` draws a value uniformly inside the bin.
+- **A string field with more**: its values grouped into `max_symbols` symbols; `generate` gives a
+  group's middle value.
+- **Missing values** are symbols of their own, and a value not seen at `fit` falls in a catch-all
+  symbol; `generate` gives a missing value where it draws the catch-all. A trained model gives the
+  catch-all almost no probability (0 draws of it in 9,850 Sparkov rows and in 5,000 text8 words or
+  characters), so a missing value from `generate` points to a model with few or no rounds.
+
+## One question at a time
+
+A symbol is written as a binary code, and one logistic `GradientBoostedTrees` predicts each bit
+from the context and the bits already known. A field of K symbols takes ceil(log2 K) ensembles
+(`n_bits`), however large K is, where one multiclass ensemble would grow K trees per round. A
+symbol's probability is the product of its bits' probabilities, and `generate` draws one bit after
+another.
+
+The codes are chosen so the first bits are the easy ones. A binned number keeps its bins' order, so
+each bit asks "above this cut?". The symbols of an unordered field are placed by what preceded
+them, so symbols that follow the same contexts share their leading bits.
+
+### Or one ensemble per field (`leaf_output="vector"`)
+
+```python
+model = vt.AutoregressiveBoostedTrees(n_lags=6, leaf_output="vector", split_criterion="shrunken_gain",
+                                      early_stopping_rounds=15)
+```
+
+Each field is instead one softmax ensemble over its K symbols, every tree holding K values per
+leaf, so one set of splits serves every symbol. On text8 it predicted better where data is scarce
+for many symbols: 0.6 to 4.7% fewer bits per character (100,000 to 500,000 fitted characters, the
+gain shrinking with data) and 5.452 against 5.578 bits per word (1,011 symbols, 100,000 words).
+Scoring characters is about 4 times faster (one predict gives every symbol). The fit is slower,
+since each round sums K values per histogram bin (characters: 1.7 to 3.2 times; 100,000 words:
+46 s against 9 s), and its memory grows with rows times K (100,000 words: 8.1 GB against 6.0 GB):
+`max_tree_rows` bounds the rows. The stop question
+is one logistic ensemble either way, and `params`, saving and pickling keep the choice.
+
+Both sides of these numbers split by `split_criterion="shrunken_gain"`, which discounts what a
+split's gain owes to chance (as in `GradientBoostedTrees`); the default is `"gradient_gain"`.
+
+## Counts and matches
+
+Two settings give the trees what a fixed window of `n_lags` rows cannot hold:
+
+- **`count_order=k`**: each bit's ensemble starts from a count model, the field's symbol given its
+  own last 0 to k values in the sequence (interpolated Kneser-Ney), and the trees learn
+  corrections to it. Counts remember every context seen at `fit`, however rare; trees only learn the
+  contexts frequent enough to split on. At `fit` a row's own occurrence is left out of the counts it
+  starts from. Pick k where the count model alone does best: trees do not undo a poor start.
+- **`match_length=L`**: each row's trees also read, per field, the value that followed the latest
+  earlier row whose last L values equal this row's, and how long that match has held. A match that
+  keeps predicting is followed forward, so a repeat from far back is still seen (the match model of
+  compressors such as PAQ). A frame is matched against its own earlier rows only.
+
+## A large corpus
+
+The count model gains from every row; the trees, which only learn how far to trust it, need far
+fewer. With `max_tree_rows=r`, the symbols, counts and matches read the whole frame and the trees fit
+on r of its rows, evenly spaced in sequence order (no random draw: the same rows every fit):
+
+```python
+model = vt.AutoregressiveBoostedTrees(n_lags=8, count_order=7, match_length=8, max_tree_rows=10_000_000,
+                                      early_stopping_rounds=10)
+model.fit(corpus, "byte", valid=held_out)   # counts from all of `corpus`, trees on 10,000,000 rows
+```
+
+## Stopping early
+
+Each bit is its own ensemble and they see very different amounts of data: the first bit of a code
+is asked of every row, a deep bit only of rows sharing its leading bits. A fixed number of rounds
+that suits the first overfits the last. Pass a `valid` frame to `fit` with `early_stopping_rounds`,
+and each ensemble stops at its own best round, judged only on the validation rows that ask its bit
+(a row whose bit follows from the bits before it does not count):
+
+```python
+model = vt.AutoregressiveBoostedTrees(n_lags=4, count_order=2, match_length=3, early_stopping_rounds=10)
+model.fit(train, "word", valid=held_out)
+```
+
+## What the results mean
+
+- **`surprisal`**: element (i, j) is -log2 p(field j of row i | the earlier fields of the row, the
+  rows before it). A row's sum is the bits the whole event costs; a high value marks an event the
+  sequence's past did not lead to expect. A row reads its context from the rows before it in the
+  frame given, so score a sequence together with its history. With `closed_column`, the last
+  column is the stop question's bits: -log2(1 - h) at a row another follows, -log2(h) at a closed
+  sequence's last row, NaN at a censored one's, h the probability that the sequence stops after the row.
+- **`generate`**: `n_steps` rows per sequence of `prefix` (fewer for one that stops, with
+  `closed_column`), the sequences in order of first appearance. The same seed gives the same rows at
+  any thread count.
+- **`encode`**: `GradientBoostedTrees.predict_leaf` of every ensemble, side by side: field by
+  field, bit by bit, then tree by tree, the stop question's last. `max_iterations` keeps the first
+  rounds of each ensemble. All rounds of all ensembles is `(sum(n_bits) + 1) * (num_iterations + 1)`
+  columns with `closed_column`, `sum(n_bits) * (num_iterations + 1)` without.
+
+## Measured
+
+On the Sparkov card transactions (1,296,675 events, 983 cards), fitted on four fifths of the cards
+with the fields category, amount and seconds since the card's previous event, and scored on the
+other cards:
+
+| Field | Best count model | `AutoregressiveBoostedTrees` |
+|---|---|---|
+| category | 3.716 bits | 3.680 bits |
+| amount | 4.431 bits | 4.314 bits |
+| time gap | 4.956 bits | 4.776 bits |
+| whole event | 13.103 bits | 12.770 bits |
+
+A count model here is a table of the same symbols given a field's own last 0, 1 or 2 values, the
+earlier fields of its row, or both, the best of the five per field. The fit (16 ensembles of 100
+trees) took 17 s on 18 threads, and scoring 262,605 rows 0.35 s
+(`tests/c++/profile/profile_autoregressive_sparkov.cpp`).
+
+On text8 (the first 100,000,000 characters of English Wikipedia, letters and spaces), scored on
+1,000,000 characters or 500,000 words from character 95,000,000. Trees of at most 64 leaves and
+depth 8, learning rate 0.3, at most 100 rounds, each ensemble stopped early on the 1,000,000
+characters or 500,000 words just before the scored text. By word, the 1,022 most frequent of the
+first 4,000,000 words are symbols of their own and every other word is one symbol (1,024 symbols with
+the catch-all: 10 ensembles). Fitted on the first 10,000,000 characters or 4,000,000 words:
+
+| text8 | Bits per character | Fit | Bits per word | Fit |
+|---|---|---|---|---|
+| Best count model alone, Witten-Bell | 1.932 (order 5) | | 4.951 (order 2) | |
+| Best count model alone, Kneser-Ney | 1.829 (order 7) | | 4.855 (order 3) | |
+| Trees, 8 lags / 4 lags | 2.241 | 62 s | 4.892 | 90 s |
+| `count_order` 3, words | | | 4.842 | 12 s |
+| `count_order` 7 / 3 and `match_length` 8 / 3 | **1.774** | 49 s | **4.829** | 15 s |
+
+The trees start from the count model and stop within a few rounds on most bits, so the fit is far
+shorter than the trees' alone, and the result beats both. The count model sets how far they get:
+with Witten-Bell counts in place of Kneser-Ney, order 3 by word scored 5.092 bits, its trees stopping
+after 0 to 4 rounds, unable to undo the margin they start from
+(`tests/c++/profile/profile_autoregressive_text8.cpp`).
+
+Fitted on the first 90,000,000 characters or 15,600,000 words, `count_order` 7 / 3 and
+`match_length` 8 / 3, the trees on 10,000,000 characters or 4,000,000 words (`max_tree_rows`):
+
+| text8, whole corpus | Bits per character | Fit | Peak memory | Bits per word | Fit | Peak memory |
+|---|---|---|---|---|---|---|
+| Count model alone (no rounds) | 1.669 | 31 s | 7.7 GB | 4.714 | 5 s | 3.3 GB |
+| With trees | **1.620** | 120 s | 9.0 GB | **4.693** | 17 s | 5.7 GB |
+
+With the trees on 20,000,000 characters instead: 1.617 bits per character, fit 425 s, peak 11.2 GB.
+Twice the tree rows gain 0.003 bits at 3.5 times the fit: past a few million rows the trees have
+learned how far to trust the counts, and the counts' own data is what pays.
+
+**Limits:**
+- A row's trees read `n_lags` rows back; earlier rows reach them only through `count_order` (up to
+  k values back) and `match_length` (a repeat of the last L values).
+- Each ensemble's rounds should be chosen on held-out rows (see Stopping early): with a strong count
+  model to start from, the trees have little left to learn and overfit within a few rounds.
+- The ensembles are fitted one after another, each on every row (or `max_tree_rows` of them), so a
+  fit costs `sum(n_bits)` boosted fits. A field of many symbols costs more ensembles, not more trees per round.
+  With `leaf_output="vector"` it is one fit per field whose rounds cost about K times more.
+- Two symbols are alike to the model only through the splits that group them: there is no learned
+  notion of similar values, so a field of thousands of values needs far more data than a small one.
+  (Giving the trees each symbol's place on principal axes of its contexts did not help on text8: a
+  split over a field's codes can already group any symbols.)
+- On text it models spelling and short phrases, a few bytes of context at a time. It is not a
+  language model in the sense of the large neural ones.
+- The context of every row the trees fit on is held in memory during a fit: 2 bytes per row, field
+  and lag (and 4 more per row and field with `match_length`). The count tables are kept in the model
+  and grow with the corpus: a fit on 90,000,000 characters at order 7 peaks at 9.0 GB, its count
+  model alone (no rounds) at 7.7 GB.

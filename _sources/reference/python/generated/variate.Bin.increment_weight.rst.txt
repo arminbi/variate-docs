@@ -1,0 +1,6 @@
+﻿variate.Bin.increment\_weight
+=============================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.increment_weight

@@ -1,0 +1,6 @@
+﻿variate.FBetaObjective.fbeta\_target
+====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: FBetaObjective.fbeta_target

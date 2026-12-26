@@ -1,0 +1,6 @@
+﻿variate.Periods.code\_length
+============================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Periods.code_length

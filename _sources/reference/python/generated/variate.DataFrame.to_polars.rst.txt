@@ -1,0 +1,6 @@
+﻿variate.DataFrame.to\_polars
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.to_polars

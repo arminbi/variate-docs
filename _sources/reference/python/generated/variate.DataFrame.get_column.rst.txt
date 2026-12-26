@@ -1,0 +1,6 @@
+﻿variate.DataFrame.get\_column
+=============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.get_column

@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.permutation\_importance
+====================================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.permutation_importance

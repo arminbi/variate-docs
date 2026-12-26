@@ -1,0 +1,6 @@
+﻿variate.EntropyChain.add\_target
+================================
+
+.. currentmodule:: variate
+
+.. automethod:: EntropyChain.add_target

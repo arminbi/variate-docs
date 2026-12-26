@@ -1,0 +1,6 @@
+﻿variate.EntropyChainVariable.coverage
+=====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: EntropyChainVariable.coverage

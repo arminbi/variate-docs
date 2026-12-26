@@ -1,0 +1,6 @@
+﻿variate.Bin.len
+===============
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.len

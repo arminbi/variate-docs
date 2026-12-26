@@ -1,0 +1,6 @@
+﻿variate.Bin.locate
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Bin.locate

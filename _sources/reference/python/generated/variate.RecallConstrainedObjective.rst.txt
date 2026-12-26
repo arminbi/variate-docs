@@ -1,0 +1,42 @@
+﻿variate.RecallConstrainedObjective
+==================================
+
+.. currentmodule:: variate
+
+.. autoclass:: RecallConstrainedObjective
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~RecallConstrainedObjective.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~RecallConstrainedObjective.constraint_history
+      ~RecallConstrainedObjective.decision_th
+      ~RecallConstrainedObjective.decision_th_history
+      ~RecallConstrainedObjective.exact_constraint_history
+      ~RecallConstrainedObjective.lagrange_multiplier
+      ~RecallConstrainedObjective.lagrange_multiplier_history
+      ~RecallConstrainedObjective.loss
+      ~RecallConstrainedObjective.margin_shift
+      ~RecallConstrainedObjective.name
+      ~RecallConstrainedObjective.objective_ce_history
+      ~RecallConstrainedObjective.objective_history
+      ~RecallConstrainedObjective.objective_lagrange_history
+      ~RecallConstrainedObjective.objective_penalty_history
+      ~RecallConstrainedObjective.params
+      ~RecallConstrainedObjective.schedule
+   
+   

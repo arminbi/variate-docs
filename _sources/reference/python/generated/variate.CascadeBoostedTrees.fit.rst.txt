@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.fit
+===============================
+
+.. currentmodule:: variate
+
+.. automethod:: CascadeBoostedTrees.fit

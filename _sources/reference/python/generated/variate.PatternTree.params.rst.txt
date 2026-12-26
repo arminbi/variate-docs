@@ -1,0 +1,6 @@
+﻿variate.PatternTree.params
+==========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PatternTree.params

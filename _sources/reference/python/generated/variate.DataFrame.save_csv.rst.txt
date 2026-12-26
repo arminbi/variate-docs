@@ -1,0 +1,6 @@
+﻿variate.DataFrame.save\_csv
+===========================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.save_csv

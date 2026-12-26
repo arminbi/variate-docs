@@ -1,0 +1,6 @@
+﻿variate.Series.sum
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.sum

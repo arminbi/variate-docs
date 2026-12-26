@@ -1,0 +1,30 @@
+﻿variate.EntityAggregateRanker
+=============================
+
+.. currentmodule:: variate
+
+.. autoclass:: EntityAggregateRanker
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~EntityAggregateRanker.__init__
+      ~EntityAggregateRanker.rank_aggregates
+      ~EntityAggregateRanker.select_with_aggregates
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~EntityAggregateRanker.scores
+   
+   

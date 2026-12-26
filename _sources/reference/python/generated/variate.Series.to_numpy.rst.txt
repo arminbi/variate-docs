@@ -1,0 +1,6 @@
+﻿variate.Series.to\_numpy
+========================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.to_numpy

@@ -1,0 +1,6 @@
+﻿variate.Histogram.condition\_on
+===============================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.condition_on

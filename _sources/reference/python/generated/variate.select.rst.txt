@@ -1,0 +1,6 @@
+﻿variate.select
+==============
+
+.. currentmodule:: variate
+
+.. autofunction:: select

@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>AutoregressiveBoostedTrees &#8212; variate 0.5.1</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+
+    <script src="../../../_static/documentation_options.js?v=b9afe91b"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'guide/python/api/autoregressive_gbm';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Collection Operations &amp; Factory Functions" href="collections.html" />
+    <link rel="prev" title="Aggregation Functions" href="aggregation.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.5.1" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">variate 0.5.1</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../../../user_guide/index.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../reference/python/index.html">
+    Python API
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Getting started</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../quickstart.html">Quickstart</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../migrating.html">Coming from pandas, Polars, NumPy and scikit-learn</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/interop.html">Working with NumPy, pandas, Polars and friends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/arrays_and_values.html">Values and arrays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/tables.html">Tables: Series and DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/information_theory.html">Entropy, mutual information and feature selection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/models.html">Gradient-boosted trees</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../examples/end_to_end.html">End to end: from a CSV to a calibrated model</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">How variate compares</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../comparison.html">Comparison: what variate does that other packages do not</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../benchmarks.html">Benchmarks: variate and other packages</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python guide</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../overview.html">variate (Python) — Overview</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">variate (Python) — Module Map</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../limitations.html">Limitations and Notes</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Python topics</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="aggregation.html">Aggregation Functions</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">AutoregressiveBoostedTrees</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="collections.html">Collection Operations &amp; Factory Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="core.html"><code class="docutils literal notranslate"><span class="pre">Var</span></code> — Core Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dataframe.html">DataFrame</a></li>
+<li class="toctree-l1"><a class="reference internal" href="groupby.html">GroupBy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="histogram.html">Histogram &amp; searchsorted</a></li>
+<li class="toctree-l1"><a class="reference internal" href="indexing.html">Indexing &amp; Assignment</a></li>
+<li class="toctree-l1"><a class="reference internal" href="info_theory.html">Information Theory</a></li>
+<li class="toctree-l1"><a class="reference internal" href="io.html">Reading and Writing Files</a></li>
+<li class="toctree-l1"><a class="reference internal" href="math.html">Math Functions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operators.html">Arithmetic, Comparison &amp; Logical Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pattern_tree.html"><code class="docutils literal notranslate"><span class="pre">PatternTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="random.html">Random</a></li>
+<li class="toctree-l1"><a class="reference internal" href="record_similarity_tree.html"><code class="docutils literal notranslate"><span class="pre">RecordSimilarityTree</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="series.html">Series</a></li>
+<li class="toctree-l1"><a class="reference internal" href="shape.html">Shape Operations &amp; Sorting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tree_model.html">Gradient-Boosted Decision Trees</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../user_guide/index.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis"><code class="docutils literal notranslate"><span class="pre">AutoregressiveBoostedTrees</span></code></span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="autoregressiveboostedtrees">
+<h1><code class="docutils literal notranslate"><span class="pre">AutoregressiveBoostedTrees</span></code><a class="headerlink" href="#autoregressiveboostedtrees" title="Link to this heading">#</a></h1>
+<p>A model of sequences: the probability of each row given the rows before it, from boosted trees. It
+scores how surprising each event is, continues a sequence by drawing from the model, and gives each
+row the leaves it reaches as a code.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">AutoregressiveBoostedTrees</span><span class="p">(</span><span class="n">n_lags</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="p">[</span><span class="s2">"category"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">],</span> <span class="n">sequence_keys</span><span class="o">=</span><span class="s2">"card"</span><span class="p">,</span> <span class="n">order_column</span><span class="o">=</span><span class="s2">"time"</span><span class="p">)</span>
+
+<span class="n">model</span><span class="o">.</span><span class="n">surprisal</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>            <span class="c1"># bits per row and field, a Var of shape (n, 2)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>  <span class="c1"># 5 more events per card: card, step, category, amount</span>
+<span class="n">model</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>               <span class="c1"># the leaf each row reaches in every tree, shape (n, trees)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fields</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">sequence_keys</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">order_column</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">closed_column</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">opened_column</span>
+<span class="n">model</span><span class="o">.</span><span class="n">n_symbols</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">n_bits</span>      <span class="c1"># per field: its symbols, and the ensembles that predict it</span>
+<span class="n">model</span><span class="o">.</span><span class="n">is_fitted</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">params</span>      <span class="c1"># params: the constructor keywords</span>
+<span class="n">model</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"model.bin"</span><span class="p">);</span> <span class="n">model</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">AutoregressiveBoostedTrees</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"model.bin"</span><span class="p">)</span>   <span class="c1"># also to_var() / from_var(), and pickling</span>
+</pre></div>
+</div>
+<p>A runnable walk-through on card transactions and text, with the model’s bits as features of a fraud
+classifier: <code class="docutils literal notranslate"><span class="pre">tests/python/example_autoregressive_boosted_trees.py</span></code>.
+On system logs, anomalous HDFS blocks found by their most surprising event, every block opened and closed
+(<code class="docutils literal notranslate"><span class="pre">opened_column</span></code>, <code class="docutils literal notranslate"><span class="pre">closed_column</span></code>) so its first events are read after a start and a block that stops early is
+seen: <code class="docutils literal notranslate"><span class="pre">tests/python/example_autoregressive_log_anomalies.py</span></code>.</p>
+<section id="sequences-events-and-fields">
+<h2>Sequences, events and fields<a class="headerlink" href="#sequences-events-and-fields" title="Link to this heading">#</a></h2>
+<p>A frame holds one or more sequences: the rows that share the values of <code class="docutils literal notranslate"><span class="pre">sequence_keys</span></code>, in the
+order of <code class="docutils literal notranslate"><span class="pre">order_column</span></code> (the frame’s row order without one). Rows of different sequences may be
+interleaved. Without <code class="docutils literal notranslate"><span class="pre">sequence_keys</span></code> the whole frame is one sequence.</p>
+<p>Each row is an event with one or more fields. The model predicts a row field after field, in the
+order of <code class="docutils literal notranslate"><span class="pre">fields</span></code>: the first from the past alone, each next one also from the fields before it in
+the same row. Every field reads every field of the <code class="docutils literal notranslate"><span class="pre">n_lags</span></code> rows before it.</p>
+<p>A text is a sequence with one field, its bytes:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">text</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">frombuffer</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="s2">"book.txt"</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)],</span> <span class="p">[</span><span class="s2">"byte"</span><span class="p">])</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">AutoregressiveBoostedTrees</span><span class="p">(</span><span class="n">n_lags</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="s2">"byte"</span><span class="p">)</span>
+<span class="n">drawn</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="nb">bytes</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">drawn</span><span class="p">[</span><span class="s2">"byte"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="ends-of-sequences">
+<h2>Ends of sequences<a class="headerlink" href="#ends-of-sequences" title="Link to this heading">#</a></h2>
+<p>A sentence has a natural start and end; a sequence of events has two kinds of end:</p>
+<ul class="simple">
+<li><p><strong>The process ended</strong>: a session closed, an account shut, an HDFS block’s lifecycle finished.</p></li>
+<li><p><strong>The data ended</strong>: the extract was cut on a date, and the sequence would have gone on. Such a
+sequence is <em>censored</em>.</p></li>
+</ul>
+<p>Tell them apart with a bool column, read at each sequence’s last row, and pass its name to <code class="docutils literal notranslate"><span class="pre">fit</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="p">[</span><span class="s2">"category"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">],</span> <span class="n">sequence_keys</span><span class="o">=</span><span class="s2">"card"</span><span class="p">,</span> <span class="n">order_column</span><span class="o">=</span><span class="s2">"time"</span><span class="p">,</span> <span class="n">closed_column</span><span class="o">=</span><span class="s2">"closed"</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">surprisal</span><span class="p">(</span><span class="n">events</span><span class="p">)</span>            <span class="c1"># one more column: the bits of "does the sequence stop here?"</span>
+<span class="n">model</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span> <span class="c1"># a card stops when its end is drawn; its last drawn row has closed True</span>
+</pre></div>
+</div>
+<p>One more ensemble then asks after each row whether its sequence stops there (a discrete-time hazard).
+A row another follows answers no; the last row of a closed sequence answers yes; the last row of a
+censored one is not asked, since nothing says what would have come next. This is how survival
+analysis treats censoring: every row a censored sequence did reach still counts as “it went on”,
+so the stop probability is not inflated by sequences the data cut short. Without <code class="docutils literal notranslate"><span class="pre">closed_column</span></code>,
+every sequence is censored and nothing is charged for its end.</p>
+<p>How to fill the column:</p>
+<ul class="simple">
+<li><p><strong>From the system</strong>, when it records the end: a close date, a logout, a ticket resolved.</p></li>
+<li><p><strong>From a quiet period</strong>, when it does not: closed if the last event lies further before the
+data’s end than nearly any gap between a sequence’s events (such as their 99.9th percentile).</p></li>
+<li><p><strong>Never from the outcome you score</strong>: on card transactions, the cards that stop are mostly those
+closed after a fraud, so an end there tells the model about the fraud after the fact.</p></li>
+<li><p><strong>Check what the flags pick out</strong> before using them. On Sparkov the quiet-period rule marks the
+generator’s fraud-only cards: all 75 cards it closes and 74 of the 85 it opens have only fraud
+events, so there ends and starts are the label in disguise.</p></li>
+</ul>
+</section>
+<section id="starts-of-sequences">
+<h2>Starts of sequences<a class="headerlink" href="#starts-of-sequences" title="Link to this heading">#</a></h2>
+<p>A sequence’s first row in the data is also of two kinds: the sequence began there (an account
+opened, a session started), or the extract began after it did and its history is missing. Mark the
+first kind with a bool column, read at each sequence’s first row:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="p">[</span><span class="s2">"category"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">],</span> <span class="n">sequence_keys</span><span class="o">=</span><span class="s2">"card"</span><span class="p">,</span> <span class="n">order_column</span><span class="o">=</span><span class="s2">"time"</span><span class="p">,</span>
+          <span class="n">closed_column</span><span class="o">=</span><span class="s2">"closed"</span><span class="p">,</span> <span class="n">opened_column</span><span class="o">=</span><span class="s2">"opened"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The count model then reads a start symbol before an opened sequence’s first row, as a language
+model reads <code class="docutils literal notranslate"><span class="pre">&lt;s&gt;</span></code> before a sentence: first events are predicted from what first events look like.
+The trees see one more cell, telling a row whose lags reach before a missing history from one whose
+sequence truly began. A sequence not opened keeps what it had: the counts back off to shorter
+contexts, and the trees no longer mistake it for a new one. <code class="docutils literal notranslate"><span class="pre">surprisal</span></code>, <code class="docutils literal notranslate"><span class="pre">encode</span></code> and <code class="docutils literal notranslate"><span class="pre">generate</span></code>
+need the column too; <code class="docutils literal notranslate"><span class="pre">generate</span></code> writes it True on the first drawn row of a sequence that has no
+rows in <code class="docutils literal notranslate"><span class="pre">prefix</span></code>. Fill it like the closed column: from an open date when the system records one,
+or opened when the first event lies well after the data’s start (further than nearly any gap
+between a sequence’s events).</p>
+</section>
+<section id="symbols">
+<h2>Symbols<a class="headerlink" href="#symbols" title="Link to this heading">#</a></h2>
+<p>A field’s values become symbols:</p>
+<ul class="simple">
+<li><p><strong>Few distinct values</strong> (fewer than <code class="docutils literal notranslate"><span class="pre">max_symbols</span></code>): one symbol per value, whatever its type.</p></li>
+<li><p><strong>A numeric field with more</strong>: <code class="docutils literal notranslate"><span class="pre">numeric_bins</span></code> quantile bins. <code class="docutils literal notranslate"><span class="pre">surprisal</span></code> then charges a value for
+its bin, not for where it lies inside it, and <code class="docutils literal notranslate"><span class="pre">generate</span></code> draws a value uniformly inside the bin.</p></li>
+<li><p><strong>A string field with more</strong>: its values grouped into <code class="docutils literal notranslate"><span class="pre">max_symbols</span></code> symbols; <code class="docutils literal notranslate"><span class="pre">generate</span></code> gives a
+group’s middle value.</p></li>
+<li><p><strong>Missing values</strong> are symbols of their own, and a value not seen at <code class="docutils literal notranslate"><span class="pre">fit</span></code> falls in a catch-all
+symbol; <code class="docutils literal notranslate"><span class="pre">generate</span></code> gives a missing value where it draws the catch-all. A trained model gives the
+catch-all almost no probability (0 draws of it in 9,850 Sparkov rows and in 5,000 text8 words or
+characters), so a missing value from <code class="docutils literal notranslate"><span class="pre">generate</span></code> points to a model with few or no rounds.</p></li>
+</ul>
+</section>
+<section id="one-question-at-a-time">
+<h2>One question at a time<a class="headerlink" href="#one-question-at-a-time" title="Link to this heading">#</a></h2>
+<p>A symbol is written as a binary code, and one logistic <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code> predicts each bit
+from the context and the bits already known. A field of K symbols takes ceil(log2 K) ensembles
+(<code class="docutils literal notranslate"><span class="pre">n_bits</span></code>), however large K is, where one multiclass ensemble would grow K trees per round. A
+symbol’s probability is the product of its bits’ probabilities, and <code class="docutils literal notranslate"><span class="pre">generate</span></code> draws one bit after
+another.</p>
+<p>The codes are chosen so the first bits are the easy ones. A binned number keeps its bins’ order, so
+each bit asks “above this cut?”. The symbols of an unordered field are placed by what preceded
+them, so symbols that follow the same contexts share their leading bits.</p>
+<section id="or-one-ensemble-per-field-leaf-output-vector">
+<h3>Or one ensemble per field (<code class="docutils literal notranslate"><span class="pre">leaf_output=&quot;vector&quot;</span></code>)<a class="headerlink" href="#or-one-ensemble-per-field-leaf-output-vector" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">AutoregressiveBoostedTrees</span><span class="p">(</span><span class="n">n_lags</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">leaf_output</span><span class="o">=</span><span class="s2">"vector"</span><span class="p">,</span> <span class="n">split_criterion</span><span class="o">=</span><span class="s2">"shrunken_gain"</span><span class="p">,</span>
+                                      <span class="n">early_stopping_rounds</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Each field is instead one softmax ensemble over its K symbols, every tree holding K values per
+leaf, so one set of splits serves every symbol. On text8 it predicted better where data is scarce
+for many symbols: 0.6 to 4.7% fewer bits per character (100,000 to 500,000 fitted characters, the
+gain shrinking with data) and 5.452 against 5.578 bits per word (1,011 symbols, 100,000 words).
+Scoring characters is about 4 times faster (one predict gives every symbol). The fit is slower,
+since each round sums K values per histogram bin (characters: 1.7 to 3.2 times; 100,000 words:
+46 s against 9 s), and its memory grows with rows times K (100,000 words: 8.1 GB against 6.0 GB):
+<code class="docutils literal notranslate"><span class="pre">max_tree_rows</span></code> bounds the rows. The stop question
+is one logistic ensemble either way, and <code class="docutils literal notranslate"><span class="pre">params</span></code>, saving and pickling keep the choice.</p>
+<p>Both sides of these numbers split by <code class="docutils literal notranslate"><span class="pre">split_criterion=&quot;shrunken_gain&quot;</span></code>, which discounts what a
+split’s gain owes to chance (as in <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees</span></code>); the default is <code class="docutils literal notranslate"><span class="pre">&quot;gradient_gain&quot;</span></code>.</p>
+</section>
+</section>
+<section id="counts-and-matches">
+<h2>Counts and matches<a class="headerlink" href="#counts-and-matches" title="Link to this heading">#</a></h2>
+<p>Two settings give the trees what a fixed window of <code class="docutils literal notranslate"><span class="pre">n_lags</span></code> rows cannot hold:</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">count_order=k</span></code></strong>: each bit’s ensemble starts from a count model, the field’s symbol given its
+own last 0 to k values in the sequence (interpolated Kneser-Ney), and the trees learn
+corrections to it. Counts remember every context seen at <code class="docutils literal notranslate"><span class="pre">fit</span></code>, however rare; trees only learn the
+contexts frequent enough to split on. At <code class="docutils literal notranslate"><span class="pre">fit</span></code> a row’s own occurrence is left out of the counts it
+starts from. Pick k where the count model alone does best: trees do not undo a poor start.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">match_length=L</span></code></strong>: each row’s trees also read, per field, the value that followed the latest
+earlier row whose last L values equal this row’s, and how long that match has held. A match that
+keeps predicting is followed forward, so a repeat from far back is still seen (the match model of
+compressors such as PAQ). A frame is matched against its own earlier rows only.</p></li>
+</ul>
+</section>
+<section id="a-large-corpus">
+<h2>A large corpus<a class="headerlink" href="#a-large-corpus" title="Link to this heading">#</a></h2>
+<p>The count model gains from every row; the trees, which only learn how far to trust it, need far
+fewer. With <code class="docutils literal notranslate"><span class="pre">max_tree_rows=r</span></code>, the symbols, counts and matches read the whole frame and the trees fit
+on r of its rows, evenly spaced in sequence order (no random draw: the same rows every fit):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">AutoregressiveBoostedTrees</span><span class="p">(</span><span class="n">n_lags</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">count_order</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">match_length</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">max_tree_rows</span><span class="o">=</span><span class="mi">10_000_000</span><span class="p">,</span>
+                                      <span class="n">early_stopping_rounds</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">corpus</span><span class="p">,</span> <span class="s2">"byte"</span><span class="p">,</span> <span class="n">valid</span><span class="o">=</span><span class="n">held_out</span><span class="p">)</span>   <span class="c1"># counts from all of `corpus`, trees on 10,000,000 rows</span>
+</pre></div>
+</div>
+</section>
+<section id="stopping-early">
+<h2>Stopping early<a class="headerlink" href="#stopping-early" title="Link to this heading">#</a></h2>
+<p>Each bit is its own ensemble and they see very different amounts of data: the first bit of a code
+is asked of every row, a deep bit only of rows sharing its leading bits. A fixed number of rounds
+that suits the first overfits the last. Pass a <code class="docutils literal notranslate"><span class="pre">valid</span></code> frame to <code class="docutils literal notranslate"><span class="pre">fit</span></code> with <code class="docutils literal notranslate"><span class="pre">early_stopping_rounds</span></code>,
+and each ensemble stops at its own best round, judged only on the validation rows that ask its bit
+(a row whose bit follows from the bits before it does not count):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">model</span> <span class="o">=</span> <span class="n">vt</span><span class="o">.</span><span class="n">AutoregressiveBoostedTrees</span><span class="p">(</span><span class="n">n_lags</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">count_order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">match_length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">early_stopping_rounds</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="s2">"word"</span><span class="p">,</span> <span class="n">valid</span><span class="o">=</span><span class="n">held_out</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="what-the-results-mean">
+<h2>What the results mean<a class="headerlink" href="#what-the-results-mean" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">surprisal</span></code></strong>: element (i, j) is -log2 p(field j of row i | the earlier fields of the row, the
+rows before it). A row’s sum is the bits the whole event costs; a high value marks an event the
+sequence’s past did not lead to expect. A row reads its context from the rows before it in the
+frame given, so score a sequence together with its history. With <code class="docutils literal notranslate"><span class="pre">closed_column</span></code>, the last
+column is the stop question’s bits: -log2(1 - h) at a row another follows, -log2(h) at a closed
+sequence’s last row, NaN at a censored one’s, h the probability that the sequence stops after the row.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">generate</span></code></strong>: <code class="docutils literal notranslate"><span class="pre">n_steps</span></code> rows per sequence of <code class="docutils literal notranslate"><span class="pre">prefix</span></code> (fewer for one that stops, with
+<code class="docutils literal notranslate"><span class="pre">closed_column</span></code>), the sequences in order of first appearance. The same seed gives the same rows at
+any thread count.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">encode</span></code></strong>: <code class="docutils literal notranslate"><span class="pre">GradientBoostedTrees.predict_leaf</span></code> of every ensemble, side by side: field by
+field, bit by bit, then tree by tree, the stop question’s last. <code class="docutils literal notranslate"><span class="pre">max_iterations</span></code> keeps the first
+rounds of each ensemble. All rounds of all ensembles is <code class="docutils literal notranslate"><span class="pre">(sum(n_bits)</span> <span class="pre">+</span> <span class="pre">1)</span> <span class="pre">*</span> <span class="pre">(num_iterations</span> <span class="pre">+</span> <span class="pre">1)</span></code>
+columns with <code class="docutils literal notranslate"><span class="pre">closed_column</span></code>, <code class="docutils literal notranslate"><span class="pre">sum(n_bits)</span> <span class="pre">*</span> <span class="pre">(num_iterations</span> <span class="pre">+</span> <span class="pre">1)</span></code> without.</p></li>
+</ul>
+</section>
+<section id="measured">
+<h2>Measured<a class="headerlink" href="#measured" title="Link to this heading">#</a></h2>
+<p>On the Sparkov card transactions (1,296,675 events, 983 cards), fitted on four fifths of the cards
+with the fields category, amount and seconds since the card’s previous event, and scored on the
+other cards:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Best count model</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">AutoregressiveBoostedTrees</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>category</p></td>
+<td><p>3.716 bits</p></td>
+<td><p>3.680 bits</p></td>
+</tr>
+<tr class="row-odd"><td><p>amount</p></td>
+<td><p>4.431 bits</p></td>
+<td><p>4.314 bits</p></td>
+</tr>
+<tr class="row-even"><td><p>time gap</p></td>
+<td><p>4.956 bits</p></td>
+<td><p>4.776 bits</p></td>
+</tr>
+<tr class="row-odd"><td><p>whole event</p></td>
+<td><p>13.103 bits</p></td>
+<td><p>12.770 bits</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A count model here is a table of the same symbols given a field’s own last 0, 1 or 2 values, the
+earlier fields of its row, or both, the best of the five per field. The fit (16 ensembles of 100
+trees) took 17 s on 18 threads, and scoring 262,605 rows 0.35 s
+(<code class="docutils literal notranslate"><span class="pre">tests/c++/profile/profile_autoregressive_sparkov.cpp</span></code>).</p>
+<p>On text8 (the first 100,000,000 characters of English Wikipedia, letters and spaces), scored on
+1,000,000 characters or 500,000 words from character 95,000,000. Trees of at most 64 leaves and
+depth 8, learning rate 0.3, at most 100 rounds, each ensemble stopped early on the 1,000,000
+characters or 500,000 words just before the scored text. By word, the 1,022 most frequent of the
+first 4,000,000 words are symbols of their own and every other word is one symbol (1,024 symbols with
+the catch-all: 10 ensembles). Fitted on the first 10,000,000 characters or 4,000,000 words:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>text8</p></th>
+<th class="head"><p>Bits per character</p></th>
+<th class="head"><p>Fit</p></th>
+<th class="head"><p>Bits per word</p></th>
+<th class="head"><p>Fit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Best count model alone, Witten-Bell</p></td>
+<td><p>1.932 (order 5)</p></td>
+<td><p></p></td>
+<td><p>4.951 (order 2)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p>Best count model alone, Kneser-Ney</p></td>
+<td><p>1.829 (order 7)</p></td>
+<td><p></p></td>
+<td><p>4.855 (order 3)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p>Trees, 8 lags / 4 lags</p></td>
+<td><p>2.241</p></td>
+<td><p>62 s</p></td>
+<td><p>4.892</p></td>
+<td><p>90 s</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">count_order</span></code> 3, words</p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p>4.842</p></td>
+<td><p>12 s</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">count_order</span></code> 7 / 3 and <code class="docutils literal notranslate"><span class="pre">match_length</span></code> 8 / 3</p></td>
+<td><p><strong>1.774</strong></p></td>
+<td><p>49 s</p></td>
+<td><p><strong>4.829</strong></p></td>
+<td><p>15 s</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The trees start from the count model and stop within a few rounds on most bits, so the fit is far
+shorter than the trees’ alone, and the result beats both. The count model sets how far they get:
+with Witten-Bell counts in place of Kneser-Ney, order 3 by word scored 5.092 bits, its trees stopping
+after 0 to 4 rounds, unable to undo the margin they start from
+(<code class="docutils literal notranslate"><span class="pre">tests/c++/profile/profile_autoregressive_text8.cpp</span></code>).</p>
+<p>Fitted on the first 90,000,000 characters or 15,600,000 words, <code class="docutils literal notranslate"><span class="pre">count_order</span></code> 7 / 3 and
+<code class="docutils literal notranslate"><span class="pre">match_length</span></code> 8 / 3, the trees on 10,000,000 characters or 4,000,000 words (<code class="docutils literal notranslate"><span class="pre">max_tree_rows</span></code>):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>text8, whole corpus</p></th>
+<th class="head"><p>Bits per character</p></th>
+<th class="head"><p>Fit</p></th>
+<th class="head"><p>Peak memory</p></th>
+<th class="head"><p>Bits per word</p></th>
+<th class="head"><p>Fit</p></th>
+<th class="head"><p>Peak memory</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Count model alone (no rounds)</p></td>
+<td><p>1.669</p></td>
+<td><p>31 s</p></td>
+<td><p>7.7 GB</p></td>
+<td><p>4.714</p></td>
+<td><p>5 s</p></td>
+<td><p>3.3 GB</p></td>
+</tr>
+<tr class="row-odd"><td><p>With trees</p></td>
+<td><p><strong>1.620</strong></p></td>
+<td><p>120 s</p></td>
+<td><p>9.0 GB</p></td>
+<td><p><strong>4.693</strong></p></td>
+<td><p>17 s</p></td>
+<td><p>5.7 GB</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With the trees on 20,000,000 characters instead: 1.617 bits per character, fit 425 s, peak 11.2 GB.
+Twice the tree rows gain 0.003 bits at 3.5 times the fit: past a few million rows the trees have
+learned how far to trust the counts, and the counts’ own data is what pays.</p>
+<p><strong>Limits:</strong></p>
+<ul class="simple">
+<li><p>A row’s trees read <code class="docutils literal notranslate"><span class="pre">n_lags</span></code> rows back; earlier rows reach them only through <code class="docutils literal notranslate"><span class="pre">count_order</span></code> (up to
+k values back) and <code class="docutils literal notranslate"><span class="pre">match_length</span></code> (a repeat of the last L values).</p></li>
+<li><p>Each ensemble’s rounds should be chosen on held-out rows (see Stopping early): with a strong count
+model to start from, the trees have little left to learn and overfit within a few rounds.</p></li>
+<li><p>The ensembles are fitted one after another, each on every row (or <code class="docutils literal notranslate"><span class="pre">max_tree_rows</span></code> of them), so a
+fit costs <code class="docutils literal notranslate"><span class="pre">sum(n_bits)</span></code> boosted fits. A field of many symbols costs more ensembles, not more trees per round.
+With <code class="docutils literal notranslate"><span class="pre">leaf_output=&quot;vector&quot;</span></code> it is one fit per field whose rounds cost about K times more.</p></li>
+<li><p>Two symbols are alike to the model only through the splits that group them: there is no learned
+notion of similar values, so a field of thousands of values needs far more data than a small one.
+(Giving the trees each symbol’s place on principal axes of its contexts did not help on text8: a
+split over a field’s codes can already group any symbols.)</p></li>
+<li><p>On text it models spelling and short phrases, a few bytes of context at a time. It is not a
+language model in the sense of the large neural ones.</p></li>
+<li><p>The context of every row the trees fit on is held in memory during a fit: 2 bytes per row, field
+and lag (and 4 more per row and field with <code class="docutils literal notranslate"><span class="pre">match_length</span></code>). The count tables are kept in the model
+and grow with the corpus: a fit on 90,000,000 characters at order 7 peaks at 9.0 GB, its count
+model alone (no rounds) at 7.7 GB.</p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="aggregation.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Aggregation Functions</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="collections.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Collection Operations &amp; Factory Functions</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sequences-events-and-fields">Sequences, events and fields</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ends-of-sequences">Ends of sequences</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#starts-of-sequences">Starts of sequences</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#symbols">Symbols</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#one-question-at-a-time">One question at a time</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#or-one-ensemble-per-field-leaf-output-vector">Or one ensemble per field (<code class="docutils literal notranslate"><span class="pre">leaf_output="vector"</span></code>)</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#counts-and-matches">Counts and matches</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-large-corpus">A large corpus</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stopping-early">Stopping early</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-results-mean">What the results mean</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#measured">Measured</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../../../_sources/guide/python/api/autoregressive_gbm.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2024-2026, Armin Banaei.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.1.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

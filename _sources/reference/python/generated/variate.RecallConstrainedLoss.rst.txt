@@ -1,0 +1,32 @@
+﻿variate.RecallConstrainedLoss
+=============================
+
+.. currentmodule:: variate
+
+.. autoclass:: RecallConstrainedLoss
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~RecallConstrainedLoss.__init__
+      ~RecallConstrainedLoss.gradients
+      ~RecallConstrainedLoss.loss
+      ~RecallConstrainedLoss.predict_proba
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~RecallConstrainedLoss.name
+      ~RecallConstrainedLoss.params
+   
+   

@@ -1,0 +1,6 @@
+﻿variate.EntropyChain.add\_data
+==============================
+
+.. currentmodule:: variate
+
+.. automethod:: EntropyChain.add_data

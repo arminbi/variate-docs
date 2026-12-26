@@ -1,0 +1,6 @@
+﻿variate.Var.reserve
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.reserve

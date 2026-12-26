@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.decision\_th
+=========================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: GradientBoostedTrees.decision_th

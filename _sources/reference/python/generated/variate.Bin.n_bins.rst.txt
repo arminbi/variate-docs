@@ -1,0 +1,6 @@
+﻿variate.Bin.n\_bins
+===================
+
+.. currentmodule:: variate
+
+.. autoattribute:: Bin.n_bins

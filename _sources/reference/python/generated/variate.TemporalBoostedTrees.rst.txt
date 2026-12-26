@@ -1,0 +1,42 @@
+﻿variate.TemporalBoostedTrees
+============================
+
+.. currentmodule:: variate
+
+.. autoclass:: TemporalBoostedTrees
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~TemporalBoostedTrees.__init__
+      ~TemporalBoostedTrees.drift_table
+      ~TemporalBoostedTrees.fit
+      ~TemporalBoostedTrees.forecast
+      ~TemporalBoostedTrees.leaf_drift_table
+      ~TemporalBoostedTrees.predict_proba
+      ~TemporalBoostedTrees.predict_raw
+      ~TemporalBoostedTrees.update
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~TemporalBoostedTrees.data_end
+      ~TemporalBoostedTrees.kappa
+      ~TemporalBoostedTrees.model
+      ~TemporalBoostedTrees.params
+      ~TemporalBoostedTrees.period_weights
+      ~TemporalBoostedTrees.periods
+      ~TemporalBoostedTrees.state_time
+      ~TemporalBoostedTrees.tree_states
+   
+   

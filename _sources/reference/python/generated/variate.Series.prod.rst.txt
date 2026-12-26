@@ -1,0 +1,6 @@
+﻿variate.Series.prod
+===================
+
+.. currentmodule:: variate
+
+.. automethod:: Series.prod

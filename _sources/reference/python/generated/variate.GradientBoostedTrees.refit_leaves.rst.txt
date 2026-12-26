@@ -1,0 +1,6 @@
+﻿variate.GradientBoostedTrees.refit\_leaves
+==========================================
+
+.. currentmodule:: variate
+
+.. automethod:: GradientBoostedTrees.refit_leaves

@@ -1,0 +1,6 @@
+﻿variate.PerformanceDecay.predict
+================================
+
+.. currentmodule:: variate
+
+.. automethod:: PerformanceDecay.predict

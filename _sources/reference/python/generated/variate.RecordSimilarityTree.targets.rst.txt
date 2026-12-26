@@ -1,0 +1,6 @@
+﻿variate.RecordSimilarityTree.targets
+====================================
+
+.. currentmodule:: variate
+
+.. autoattribute:: RecordSimilarityTree.targets

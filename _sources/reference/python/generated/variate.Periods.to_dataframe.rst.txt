@@ -1,0 +1,6 @@
+﻿variate.Periods.to\_dataframe
+=============================
+
+.. currentmodule:: variate
+
+.. automethod:: Periods.to_dataframe

@@ -1,0 +1,6 @@
+﻿variate.linspace
+================
+
+.. currentmodule:: variate
+
+.. autofunction:: linspace

@@ -1,0 +1,47 @@
+﻿variate.FBetaObjective
+======================
+
+.. currentmodule:: variate
+
+.. autoclass:: FBetaObjective
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~FBetaObjective.__init__
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+   
+      ~FBetaObjective.constraint_history
+      ~FBetaObjective.decision_th
+      ~FBetaObjective.decision_th_history
+      ~FBetaObjective.exact_constraint_history
+      ~FBetaObjective.exact_fbeta_history
+      ~FBetaObjective.fbeta_history
+      ~FBetaObjective.fbeta_target
+      ~FBetaObjective.fbeta_target_history
+      ~FBetaObjective.lagrange_multiplier
+      ~FBetaObjective.lagrange_multiplier_history
+      ~FBetaObjective.loss
+      ~FBetaObjective.margin_shift
+      ~FBetaObjective.name
+      ~FBetaObjective.objective_ce_history
+      ~FBetaObjective.objective_history
+      ~FBetaObjective.objective_lagrange_history
+      ~FBetaObjective.objective_penalty_history
+      ~FBetaObjective.objective_target_history
+      ~FBetaObjective.params
+      ~FBetaObjective.schedule
+   
+   

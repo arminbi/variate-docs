@@ -1,0 +1,6 @@
+﻿variate.CascadeBoostedTrees.predict\_raw
+========================================
+
+.. currentmodule:: variate
+
+.. automethod:: CascadeBoostedTrees.predict_raw

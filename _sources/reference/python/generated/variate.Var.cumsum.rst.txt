@@ -1,0 +1,6 @@
+﻿variate.Var.cumsum
+==================
+
+.. currentmodule:: variate
+
+.. automethod:: Var.cumsum

@@ -1,0 +1,6 @@
+﻿variate.AutoregressiveBoostedTrees.save
+=======================================
+
+.. currentmodule:: variate
+
+.. automethod:: AutoregressiveBoostedTrees.save

@@ -1,0 +1,6 @@
+﻿variate.DataFrame.to\_pandas
+============================
+
+.. currentmodule:: variate
+
+.. automethod:: DataFrame.to_pandas

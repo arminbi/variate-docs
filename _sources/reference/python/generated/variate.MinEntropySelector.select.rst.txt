@@ -1,0 +1,6 @@
+﻿variate.MinEntropySelector.select
+=================================
+
+.. currentmodule:: variate
+
+.. automethod:: MinEntropySelector.select

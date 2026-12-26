@@ -1,0 +1,6 @@
+﻿variate.PatternTree.targets
+===========================
+
+.. currentmodule:: variate
+
+.. autoattribute:: PatternTree.targets

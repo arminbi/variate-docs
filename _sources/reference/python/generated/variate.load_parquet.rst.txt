@@ -1,0 +1,6 @@
+﻿variate.load\_parquet
+=====================
+
+.. currentmodule:: variate
+
+.. autofunction:: load_parquet

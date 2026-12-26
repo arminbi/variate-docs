@@ -1,0 +1,6 @@
+﻿variate.Histogram.unset
+=======================
+
+.. currentmodule:: variate
+
+.. automethod:: Histogram.unset
